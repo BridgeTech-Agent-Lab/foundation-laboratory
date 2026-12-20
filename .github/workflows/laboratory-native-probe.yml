@@ -225,8 +225,9 @@ jobs:
             "${PRODUCT_DIR}/version.h"
           grep -Fq 'LAB_SINE' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'LAB_TRIANGLE' "../project/${PRODUCT_DIR}/app.c"
-          grep -Fq 'LAB_SAW_RISING' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'LAB_SQUARE' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'laboratory_duty_cycle' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'laboratory_update_duty_shape' "../project/${PRODUCT_DIR}/app.c"
           "$host_bin" "${PRODUCT_DIR}/tests/basic.txt" "${PRODUCT_DIR}/build/host"
           test -s "${PRODUCT_DIR}/build/host/${PRODUCT_DIR}-native.wav"
 
