@@ -29,7 +29,8 @@ enum {
     LAB_MEASUREMENT_PEAK_TO_PEAK = 3u,
     LAB_MEASUREMENT_CLIPPED = 4u,
     LAB_SCOPE_POINTS = 96u,
-    LAB_SCOPE_DECIMATION = 8u
+    LAB_SCOPE_DECIMATION = 8u,
+    LAB_SPLASH_ROW_BYTES = 120u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -97,7 +98,7 @@ static void draw_laboratory_splash_row(const uint8_t *row, uint32_t y)
 static void draw_laboratory_splash(void)
 {
     static uint8_t window[4096];
-    static uint8_t row[(240u + 1u) / 2u];
+    static uint8_t row[LAB_SPLASH_ROW_BYTES];
     uint32_t input = 0u;
     uint32_t output = 0u;
     uint32_t window_position = 0u;
@@ -119,8 +120,9 @@ static void draw_laboratory_splash(void)
             row[row_bytes++] = value;
             window_position = (window_position + 1u) & 4095u;
             ++output;
-            if (row_bytes == (240u + 1u) / 2u) {
-                draw_laboratory_splash_row(row, (output / 240u) - 1u);
+            if (row_bytes == LAB_SPLASH_ROW_BYTES) {
+                draw_laboratory_splash_row(
+                    row, (output / LAB_SPLASH_ROW_BYTES) - 1u);
                 row_bytes = 0u;
             }
         } else {
@@ -140,9 +142,9 @@ static void draw_laboratory_splash(void)
                 row[row_bytes++] = value;
                 window_position = (window_position + 1u) & 4095u;
                 ++output;
-                if (row_bytes == (240u + 1u) / 2u) {
+                if (row_bytes == LAB_SPLASH_ROW_BYTES) {
                     draw_laboratory_splash_row(
-                        row, (output / 240u) - 1u);
+                        row, (output / LAB_SPLASH_ROW_BYTES) - 1u);
                     row_bytes = 0u;
                 }
             }
