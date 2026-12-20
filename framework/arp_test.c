@@ -42,6 +42,69 @@ int main(void)
     Log log = {0};
     FmArpOutput output = {note, silence, &log};
     FmArpeggiator arp;
+    Log timed_log = {0};
+    FmArpOutput timed_output = {note, silence, &timed_log};
+    FmArpeggiator timed;
+
+    fm_arp_init(&timed, 120u, FM_ARP_CLOCK_INTERNAL, 1u,
+                FM_ARP_TYPE_UP, timed_output);
+    fm_arp_note_on(&timed, 60);
+    fm_arp_note_on(&timed, 64);
+    fm_arp_start(&timed);
+    fm_arp_tick_elapsed_ms(&timed, 249u);
+    if (!check(fm_arp_steps(&timed) == 1u,
+               "elapsed clock preserves a not-yet-due step"))
+        return 1;
+    fm_arp_tick_elapsed_ms(&timed, 1u);
+    if (!check(fm_arp_steps(&timed) == 2u && timed_log.notes[1] == 64,
+               "elapsed clock advances at the real-time period"))
+        return 1;
+
+    FmArpeggiator keyed;
+    Log keyed_log = {0};
+    FmArpOutput keyed_output = {note, silence, &keyed_log};
+    fm_arp_init(&keyed, 120u, FM_ARP_CLOCK_INTERNAL, 1u,
+                FM_ARP_TYPE_UP, keyed_output);
+    fm_arp_start(&keyed);
+    fm_arp_retrigger_from_note(&keyed);
+    fm_arp_note_on(&keyed, 60);
+    if (!check(fm_arp_steps(&keyed) == 1u && keyed_log.notes[0] == 60,
+               "first key retriggers an internal ARP immediately"))
+        return 1;
+    fm_arp_tick_elapsed_ms(&keyed, 249u);
+    if (!check(fm_arp_steps(&keyed) == 1u,
+               "key retrigger preserves the internal phase"))
+        return 1;
+    fm_arp_retrigger_from_note(&keyed);
+    fm_arp_note_on(&keyed, 64);
+    if (!check(fm_arp_steps(&keyed) == 1u,
+               "adding a chord note does not restart the pattern"))
+        return 1;
+
+    FmArpeggiator midi_keyed;
+    Log midi_keyed_log = {0};
+    FmArpOutput midi_keyed_output = {note, silence, &midi_keyed_log};
+    fm_arp_init(&midi_keyed, 120u, FM_ARP_CLOCK_MIDI, 1u,
+                FM_ARP_TYPE_UP, midi_keyed_output);
+    fm_arp_start(&midi_keyed);
+    fm_arp_note_on(&midi_keyed, 60);
+    fm_arp_retrigger_from_note(&midi_keyed);
+    if (!check(fm_arp_steps(&midi_keyed) == 0u && !midi_keyed_log.note_count,
+               "MIDI clock remains transport-controlled"))
+        return 1;
+
+    FmArpeggiator quiet;
+    Log quiet_log = {0};
+    FmArpOutput quiet_output = {note, silence, &quiet_log};
+    fm_arp_init(&quiet, 120u, FM_ARP_CLOCK_INTERNAL, 1u,
+                FM_ARP_TYPE_UP, quiet_output);
+    fm_arp_start(&quiet);
+    unsigned initial_silences = quiet_log.silences;
+    fm_arp_tick_elapsed_ms(&quiet, 100u);
+    fm_arp_tick_elapsed_ms(&quiet, 100u);
+    if (!check(quiet_log.silences == initial_silences,
+               "empty ARP does not repeat silence callbacks"))
+        return 1;
 
     fm_arp_init(&arp, 120u, FM_ARP_CLOCK_INTERNAL, 1u,
                 FM_ARP_TYPE_UP, output);

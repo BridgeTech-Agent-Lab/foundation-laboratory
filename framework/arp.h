@@ -271,6 +271,18 @@ static inline int fm_arp_note_off(FmArpeggiator *arp, int note)
     return 1;
 }
 
+/* Prepare an internally clocked ARP for a newly pressed performance key. The
+ * subsequent note-on emits the first note immediately. Keeping the reset
+ * separate lets note-on remain the single output event and keeps MIDI-clock
+ * transport authoritative. */
+static inline void fm_arp_retrigger_from_note(FmArpeggiator *arp)
+{
+    if (!arp || !arp->active || arp->clock_source != FM_ARP_CLOCK_INTERNAL)
+        return;
+    fm_arp_reset_clock(arp);
+    fm_arp_reset_sequence(arp);
+}
+
 static inline void fm_arp_start(FmArpeggiator *arp)
 {
     arp->active = 1u;
@@ -298,17 +310,17 @@ static inline void fm_arp_panic(FmArpeggiator *arp)
     fm_arp_silence(arp);
 }
 
-static inline void fm_arp_tick(FmArpeggiator *arp)
+static inline void fm_arp_advance(FmArpeggiator *arp, uint32_t elapsed_q16)
 {
     if (!arp->active || !arp->held_count) {
-        if (arp->active)
+        if (arp->active && arp->note_valid)
             fm_arp_silence(arp);
         return;
     }
     if (arp->clock_source == FM_ARP_CLOCK_INTERNAL) {
         uint32_t period = fm_arp_period_q16(arp);
-        arp->internal_phase_q16 += 65536u;
-        if (arp->internal_phase_q16 >= period) {
+        arp->internal_phase_q16 += elapsed_q16;
+        while (arp->internal_phase_q16 >= period) {
             arp->internal_phase_q16 -= period;
             fm_arp_trigger(arp);
         }
@@ -320,6 +332,24 @@ static inline void fm_arp_tick(FmArpeggiator *arp)
             fm_arp_trigger(arp);
         }
     }
+}
+
+/* The legacy one-frame tick remains useful to small host tests. Products with
+ * a real foreground clock should use elapsed milliseconds so UI or storage
+ * work cannot turn a delayed frame into permanent ARP drag. */
+static inline void fm_arp_tick(FmArpeggiator *arp)
+{
+    fm_arp_advance(arp, 65536u);
+}
+
+static inline void fm_arp_tick_elapsed_ms(FmArpeggiator *arp,
+                                          uint32_t elapsed_ms)
+{
+    uint64_t elapsed_q16 = (uint64_t)elapsed_ms * 60u * 65536u;
+    elapsed_q16 = (elapsed_q16 + 500u) / 1000u;
+    if (elapsed_q16 > 0xFFFFFFFFu)
+        elapsed_q16 = 0xFFFFFFFFu;
+    fm_arp_advance(arp, (uint32_t)elapsed_q16);
 }
 
 static inline void fm_arp_realtime(FmArpeggiator *arp, uint8_t status)
