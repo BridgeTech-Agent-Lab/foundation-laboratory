@@ -28,9 +28,11 @@ When an external USB audio playback stream is active, Laboratory automatically
 uses the stereo `USB IN` source and passes it through to the FM-1 output; when
 the stream is inactive it returns to the mathematical `MODEL` generator. The
 host smoke test exercises this path with a deterministic WAV fixture. The
-current build also provides a basic two-channel trace and numeric measurement
-readouts; effect routing and richer oscilloscope controls remain subsequent
-phases.
+current build also provides a basic two-channel trace, numeric measurement
+readouts, and a first Foundation Library FX route. The FX page currently
+registers one Bit Crusher with bypass and four parameter controls; additional
+effects and richer oscilloscope controls remain subsequent phases. See the
+[Laboratory FX routing contract](docs/laboratory-fx-routing.md).
 
 ## Required Foundation inheritance
 

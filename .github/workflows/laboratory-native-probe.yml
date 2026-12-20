@@ -176,6 +176,11 @@ jobs:
           mkdir -p "fm1-base/${PRODUCT_DIR}/framework"
           cp project/framework/*.h "fm1-base/${PRODUCT_DIR}/framework/"
           cp project/framework/*.c "fm1-base/${PRODUCT_DIR}/framework/"
+          mkdir -p "fm1-base/${PRODUCT_DIR}/foundation_library"
+          cp foundation-library/include/foundation_library/*.h \
+            "fm1-base/${PRODUCT_DIR}/foundation_library/"
+          test -s "fm1-base/${PRODUCT_DIR}/foundation_library/effect.h"
+          test -s "fm1-base/${PRODUCT_DIR}/foundation_library/bitcrusher.h"
           mkdir -p "fm1-base/${PRODUCT_DIR}/ui"
           cp project/${PRODUCT_DIR}/ui/*.h "fm1-base/${PRODUCT_DIR}/ui/"
           cp "$RUNNER_TEMP/product_build_id.h" \
@@ -249,6 +254,9 @@ jobs:
           grep -Fq 'laboratory_frequency_initialized' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_duty_cycle' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_update_duty_shape' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'foundation_library/bitcrusher.h' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'LAB_PAGE_FX' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'laboratory_fx_enabled' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'APP_USB_ROUTE' "../project/${PRODUCT_DIR}/app.h"
           grep -Fq 'plat_usb_audio_in' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'plat_usb_audio_stats' "../project/${PRODUCT_DIR}/app.c"

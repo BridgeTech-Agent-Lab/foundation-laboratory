@@ -16,6 +16,7 @@ verification matrix for the current product.
 | Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
 | LED composition | `FmLedFrame` composes transport, page, Credits, DEV, and touch-key states | Verified |
 | Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
+| Foundation Library FX route | One pinned dual-lane Bit Crusher with Foundation-style FX page, bypass, and parameter controls | Initial slice verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
 
 ## Product-owned extensions
@@ -28,6 +29,8 @@ Laboratory retains ownership of the function-generator and measurement layer:
 - USB stereo input routing;
 - Left/Right scope trace collection;
 - numeric measurement windows and metric selection.
+- Foundation Library source selection, Bit Crusher bypass, and parameter
+  mapping.
 
 These are not Foundation services because they are specific to Laboratory’s
 instrument role.
@@ -39,7 +42,7 @@ are not consumed by Laboratory:
 
 - note ownership and the shared MIDI input pump;
 - arpeggiation;
-- effects;
+- Germanium OD and Bass Balls effects, and multi-effect chaining;
 - LFO modulation;
 - deferred persistence.
 

@@ -15,6 +15,7 @@
 #include "framework/page.h"
 #include "framework/render.h"
 #include "framework/touch.h"
+#include "foundation_library/bitcrusher.h"
 #include "ui/laboratory_splash_assets.h"
 
 enum {
@@ -41,8 +42,12 @@ enum {
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_MEASURE = 1u,
     LAB_PAGE_SCOPE = 2u,
+    LAB_PAGE_FX = 3u,
     LAB_PAGE_FAMILY_GLO = 1u,
-    LAB_PAGE_COUNT = 2u
+    LAB_PAGE_FAMILY_FX = 2u,
+    LAB_PAGE_COUNT = 3u,
+    LAB_FX_PARAMETER_COUNT = 4u,
+    LAB_AUDIO_BLOCK_MAX = 256u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -85,11 +90,20 @@ static uint8_t laboratory_credits_page;
 static uint8_t laboratory_boot_sampled;
 static uint8_t laboratory_developer_ui;
 static uint8_t laboratory_developer_page;
+static uint8_t laboratory_fx_enabled;
+static uint8_t laboratory_fx_selected;
+static uint8_t laboratory_fx_values[LAB_FX_PARAMETER_COUNT];
+static FoundationLibraryBitCrusher laboratory_bitcrusher;
+
+static const FoundationLibraryEffect *const laboratory_fx_effect =
+    &foundation_library_bitcrusher_effect;
 
 static const FmPageDescriptor laboratory_page_descriptors[] = {
     {LAB_PAGE_MEASURE, LAB_PAGE_FAMILY_GLO, B_GLO, B_HOME,
      FM_PAGE_SHORT, 0u},
     {LAB_PAGE_SCOPE, LAB_PAGE_FAMILY_GLO, B_GLO, B_HOME,
+     FM_PAGE_SHORT, 0u},
+    {LAB_PAGE_FX, LAB_PAGE_FAMILY_FX, B_FX, B_HOME,
      FM_PAGE_SHORT, 0u}
 };
 
@@ -162,6 +176,31 @@ static const char *laboratory_waveform_name(uint8_t waveform)
         "SINE", "TRIANGLE", "SQUARE"
     };
     return waveform < LAB_WAVEFORM_COUNT ? names[waveform] : "?";
+}
+
+static void laboratory_int_text(int32_t value, char *out);
+
+static void laboratory_fx_sync_parameters(void)
+{
+    laboratory_bitcrusher.bits = laboratory_fx_values[0];
+    laboratory_bitcrusher.sample_hold = laboratory_fx_values[1];
+    laboratory_bitcrusher.mix = laboratory_fx_values[2];
+    laboratory_bitcrusher.level = laboratory_fx_values[3];
+}
+
+static void laboratory_fx_reset(void)
+{
+    laboratory_fx_sync_parameters();
+    laboratory_fx_effect->reset(&laboratory_bitcrusher);
+}
+
+static void laboratory_fx_parameter_text(uint32_t index, char *out)
+{
+    if (index >= laboratory_fx_effect->parameter_count) {
+        laboratory_int_text(0, out);
+        return;
+    }
+    laboratory_int_text(laboratory_fx_values[index], out);
 }
 
 static int32_t laboratory_sine_q15(uint32_t phase);
@@ -455,6 +494,13 @@ void app_init(void)
     laboratory_boot_sampled = 0u;
     laboratory_developer_ui = 0u;
     laboratory_developer_page = 0u;
+    laboratory_fx_enabled = 0u;
+    laboratory_fx_selected = 0u;
+    for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index)
+        laboratory_fx_values[index] = (uint8_t)
+            laboratory_fx_effect->parameters[index].initial;
+    laboratory_fx_effect->init(&laboratory_bitcrusher, LAB_SAMPLE_RATE_HZ);
+    laboratory_fx_reset();
     laboratory_output_peak = 0u;
     laboratory_input_peak = 0u;
     laboratory_usb_play_frames = 0u;
@@ -493,50 +539,78 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     const uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
     const int32_t *usb_input = laboratory_usb_active
         ? plat_usb_audio_in() : 0;
+    static int32_t effect_left[LAB_AUDIO_BLOCK_MAX];
+    static int32_t effect_right[LAB_AUDIO_BLOCK_MAX];
+    uint32_t offset = 0u;
 
-    for (uint32_t index = 0u; index < n; ++index) {
-        int32_t output_left;
-        int32_t output_right;
+    while (offset < n) {
+        uint32_t count = n - offset;
+        if (count > LAB_AUDIO_BLOCK_MAX)
+            count = LAB_AUDIO_BLOCK_MAX;
 
-        if (usb_input) {
-            int32_t input_left = usb_input[2u * index];
-            int32_t input_right = usb_input[2u * index + 1u];
-            uint32_t input_peak = laboratory_magnitude(input_left);
-            uint32_t right_peak = laboratory_magnitude(input_right);
+        for (uint32_t index = 0u; index < count; ++index) {
+            uint32_t source_index = offset + index;
 
-            if (right_peak > input_peak)
-                input_peak = right_peak;
-            if (input_peak > laboratory_input_peak)
-                laboratory_input_peak = input_peak;
-            output_left = laboratory_apply_master(input_left, master);
-            output_right = laboratory_apply_master(input_right, master);
-            fm_measurement_bank_add_stereo(
-                &laboratory_input_measurement, input_left, input_right);
-        } else {
-            int32_t sample_q15 = laboratory_running
-                ? laboratory_waveform_q15(laboratory_phase, laboratory_waveform)
-                : 0;
-            /* Q15 -> Q23, with master_q12 folded in before the final scale
-             * so the callback never multiplies two large Q-format values. */
-            output_left = (sample_q15 * (int32_t)master) / 16;
-            output_right = output_left;
-            if (laboratory_running)
-                laboratory_phase += laboratory_phase_increment;
+            if (usb_input) {
+                int32_t input_left = usb_input[2u * source_index];
+                int32_t input_right = usb_input[2u * source_index + 1u];
+                uint32_t input_peak = laboratory_magnitude(input_left);
+                uint32_t right_peak = laboratory_magnitude(input_right);
+
+                if (right_peak > input_peak)
+                    input_peak = right_peak;
+                if (input_peak > laboratory_input_peak)
+                    laboratory_input_peak = input_peak;
+                effect_left[index] = laboratory_apply_master(
+                    input_left, master);
+                effect_right[index] = laboratory_apply_master(
+                    input_right, master);
+                fm_measurement_bank_add_stereo(
+                    &laboratory_input_measurement, input_left, input_right);
+            } else {
+                int32_t sample_q15 = laboratory_running
+                    ? laboratory_waveform_q15(
+                        laboratory_phase, laboratory_waveform) : 0;
+                /* Q15 -> Q23, with master_q12 folded in before the final
+                 * scale so the callback never multiplies two large values. */
+                effect_left[index] =
+                    (sample_q15 * (int32_t)master) / 16;
+                effect_right[index] = effect_left[index];
+                if (laboratory_running)
+                    laboratory_phase += laboratory_phase_increment;
+            }
         }
 
-        uint32_t output_peak = laboratory_magnitude(output_left);
-        uint32_t right_peak = laboratory_magnitude(output_right);
-        if (right_peak > output_peak)
-            output_peak = right_peak;
-        if (output_peak > laboratory_output_peak)
-            laboratory_output_peak = output_peak;
-        lr[2u * index] = output_left;
-        lr[2u * index + 1u] = output_right;
-        if (laboratory_running || usb_input) {
-            laboratory_scope_add(output_left, output_right);
-            fm_measurement_bank_add_stereo(
-                &laboratory_output_measurement, output_left, output_right);
+        if (laboratory_fx_enabled && (laboratory_running || usb_input)) {
+            laboratory_fx_sync_parameters();
+            /* Keep the audio callback on the direct, target-visible effect
+             * path. The descriptor remains the registry/UI contract; the
+             * first Laboratory module is called directly to avoid an
+             * indirect DSP call in the real-time callback. */
+            foundation_library_bitcrusher_process(
+                &laboratory_bitcrusher, effect_left, effect_right, count);
         }
+
+        for (uint32_t index = 0u; index < count; ++index) {
+            int32_t output_left = effect_left[index];
+            int32_t output_right = effect_right[index];
+            uint32_t output_peak = laboratory_magnitude(output_left);
+            uint32_t right_peak = laboratory_magnitude(output_right);
+
+            if (right_peak > output_peak)
+                output_peak = right_peak;
+            if (output_peak > laboratory_output_peak)
+                laboratory_output_peak = output_peak;
+            lr[2u * (offset + index)] = output_left;
+            lr[2u * (offset + index) + 1u] = output_right;
+            if (laboratory_running || usb_input) {
+                laboratory_scope_add(output_left, output_right);
+                fm_measurement_bank_add_stereo(
+                    &laboratory_output_measurement, output_left,
+                    output_right);
+            }
+        }
+        offset += count;
     }
 }
 
@@ -566,6 +640,8 @@ static void laboratory_update_lights(void)
         bright_buttons = fm_page_controller_led_buttons(
             &laboratory_pages, laboratory_page_descriptors,
             LAB_PAGE_COUNT, bright_buttons);
+    if (laboratory_pages.active_id == LAB_PAGE_FX)
+        bright_buttons |= (1u << B_SEL);
 
     fm_led_compose(&laboratory_leds, all_buttons, all_keys,
                    bright_buttons, fm_touch_keys(), 0u, 1);
@@ -720,6 +796,47 @@ static void laboratory_draw_scope_page(void)
     fm_render_end(&laboratory_render_ops);
 }
 
+static void laboratory_draw_fx_page(void)
+{
+    static const int32_t parameter_x[] = {8, 126, 8, 126};
+    static const int32_t parameter_y[] = {74, 74, 134, 134};
+    char value[16];
+
+    fm_render_begin(&laboratory_render_ops);
+    fm_render_text(&laboratory_render_ops, 8, 10, "FX",
+                   FM_RENDER_TITLE);
+    fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 8, 42,
+                   laboratory_fx_effect->name, FM_RENDER_HEADING);
+    fm_render_text(&laboratory_render_ops, 8, 62, "SELECT",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 62, 62,
+                   laboratory_fx_enabled ? "ON" : "OFF",
+                   laboratory_fx_enabled ? FM_RENDER_VALUE : FM_RENDER_DIM);
+    fm_render_text(&laboratory_render_ops, 126, 62,
+                   "BIT CRUSHER", FM_RENDER_SMALL_VALUE);
+
+    for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index) {
+        laboratory_fx_parameter_text(index, value);
+        fm_render_text(&laboratory_render_ops, parameter_x[index],
+                       parameter_y[index],
+                       laboratory_fx_effect->parameters[index].name,
+                       FM_RENDER_LABEL);
+        fm_render_text(&laboratory_render_ops, parameter_x[index],
+                       parameter_y[index] + 20, value, FM_RENDER_VALUE);
+        fm_render_text(&laboratory_render_ops,
+                       parameter_x[index] + 58, parameter_y[index] + 20,
+                       laboratory_fx_effect->parameters[index].unit,
+                       FM_RENDER_UNIT);
+    }
+    fm_render_text(&laboratory_render_ops, 8, 202,
+                   "SELECT TO TOGGLE EFFECT", FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 8, 222,
+                   "K1-K4 EDIT PARAMETERS", FM_RENDER_LABEL);
+    fm_render_end(&laboratory_render_ops);
+}
+
 static void laboratory_draw_developer_page(void)
 {
     char value[16];
@@ -817,6 +934,13 @@ static void laboratory_draw_ui(void)
         signature, laboratory_developer_ui);
     signature = fm_display_signature_mix(
         signature, laboratory_developer_page);
+    signature = fm_display_signature_mix(
+        signature, laboratory_fx_enabled);
+    signature = fm_display_signature_mix(
+        signature, laboratory_fx_selected);
+    for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index)
+        signature = fm_display_signature_mix(
+            signature, laboratory_fx_values[index]);
     if (!fm_display_should_redraw(&laboratory_display, signature))
         return;
 
@@ -852,6 +976,10 @@ static void laboratory_draw_ui(void)
     }
     if (laboratory_pages.active_id == LAB_PAGE_SCOPE) {
         laboratory_draw_scope_page();
+        return;
+    }
+    if (laboratory_pages.active_id == LAB_PAGE_FX) {
+        laboratory_draw_fx_page();
         return;
     }
 
@@ -901,6 +1029,27 @@ static void laboratory_update_encoders(void)
         return;
     }
     if (laboratory_pages.active_id != FM_PAGE_NONE) {
+        if (laboratory_pages.active_id == LAB_PAGE_FX) {
+            for (uint32_t index = 0u;
+                 index < LAB_FX_PARAMETER_COUNT; ++index) {
+                int32_t delta = fm_encoder_accelerated_delta(
+                    &laboratory_encoder_acceleration[EN_K1 + index],
+                    plat_enc(EN_K1 + index));
+                int32_t next;
+                const FoundationLibraryParameter *parameter =
+                    &laboratory_fx_effect->parameters[index];
+
+                if (!delta)
+                    continue;
+                next = (int32_t)laboratory_fx_values[index] + delta;
+                if (next < parameter->minimum)
+                    next = parameter->minimum;
+                if (next > parameter->maximum)
+                    next = parameter->maximum;
+                laboratory_fx_values[index] = (uint8_t)next;
+            }
+            return;
+        }
         int32_t metric_delta = fm_encoder_accelerated_delta(
             &laboratory_encoder_acceleration[EN_K3], plat_enc(EN_K3));
 
@@ -1016,6 +1165,12 @@ void app_frame(void)
         if (events.pressed & (1u << B_PLAY))
             laboratory_running = laboratory_running ? 0u : 1u;
         if (laboratory_pages.active_id != FM_PAGE_NONE) {
+            if (laboratory_pages.active_id == LAB_PAGE_FX
+                && (events.pressed & (1u << B_SEL))) {
+                laboratory_fx_enabled = laboratory_fx_enabled ? 0u : 1u;
+                if (!laboratory_fx_enabled)
+                    laboratory_fx_reset();
+            }
             if (!fm_page_controller_exit_if_pressed(
                     &laboratory_pages, laboratory_page_descriptors,
                     LAB_PAGE_COUNT, events.short_press)) {
@@ -1104,6 +1259,25 @@ int app_expect(const char *what, int *got)
     if (laboratory_same_text(what, "page_count")) {
         *got = (int)fm_page_controller_page_count(
             &laboratory_pages, laboratory_page_descriptors, LAB_PAGE_COUNT);
+        return 1;
+    }
+    if (laboratory_same_text(what, "fx_page")) {
+        *got = laboratory_pages.active_id == LAB_PAGE_FX;
+        return 1;
+    }
+    if (laboratory_same_text(what, "fx_selected")) {
+        *got = laboratory_fx_selected;
+        return 1;
+    }
+    if (laboratory_same_text(what, "fx_enabled")) {
+        *got = laboratory_fx_enabled;
+        return 1;
+    }
+    if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
+        && what[3] == 'p' && what[4] == 'a' && what[5] == 'r'
+        && what[6] == 'a' && what[7] == 'm' && what[9] == 0
+        && what[8] >= '0' && what[8] < '0' + LAB_FX_PARAMETER_COUNT) {
+        *got = laboratory_fx_values[what[8] - '0'];
         return 1;
     }
     if (what[0] == 'a' && what[1] == 'p' && what[2] == 'p'
