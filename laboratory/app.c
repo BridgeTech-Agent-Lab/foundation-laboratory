@@ -809,33 +809,6 @@ static uint32_t laboratory_scope_display_gain_q8(void)
     return laboratory_scope_gain_q8;
 }
 
-static void laboratory_scope_gain_text(uint32_t gain_q8, char *out)
-{
-    char whole_text[8];
-    uint32_t whole = gain_q8 / LAB_SCOPE_GAIN_Q8_ONE;
-    uint32_t fraction =
-        ((gain_q8 % LAB_SCOPE_GAIN_Q8_ONE) * 10u + 128u) /
-        LAB_SCOPE_GAIN_Q8_ONE;
-    uint32_t index = 0u;
-
-    if (fraction >= 10u) {
-        whole++;
-        fraction = 0u;
-    }
-    laboratory_int_text((int32_t)whole, whole_text);
-    *out++ = 'A';
-    *out++ = 'U';
-    *out++ = 'T';
-    *out++ = 'O';
-    *out++ = ' ';
-    while (whole_text[index])
-        *out++ = whole_text[index++];
-    *out++ = '.';
-    *out++ = (char)('0' + fraction);
-    *out++ = 'X';
-    *out = 0;
-}
-
 /* Map bipolar Q15 data into a centered vertical viewport at any origin. */
 static int32_t laboratory_scope_map_y(int32_t sample_q15,
                                       int32_t center_y,
@@ -857,8 +830,8 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
 {
     const uint8_t dedicated_scope =
         laboratory_pages.active_id == LAB_PAGE_SCOPE;
-    const int32_t left_center = dedicated_scope ? 74 : 180;
-    const int32_t right_center = dedicated_scope ? 174 : 200;
+    const int32_t left_center = dedicated_scope ? 124 : 180;
+    const int32_t right_center = dedicated_scope ? 124 : 200;
     const int32_t half_height = dedicated_scope ? 30 : 8;
     const int32_t trace_x = dedicated_scope ? 30 : 30;
     const uint32_t trace_width = dedicated_scope ? 198u : 188u;
@@ -869,9 +842,6 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
         cv_rect(30, right_center, 188, 1, C_DIM);
         cv_text(21, 170, &FONT_T, "L", LAB_SCOPE_LEFT_COLOR);
         cv_text(21, 190, &FONT_T, "R", LAB_SCOPE_RIGHT_COLOR);
-    } else {
-        cv_text(22, 54, &FONT_B, "A", LAB_SCOPE_LEFT_COLOR);
-        cv_text(22, 154, &FONT_B, "B", LAB_SCOPE_RIGHT_COLOR);
     }
     for (uint32_t point = 0u; point < LAB_SCOPE_POINTS; ++point) {
         uint32_t index = (uint32_t)laboratory_scope_write + point;
@@ -945,27 +915,19 @@ static void laboratory_draw_product_scope_page(void)
 {
     char page_number[8];
     char page_count[8];
-    char display_gain_text[16];
     uint32_t display_gain = laboratory_scope_display_gain_q8();
 
     laboratory_page_strings(page_number, page_count);
-    laboratory_scope_gain_text(display_gain, display_gain_text);
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, "SCOPE",
                    FM_RENDER_TITLE);
-    fm_standard_render_page_indicator(&laboratory_render_ops,
-                                      page_number, page_count);
-    fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
+    fm_render_text(&laboratory_render_ops, 204, 10, page_number,
+                   FM_RENDER_SMALL_VALUE);
+    fm_render_text(&laboratory_render_ops, 214, 10, "/",
                    FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 176, 34, display_gain_text,
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 8, 34, "A BLUE",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 72, 34, "B YELLOW",
-                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 220, 10, page_count,
+                   FM_RENDER_SMALL_VALUE);
     laboratory_draw_scope(display_gain);
-    fm_render_text(&laboratory_render_ops, 8, 226, "ENV: NEXT SCOPE PAGE",
-                   FM_RENDER_LABEL);
     fm_render_end(&laboratory_render_ops);
 }
 
