@@ -3,10 +3,14 @@
 
 #include "build_id.h"
 #include "version.h"
+#include "framework/display.h"
 #include "framework/encoder.h"
+#include "framework/gesture.h"
 #include "framework/instrument.c"
+#include "framework/led.h"
 #include "framework/lfo.h"
 #include "framework/measurement.h"
+#include "framework/page.h"
 #include "framework/touch.h"
 #include "ui/laboratory_splash_assets.h"
 
@@ -30,7 +34,8 @@ enum {
     LAB_MEASUREMENT_CLIPPED = 4u,
     LAB_SCOPE_POINTS = 96u,
     LAB_SCOPE_DECIMATION = 8u,
-    LAB_SPLASH_ROW_BYTES = 120u
+    LAB_SPLASH_ROW_BYTES = 120u,
+    LAB_PLAY_HOLD_FRAMES = 90u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -40,7 +45,6 @@ enum {
 
 static uint32_t laboratory_phase;
 static uint32_t laboratory_phase_increment;
-static uint32_t laboratory_previous_buttons;
 static uint32_t laboratory_output_peak;
 static uint32_t laboratory_input_peak;
 static uint32_t laboratory_usb_play_frames;
@@ -66,6 +70,10 @@ static int16_t laboratory_scope_right[LAB_SCOPE_POINTS];
 static uint8_t laboratory_scope_write;
 static uint8_t laboratory_scope_skip;
 static uint8_t laboratory_scope_ready;
+static FmGestureRouter laboratory_gestures;
+static FmDisplayState laboratory_display;
+static FmLedFrame laboratory_leds;
+static FmPageController laboratory_pages;
 
 static const char *laboratory_waveform_name(uint8_t waveform)
 {
@@ -358,7 +366,10 @@ static int32_t laboratory_stereo_measurement_value(
 void app_init(void)
 {
     laboratory_phase = 0u;
-    laboratory_previous_buttons = 0u;
+    laboratory_gestures = (FmGestureRouter){0};
+    fm_display_invalidate(&laboratory_display);
+    fm_page_controller_init(&laboratory_pages);
+    laboratory_leds = (FmLedFrame){0};
     laboratory_output_peak = 0u;
     laboratory_input_peak = 0u;
     laboratory_usb_play_frames = 0u;
@@ -457,10 +468,20 @@ void app_ui_init(void)
 
 static void laboratory_update_lights(void)
 {
-    const uint32_t play = 1u << B_PLAY;
+    const uint32_t all_buttons = (1u << NB) - 1u;
+    const uint32_t all_keys = (1u << NKEYS) - 1u;
+    const uint32_t bright_buttons = laboratory_running
+        ? (1u << B_PLAY) : 0u;
 
-    plat_lights(laboratory_running ? play : 0u, 0u, 0u, 0u, 1u);
-    plat_lights_mid(0u, 0u);
+    fm_led_compose(&laboratory_leds, all_buttons, all_keys,
+                   bright_buttons, fm_touch_keys(), 0u, 1);
+    plat_lights(laboratory_leds.bright_buttons,
+                laboratory_leds.bright_keys,
+                laboratory_leds.dim_buttons,
+                laboratory_leds.dim_keys,
+                laboratory_leds.enabled);
+    plat_lights_mid(laboratory_leds.mid_buttons,
+                    laboratory_leds.mid_keys);
 }
 
 static void laboratory_int_text(int32_t value, char *out)
@@ -542,6 +563,34 @@ static void laboratory_draw_ui(void)
     char digit[16];
     char measured_output[16];
     char measured_input[16];
+    uint32_t signature = 2166136261u;
+
+    signature = fm_display_signature_mix(
+        signature, laboratory_waveform);
+    signature = fm_display_signature_mix(
+        signature, laboratory_duty_cycle);
+    signature = fm_display_signature_mix(
+        signature, laboratory_effective_frequency_centihz);
+    signature = fm_display_signature_mix(
+        signature, laboratory_frequency_digit);
+    signature = fm_display_signature_mix(
+        signature, laboratory_measurement_metric);
+    signature = fm_display_signature_mix(
+        signature, laboratory_running);
+    signature = fm_display_signature_mix(
+        signature, laboratory_usb_active);
+    signature = fm_display_signature_mix(
+        signature, laboratory_scope_write);
+    signature = fm_display_signature_mix(
+        signature, laboratory_scope_ready);
+    signature = fm_display_signature_mix(
+        signature, laboratory_output_measurement.ready);
+    signature = fm_display_signature_mix(
+        signature, laboratory_input_measurement.ready);
+    signature = fm_display_signature_mix(
+        signature, laboratory_pages.active_id);
+    if (!fm_display_should_redraw(&laboratory_display, signature))
+        return;
 
     laboratory_int_text(
         laboratory_output_measurement.ready
@@ -665,16 +714,16 @@ static void laboratory_update_encoders(void)
 void app_frame(void)
 {
     uint32_t buttons;
-    uint32_t pressed;
+    FmGestureEvents events;
 
     fm_touch_poll();
     (void)fm_touch_keys();
     laboratory_update_encoders();
     buttons = plat_buttons();
-    pressed = buttons & ~laboratory_previous_buttons;
-    if (pressed & (1u << B_PLAY))
+    events = fm_gesture_update(&laboratory_gestures, buttons,
+                               LAB_PLAY_HOLD_FRAMES);
+    if (events.pressed & (1u << B_PLAY))
         laboratory_running = laboratory_running ? 0u : 1u;
-    laboratory_previous_buttons = buttons;
     laboratory_update_usb_state();
     laboratory_update_lights();
     laboratory_draw_ui();
