@@ -10,6 +10,7 @@ future DC-capable hardware revision.
 Measurements are reported from one of two current domains:
 
 - `MODEL`: the mathematical signal requested by Laboratory; and
+- `USB IN`: the stereo audio stream received from the computer over USB; and
 - `DIGITAL OUT`: the rendered signed Q23 samples delivered to the FM-1 audio
   path.
 
@@ -78,7 +79,8 @@ of the digital domain only; they do not prove a physical voltage or DC path.
 
 ## Initial implementation boundary
 
-The first implementation should provide numeric peak, RMS, and mean/DC-offset
-measurements, followed by a basic two-channel trace. Frequency estimation,
-triggering, timebase controls, and richer display behavior can follow once the
-measurement window and resource cost are validated on the native target.
+The first implementation should provide USB stereo pass-through and numeric
+peak, RMS, and mean/DC-offset measurements for the selected source and output,
+followed by a basic two-channel trace. Frequency estimation, triggering,
+timebase controls, and richer display behavior can follow once the measurement
+window and resource cost are validated on the native target.

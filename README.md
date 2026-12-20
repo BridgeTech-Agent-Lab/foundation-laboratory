@@ -20,8 +20,12 @@ test captures one WAV per waveform so later effect work can be compared
 against stable source material.
 
 The output is currently dual-mono and uses the FM-1's signed Q23 audio path.
-The oscilloscope display, frequency controls, effect routing, and measurement
-readouts are intentionally subsequent phases.
+When an external USB audio playback stream is active, Laboratory automatically
+uses the stereo `USB IN` source and passes it through to the FM-1 output; when
+the stream is inactive it returns to the mathematical `MODEL` generator. The
+host smoke test exercises this path with a deterministic WAV fixture. The
+oscilloscope display, effect routing, and measurement readouts remain
+subsequent phases.
 
 Laboratory's signal model is being designed with DC offset as a first-class
 quantity, but the current FM-1 build is an audio-output instrument only. It

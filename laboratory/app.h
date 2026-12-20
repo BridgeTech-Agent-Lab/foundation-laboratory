@@ -9,6 +9,8 @@
 #define APP_BLOCK 256u
 #define APP_HOST_EXPECT
 #define APP_TOUCH
+#define APP_USB_ROUTE
+#define APP_USB_STATS
 
 enum { OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xDC000u}

@@ -48,6 +48,17 @@ wait 120
 expect running 1
 expect output_peak >0
 wav laboratory-sine.wav
+usb_rec laboratory-usb-output.wav
+usb_play laboratory-usb-input.wav
+wait 80
+expect usb_active 1
+expect usb_play_frames >0
+expect input_peak >0
+expect output_peak >0
+usb_play off
+usb_recstop
+wait 30
+expect usb_active 0
 turn PRESET 1
 wait 30
 expect waveform 1

@@ -49,6 +49,11 @@ The current generator already has requested/effective frequency, digit selection
 duty/shape, and dual-mono routing. DC offset is a contract field first; it
 becomes a physical output feature only on a validated DC-capable target.
 
+Laboratory also accepts a stereo `USB IN` source from the computer when the
+FM-1 USB audio playback stream is active. With no active stream, the product
+falls back to `MODEL`; the source shown by the UI and reported by tests must
+make that choice explicit.
+
 ## Measurement contract
 
 The oscilloscope/measurement view should eventually report, with units and

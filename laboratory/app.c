@@ -25,6 +25,8 @@ static uint32_t laboratory_phase;
 static uint32_t laboratory_phase_increment;
 static uint32_t laboratory_previous_buttons;
 static uint32_t laboratory_output_peak;
+static uint32_t laboratory_input_peak;
+static uint32_t laboratory_usb_play_frames;
 static FmEncoderAcceleration laboratory_encoder_acceleration[NE];
 static uint32_t laboratory_duty_point;
 static uint32_t laboratory_triangle_rise_scale;
@@ -38,6 +40,7 @@ static uint32_t laboratory_frequency_centihz[LAB_WAVEFORM_COUNT];
 static uint32_t laboratory_effective_frequency_centihz;
 static uint8_t laboratory_frequency_initialized[LAB_WAVEFORM_COUNT];
 static uint8_t laboratory_frequency_digit;
+static uint8_t laboratory_usb_active;
 
 static const char *laboratory_waveform_name(uint8_t waveform)
 {
@@ -153,11 +156,36 @@ static void laboratory_update_frequency(void)
         laboratory_effective_frequency_centihz);
 }
 
+static uint32_t laboratory_magnitude(int32_t sample)
+{
+    return sample < 0 ? (uint32_t)(-sample) : (uint32_t)sample;
+}
+
+/* Q23 input scaled by Q12 master without a target-unsafe wide multiply. */
+static int32_t laboratory_apply_master(int32_t sample, uint32_t master)
+{
+    if (master >= 4096u)
+        return sample;
+    return (sample / 16) * (int32_t)master / 256;
+}
+
+static void laboratory_update_usb_state(void)
+{
+    plat_usb_audio_stats_t stats;
+
+    plat_usb_audio_stats(&stats);
+    laboratory_usb_active = stats.out_alt != 0u;
+    laboratory_usb_play_frames = stats.out_frames;
+}
+
 void app_init(void)
 {
     laboratory_phase = 0u;
     laboratory_previous_buttons = 0u;
     laboratory_output_peak = 0u;
+    laboratory_input_peak = 0u;
+    laboratory_usb_play_frames = 0u;
+    laboratory_usb_active = 0u;
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_waveform = LAB_SINE;
@@ -174,28 +202,51 @@ void app_init(void)
     laboratory_frequency_digit = 4u;
     laboratory_update_duty_shape();
     laboratory_update_frequency();
+    plat_usb_audio_route(1);
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     const uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
+    const int32_t *usb_input = laboratory_usb_active
+        ? plat_usb_audio_in() : 0;
 
     for (uint32_t index = 0u; index < n; ++index) {
-        int32_t sample_q15 = laboratory_running
-            ? laboratory_waveform_q15(laboratory_phase, laboratory_waveform)
-            : 0;
-        /* Q15 -> Q23, with master_q12 folded in before the final scale so
-         * the callback never multiplies two large Q-format values. */
-        int32_t output = (sample_q15 * (int32_t)master) / 16;
-        uint32_t magnitude = output < 0
-            ? (uint32_t)(-output) : (uint32_t)output;
+        int32_t output_left;
+        int32_t output_right;
 
-        if (magnitude > laboratory_output_peak)
-            laboratory_output_peak = magnitude;
-        lr[2u * index] = output;
-        lr[2u * index + 1u] = output;
-        if (laboratory_running)
-            laboratory_phase += laboratory_phase_increment;
+        if (usb_input) {
+            int32_t input_left = usb_input[2u * index];
+            int32_t input_right = usb_input[2u * index + 1u];
+            uint32_t input_peak = laboratory_magnitude(input_left);
+            uint32_t right_peak = laboratory_magnitude(input_right);
+
+            if (right_peak > input_peak)
+                input_peak = right_peak;
+            if (input_peak > laboratory_input_peak)
+                laboratory_input_peak = input_peak;
+            output_left = laboratory_apply_master(input_left, master);
+            output_right = laboratory_apply_master(input_right, master);
+        } else {
+            int32_t sample_q15 = laboratory_running
+                ? laboratory_waveform_q15(laboratory_phase, laboratory_waveform)
+                : 0;
+            /* Q15 -> Q23, with master_q12 folded in before the final scale
+             * so the callback never multiplies two large Q-format values. */
+            output_left = (sample_q15 * (int32_t)master) / 16;
+            output_right = output_left;
+            if (laboratory_running)
+                laboratory_phase += laboratory_phase_increment;
+        }
+
+        uint32_t output_peak = laboratory_magnitude(output_left);
+        uint32_t right_peak = laboratory_magnitude(output_right);
+        if (right_peak > output_peak)
+            output_peak = right_peak;
+        if (output_peak > laboratory_output_peak)
+            laboratory_output_peak = output_peak;
+        lr[2u * index] = output_left;
+        lr[2u * index + 1u] = output_right;
     }
 }
 
@@ -258,8 +309,10 @@ static void laboratory_draw_ui(void)
     char duty[16];
     char frequency[16];
     char digit[16];
+    char input_peak[16];
 
     laboratory_int_text((int32_t)laboratory_output_peak, peak);
+    laboratory_int_text((int32_t)laboratory_input_peak, input_peak);
     laboratory_int_text((int32_t)laboratory_duty_cycle, duty);
     laboratory_frequency_text(laboratory_effective_frequency_centihz, frequency);
     laboratory_int_text((int32_t)laboratory_frequency_digit + 1, digit);
@@ -282,13 +335,17 @@ static void laboratory_draw_ui(void)
     cv_text(166, 82, &FONT_XS, "/7", C_GRAY);
     cv_text(148, 126, &FONT_XS, "DUTY", C_GRAY);
     cv_text(148, 146, &FONT_B, duty, C_HI);
-    cv_text(20, 180, &FONT_XS, "PEAK", C_GRAY);
-    cv_text(20, 200, &FONT_B, peak, C_HI);
+    cv_text(20, 180, &FONT_XS, "SOURCE", C_GRAY);
+    cv_text(20, 200, &FONT_B,
+            laboratory_usb_active ? "USB IN" : "MODEL", C_HI);
     cv_text(148, 180, &FONT_XS, "STATE", C_GRAY);
     cv_text(148, 200, &FONT_B,
             laboratory_running ? "RUN" : "STOP",
             laboratory_running ? C_HI : C_DIM);
-    cv_text(20, 220, &FONT_XS, "K1 COARSE  K2 FINE", C_GRAY);
+    cv_text(20, 220, &FONT_T, "OUT", C_GRAY);
+    cv_text(44, 220, &FONT_T, peak, C_HI);
+    cv_text(88, 220, &FONT_T, "IN", C_GRAY);
+    cv_text(112, 220, &FONT_T, input_peak, C_HI);
     cv_blit(0, 0);
 }
 
@@ -369,6 +426,7 @@ void app_frame(void)
     if (pressed & (1u << B_PLAY))
         laboratory_running = laboratory_running ? 0u : 1u;
     laboratory_previous_buttons = buttons;
+    laboratory_update_usb_state();
     laboratory_update_lights();
     laboratory_draw_ui();
 }
@@ -450,6 +508,29 @@ int app_expect(const char *what, int *got)
         && what[6] == '_' && what[7] == 'p' && what[8] == 'e'
         && what[9] == 'a' && what[10] == 'k' && what[11] == 0) {
         *got = (int)laboratory_output_peak;
+        return 1;
+    }
+    if (what[0] == 'i' && what[1] == 'n' && what[2] == 'p'
+        && what[3] == 'u' && what[4] == 't' && what[5] == '_'
+        && what[6] == 'p' && what[7] == 'e' && what[8] == 'a'
+        && what[9] == 'k' && what[10] == 0) {
+        *got = (int)laboratory_input_peak;
+        return 1;
+    }
+    if (what[0] == 'u' && what[1] == 's' && what[2] == 'b'
+        && what[3] == '_' && what[4] == 'a' && what[5] == 'c'
+        && what[6] == 't' && what[7] == 'i' && what[8] == 'v'
+        && what[9] == 'e' && what[10] == 0) {
+        *got = laboratory_usb_active;
+        return 1;
+    }
+    if (what[0] == 'u' && what[1] == 's' && what[2] == 'b'
+        && what[3] == '_' && what[4] == 'p' && what[5] == 'l'
+        && what[6] == 'a' && what[7] == 'y' && what[8] == '_'
+        && what[9] == 'f' && what[10] == 'r' && what[11] == 'a'
+        && what[12] == 'm' && what[13] == 'e' && what[14] == 's'
+        && what[15] == 0) {
+        *got = (int)laboratory_usb_play_frames;
         return 1;
     }
     return 0;
