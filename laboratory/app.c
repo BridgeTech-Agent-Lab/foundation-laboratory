@@ -5,6 +5,7 @@
 #include "framework/encoder.h"
 #include "framework/instrument.c"
 #include "framework/lfo.h"
+#include "framework/measurement.h"
 #include "framework/touch.h"
 
 enum {
@@ -18,7 +19,13 @@ enum {
     LAB_SINE_FREQUENCY_MAX_HZ = 18000u,
     LAB_DEFAULT_FREQUENCY_HZ = 440u,
     LAB_CENTIHZ_PER_HZ = 100u,
-    LAB_FREQUENCY_DIGIT_COUNT = 7u
+    LAB_FREQUENCY_DIGIT_COUNT = 7u,
+    LAB_MEASUREMENT_METRIC_COUNT = 5u,
+    LAB_MEASUREMENT_PEAK = 0u,
+    LAB_MEASUREMENT_RMS = 1u,
+    LAB_MEASUREMENT_MEAN = 2u,
+    LAB_MEASUREMENT_PEAK_TO_PEAK = 3u,
+    LAB_MEASUREMENT_CLIPPED = 4u
 };
 
 static uint32_t laboratory_phase;
@@ -41,6 +48,9 @@ static uint32_t laboratory_effective_frequency_centihz;
 static uint8_t laboratory_frequency_initialized[LAB_WAVEFORM_COUNT];
 static uint8_t laboratory_frequency_digit;
 static uint8_t laboratory_usb_active;
+static uint8_t laboratory_measurement_metric;
+static FmMeasurementBank laboratory_input_measurement;
+static FmMeasurementBank laboratory_output_measurement;
 
 static const char *laboratory_waveform_name(uint8_t waveform)
 {
@@ -178,6 +188,43 @@ static void laboratory_update_usb_state(void)
     laboratory_usb_play_frames = stats.out_frames;
 }
 
+static const char *laboratory_measurement_name(void)
+{
+    static const char *const names[LAB_MEASUREMENT_METRIC_COUNT] = {
+        "PEAK", "RMS", "MEAN", "P-P", "CLIP"
+    };
+    return names[laboratory_measurement_metric];
+}
+
+static int32_t laboratory_measurement_value(const FmMeasurement *measurement)
+{
+    switch (laboratory_measurement_metric) {
+    case LAB_MEASUREMENT_RMS:
+        return fm_measurement_rms_q23(measurement);
+    case LAB_MEASUREMENT_MEAN:
+        return fm_measurement_mean_q23(measurement);
+    case LAB_MEASUREMENT_PEAK_TO_PEAK:
+        return fm_measurement_peak_to_peak_q23(measurement);
+    case LAB_MEASUREMENT_CLIPPED:
+        return measurement->clipped;
+    case LAB_MEASUREMENT_PEAK:
+    default:
+        return fm_measurement_peak_q23(measurement);
+    }
+}
+
+static int32_t laboratory_stereo_measurement_value(
+    const FmStereoMeasurement *measurement)
+{
+    int32_t left = laboratory_measurement_value(&measurement->left);
+    int32_t right = laboratory_measurement_value(&measurement->right);
+
+    if (laboratory_measurement_metric == LAB_MEASUREMENT_CLIPPED)
+        return left || right;
+    return laboratory_magnitude(left) >= laboratory_magnitude(right)
+        ? left : right;
+}
+
 void app_init(void)
 {
     laboratory_phase = 0u;
@@ -186,6 +233,9 @@ void app_init(void)
     laboratory_input_peak = 0u;
     laboratory_usb_play_frames = 0u;
     laboratory_usb_active = 0u;
+    laboratory_measurement_metric = LAB_MEASUREMENT_PEAK;
+    fm_measurement_bank_init(&laboratory_input_measurement);
+    fm_measurement_bank_init(&laboratory_output_measurement);
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_waveform = LAB_SINE;
@@ -227,6 +277,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 laboratory_input_peak = input_peak;
             output_left = laboratory_apply_master(input_left, master);
             output_right = laboratory_apply_master(input_right, master);
+            fm_measurement_bank_add_stereo(
+                &laboratory_input_measurement, input_left, input_right);
         } else {
             int32_t sample_q15 = laboratory_running
                 ? laboratory_waveform_q15(laboratory_phase, laboratory_waveform)
@@ -247,6 +299,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             laboratory_output_peak = output_peak;
         lr[2u * index] = output_left;
         lr[2u * index + 1u] = output_right;
+        if (laboratory_running || usb_input)
+            fm_measurement_bank_add_stereo(
+                &laboratory_output_measurement, output_left, output_right);
     }
 }
 
@@ -310,9 +365,21 @@ static void laboratory_draw_ui(void)
     char frequency[16];
     char digit[16];
     char input_peak[16];
+    char measured_output[16];
+    char measured_input[16];
 
     laboratory_int_text((int32_t)laboratory_output_peak, peak);
     laboratory_int_text((int32_t)laboratory_input_peak, input_peak);
+    laboratory_int_text(
+        laboratory_output_measurement.ready
+            ? laboratory_stereo_measurement_value(
+                &laboratory_output_measurement.completed) : 0,
+        measured_output);
+    laboratory_int_text(
+        laboratory_input_measurement.ready
+            ? laboratory_stereo_measurement_value(
+                &laboratory_input_measurement.completed) : 0,
+        measured_input);
     laboratory_int_text((int32_t)laboratory_duty_cycle, duty);
     laboratory_frequency_text(laboratory_effective_frequency_centihz, frequency);
     laboratory_int_text((int32_t)laboratory_frequency_digit + 1, digit);
@@ -343,9 +410,10 @@ static void laboratory_draw_ui(void)
             laboratory_running ? "RUN" : "STOP",
             laboratory_running ? C_HI : C_DIM);
     cv_text(20, 220, &FONT_T, "OUT", C_GRAY);
-    cv_text(44, 220, &FONT_T, peak, C_HI);
+    cv_text(44, 220, &FONT_T, measured_output, C_HI);
     cv_text(88, 220, &FONT_T, "IN", C_GRAY);
-    cv_text(112, 220, &FONT_T, input_peak, C_HI);
+    cv_text(112, 220, &FONT_T, measured_input, C_HI);
+    cv_text(172, 220, &FONT_T, laboratory_measurement_name(), C_GRAY);
     cv_blit(0, 0);
 }
 
@@ -358,6 +426,8 @@ static void laboratory_update_encoders(void)
     int32_t digit_delta = plat_enc(EN_K1);
     int32_t value_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_K2], plat_enc(EN_K2));
+    int32_t metric_delta = fm_encoder_accelerated_delta(
+        &laboratory_encoder_acceleration[EN_K3], plat_enc(EN_K3));
 
     if (preset_delta) {
         int32_t next = ((int32_t)laboratory_waveform + preset_delta) %
@@ -410,6 +480,13 @@ static void laboratory_update_encoders(void)
             next = maximum;
         laboratory_frequency_centihz[laboratory_waveform] = (uint32_t)next;
         laboratory_update_frequency();
+    }
+    if (metric_delta) {
+        int32_t next = (int32_t)laboratory_measurement_metric + metric_delta;
+        next %= (int32_t)LAB_MEASUREMENT_METRIC_COUNT;
+        if (next < 0)
+            next += (int32_t)LAB_MEASUREMENT_METRIC_COUNT;
+        laboratory_measurement_metric = (uint8_t)next;
     }
 }
 
@@ -531,6 +608,39 @@ int app_expect(const char *what, int *got)
         && what[12] == 'm' && what[13] == 'e' && what[14] == 's'
         && what[15] == 0) {
         *got = (int)laboratory_usb_play_frames;
+        return 1;
+    }
+    if (what[0] == 'm' && what[1] == 'e' && what[2] == 'a'
+        && what[3] == 's' && what[4] == 'u' && what[5] == 'r'
+        && what[6] == 'e' && what[7] == '_' && what[8] == 'r'
+        && what[9] == 'e' && what[10] == 'a' && what[11] == 'd'
+        && what[12] == 'y' && what[13] == 0) {
+        *got = laboratory_output_measurement.ready;
+        return 1;
+    }
+    if (what[0] == 'm' && what[1] == 'e' && what[2] == 'a'
+        && what[3] == 's' && what[4] == 'u' && what[5] == 'r'
+        && what[6] == 'e' && what[7] == '_' && what[8] == 'o'
+        && what[9] == 'u' && what[10] == 't' && what[11] == 'p'
+        && what[12] == 'u' && what[13] == 't' && what[14] == '_'
+        && what[15] == 'p' && what[16] == 'e' && what[17] == 'a'
+        && what[18] == 'k' && what[19] == 0) {
+        *got = laboratory_output_measurement.ready
+            ? laboratory_stereo_measurement_value(
+                &laboratory_output_measurement.completed) : 0;
+        return 1;
+    }
+    if (what[0] == 'm' && what[1] == 'e' && what[2] == 'a'
+        && what[3] == 's' && what[4] == 'u' && what[5] == 'r'
+        && what[6] == 'e' && what[7] == '_' && what[8] == 'o'
+        && what[9] == 'u' && what[10] == 't' && what[11] == 'p'
+        && what[12] == 'u' && what[13] == 't' && what[14] == '_'
+        && what[15] == 'r' && what[16] == 'm' && what[17] == 's'
+        && what[18] == 0) {
+        *got = laboratory_output_measurement.ready
+            ? laboratory_magnitude(
+                fm_measurement_rms_q23(
+                    &laboratory_output_measurement.completed.left)) : 0;
         return 1;
     }
     return 0;

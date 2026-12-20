@@ -58,17 +58,19 @@ target.
 
 ## Sampling and update rules
 
-The current target sample rate is 44.1 kHz. Measurements use a fixed rolling
-window, selected during implementation to fit the target resource budget. A
-1,024- or 2,048-sample window is the initial design range.
+The current target sample rate is 44.1 kHz. The first implementation uses
+fixed, non-overlapping 1,024-sample windows. Each completed window is retained
+until the next one completes, so stopping the source does not erase the last
+usable result.
 
 The audio callback performs only bounded integer accumulation and buffer work.
 Foreground code snapshots a completed measurement window and formats values for
 the display. Expensive division, text formatting, and scope rendering remain
 outside the audio callback.
 
-When output is stopped, the display holds the last completed measurement and
-shows `HOLD`. It must not imply that a new physical measurement is being made.
+When output is stopped, the service holds the last completed measurement. The
+current compact display does not yet have a separate `HOLD` indicator, so it
+must not be interpreted as a fresh measurement while stopped.
 
 ## Model versus output
 
@@ -77,10 +79,15 @@ clamping, waveform limits, master level, or target processing. The UI should
 make the selected domain clear. WAV captures and host measurements are evidence
 of the digital domain only; they do not prove a physical voltage or DC path.
 
-## Initial implementation boundary
+## Current implementation boundary
 
-The first implementation should provide USB stereo pass-through and numeric
-peak, RMS, and mean/DC-offset measurements for the selected source and output,
-followed by a basic two-channel trace. Frequency estimation, triggering,
-timebase controls, and richer display behavior can follow once the measurement
-window and resource cost are validated on the native target.
+The current implementation provides USB stereo pass-through and numeric
+minimum/maximum, peak, peak-to-peak, RMS, mean/DC-offset, and clipping
+measurements for both `USB IN` and `DIGITAL OUT`. The audio callback retains
+independent Left and Right accumulators; the compact product display shows the
+larger channel value for the selected metric, while the completed window still
+contains both channels for host tests and the future scope view. K3 selects
+the displayed metric.
+
+Frequency estimation, triggering, timebase controls, and the richer
+two-channel trace remain later phases.

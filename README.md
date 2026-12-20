@@ -33,8 +33,12 @@ does not claim to provide calibrated DC or control-voltage output. See the
 [signal contract](docs/laboratory-signal-contract.md) for the boundary between
 internal signal modeling and a future DC-coupled hardware target.
 
-The planned numeric measurements and two-channel Left/Right oscilloscope are
-defined in the [measurement contract](docs/laboratory-measurement-contract.md).
+The current numeric measurement service and planned two-channel Left/Right
+oscilloscope are defined in the
+[measurement contract](docs/laboratory-measurement-contract.md). The current
+service measures independent Left and Right 1,024-sample windows for USB input
+and digital output; K3 selects peak, RMS, mean, peak-to-peak, or clipping on
+the compact display.
 
 The native workflow pins both the Foundation revision and the separate
 Foundation Library revision. Library effects are not authoritative merely
