@@ -52,11 +52,15 @@ the same gain so their relative balance remains meaningful.
 
 ## Two-channel generator
 
-The main product view is a two-page product family selected with the physical
-SEL button:
+The Laboratory home screen is a stub that shows the live two-lane scope and
+reserves K1-K4 for the future effect-chain switches. The detailed controls
+are organized into two Foundation page families:
 
-- `FUNCTION GEN` (page 1/2); and
-- `SCOPE` (page 2/2).
+- `FUNCTION GEN`, entered and cycled with SEL; and
+- `SCOPE`, entered and cycled with ENV.
+
+HOME exits either family back to the home screen. The numeric `MEASURE` view
+remains available through GLO. FX remains its own page family.
 
 The generator produces two real output lanes. Channel A feeds Left and
 Channel B feeds Right. Their initial settings are linked, so the existing
@@ -64,8 +68,9 @@ waveform, frequency, and duty controls update both channels together. The
 channels have separate phase accumulators and are passed through the FX path
 as Left/Right samples; independent A/B controls remain future scope.
 
-The numeric `MEASURE` view remains available through GLO. FX remains its own
-page family and is not part of the product-page selector.
+The generator controls are available on the GEN family. The home screen's
+effect switches remain inert until the Laboratory FX-chain interface is
+defined.
 
 ## Numeric measurements
 

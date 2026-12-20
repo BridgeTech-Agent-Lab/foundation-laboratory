@@ -43,13 +43,15 @@ enum {
     LAB_SCOPE_GAIN_Q8_MAX = 4096u,
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
-    LAB_PAGE_MEASURE = 1u,
-    LAB_PAGE_FX = 3u,
-    LAB_PAGE_FAMILY_GLO = 1u,
-    LAB_PAGE_FAMILY_FX = 2u,
-    LAB_PAGE_COUNT = 2u,
-    LAB_PRODUCT_GEN = 0u,
-    LAB_PRODUCT_SCOPE = 1u,
+    LAB_PAGE_GEN = 1u,
+    LAB_PAGE_SCOPE = 2u,
+    LAB_PAGE_MEASURE = 3u,
+    LAB_PAGE_FX = 4u,
+    LAB_PAGE_FAMILY_GEN = 1u,
+    LAB_PAGE_FAMILY_SCOPE = 2u,
+    LAB_PAGE_FAMILY_GLO = 3u,
+    LAB_PAGE_FAMILY_FX = 4u,
+    LAB_PAGE_COUNT = 4u,
     LAB_FX_PARAMETER_COUNT = 4u
 };
 
@@ -86,7 +88,6 @@ static uint8_t laboratory_scope_write;
 static uint8_t laboratory_scope_skip;
 static uint8_t laboratory_scope_ready;
 static uint32_t laboratory_scope_gain_q8;
-static uint8_t laboratory_product_page;
 static FmGestureRouter laboratory_gestures;
 static FmDisplayState laboratory_display;
 static FmLedFrame laboratory_leds;
@@ -104,6 +105,10 @@ static const FoundationLibraryEffect *const laboratory_fx_effect =
     &foundation_library_bitcrusher_effect;
 
 static const FmPageDescriptor laboratory_page_descriptors[] = {
+    {LAB_PAGE_GEN, LAB_PAGE_FAMILY_GEN, B_SEL, B_HOME,
+     FM_PAGE_SHORT, 0u},
+    {LAB_PAGE_SCOPE, LAB_PAGE_FAMILY_SCOPE, B_ENV, B_HOME,
+     FM_PAGE_SHORT, 0u},
     {LAB_PAGE_MEASURE, LAB_PAGE_FAMILY_GLO, B_GLO, B_HOME,
      FM_PAGE_SHORT, 0u},
     {LAB_PAGE_FX, LAB_PAGE_FAMILY_FX, B_FX, B_HOME,
@@ -520,7 +525,6 @@ void app_init(void)
     laboratory_scope_skip = 0u;
     laboratory_scope_ready = 0u;
     laboratory_scope_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
-    laboratory_product_page = LAB_PRODUCT_GEN;
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_waveform = LAB_SINE;
@@ -631,8 +635,6 @@ static void laboratory_update_lights(void)
         bright_buttons |= (1u << B_EDIT) | (1u << B_HOME);
     if (laboratory_developer_ui)
         bright_buttons |= (1u << B_EDIT) | (1u << B_SEL);
-    if (laboratory_product_page == LAB_PRODUCT_SCOPE)
-        bright_buttons |= (1u << B_SEL);
     if (laboratory_pages.active_id != FM_PAGE_NONE)
         bright_buttons = fm_page_controller_led_buttons(
             &laboratory_pages, laboratory_page_descriptors,
@@ -849,15 +851,14 @@ static void laboratory_draw_product_scope_page(void)
     char display_gain_text[16];
     uint32_t display_gain = laboratory_scope_display_gain_q8();
 
-    laboratory_int_text(2, page_number);
-    laboratory_int_text(2, page_count);
+    laboratory_page_strings(page_number, page_count);
     laboratory_scope_gain_text(display_gain, display_gain_text);
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, "SCOPE",
                    FM_RENDER_TITLE);
     fm_standard_render_page_indicator(&laboratory_render_ops,
                                       page_number, page_count);
-    fm_render_text(&laboratory_render_ops, 176, 10, "SEL NEXT",
+    fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 176, 42, display_gain_text,
                    FM_RENDER_LABEL);
@@ -866,7 +867,7 @@ static void laboratory_draw_product_scope_page(void)
     fm_render_text(&laboratory_render_ops, 8, 62, "YELLOW: RIGHT CHANNEL",
                    FM_RENDER_LABEL);
     laboratory_draw_scope(display_gain);
-    fm_render_text(&laboratory_render_ops, 8, 226, "SEL: FUNCTION GEN",
+    fm_render_text(&laboratory_render_ops, 8, 226, "ENV: NEXT SCOPE PAGE",
                    FM_RENDER_LABEL);
     fm_render_end(&laboratory_render_ops);
 }
@@ -970,15 +971,51 @@ static void laboratory_draw_developer_page(void)
     cv_blit(0, 0);
 }
 
-static void laboratory_draw_product_generator_page(
-    const char *duty, const char *frequency, const char *digit,
-    const char *measured_output, const char *measured_input)
+static void laboratory_draw_home_page(void)
 {
+    fm_render_begin(&laboratory_render_ops);
+    fm_render_text(&laboratory_render_ops, 8, 10, "LABORATORY",
+                   FM_RENDER_TITLE);
+    fm_render_text(&laboratory_render_ops, 176, 10, "HOME",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 8, 42, "SEL",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 8, 62, "FUNCTION GEN",
+                   FM_RENDER_VALUE);
+    fm_render_text(&laboratory_render_ops, 8, 94, "ENV",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 8, 114, "OSCILLOSCOPE",
+                   FM_RENDER_VALUE);
+    fm_render_text(&laboratory_render_ops, 126, 42, "FX CHAIN",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 126, 62, "K1 K2 K3 K4",
+                   FM_RENDER_VALUE);
+    fm_render_text(&laboratory_render_ops, 126, 94,
+                   "OFF / OFF / OFF / OFF", FM_RENDER_DIM);
+    fm_render_text(&laboratory_render_ops, 8, 140, "A=L B=R",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 126, 140,
+                   laboratory_running ? "RUNNING" : "STOPPED",
+                   laboratory_running ? FM_RENDER_VALUE : FM_RENDER_DIM);
+    laboratory_draw_scope(laboratory_scope_display_gain_q8());
+    fm_render_text(&laboratory_render_ops, 8, 226,
+                   "SEL GEN / ENV SCOPE", FM_RENDER_LABEL);
+    fm_render_end(&laboratory_render_ops);
+}
+
+static void laboratory_draw_product_generator_page(
+    const char *duty, const char *frequency, const char *digit)
+{
+    char page_number[8];
+    char page_count[8];
+
+    laboratory_page_strings(page_number, page_count);
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, "FUNCTION GEN",
                    FM_RENDER_TITLE);
-    fm_standard_render_page_indicator(&laboratory_render_ops, "1", "2");
-    fm_render_text(&laboratory_render_ops, 176, 10, "SEL NEXT",
+    fm_standard_render_page_indicator(&laboratory_render_ops,
+                                      page_number, page_count);
+    fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 8, 42, "WAVEFORM",
                    FM_RENDER_LABEL);
@@ -1012,16 +1049,8 @@ static void laboratory_draw_product_generator_page(
                    laboratory_running ? "RUNNING" : "STOPPED",
                    laboratory_running ? FM_RENDER_VALUE : FM_RENDER_DIM);
     laboratory_draw_scope(laboratory_scope_display_gain_q8());
-    fm_render_text(&laboratory_render_ops, 8, 226, "OUT",
+    fm_render_text(&laboratory_render_ops, 8, 226, "SEL: NEXT GEN PAGE",
                    FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 32, 226, measured_output,
-                   FM_RENDER_SMALL_VALUE);
-    fm_render_text(&laboratory_render_ops, 86, 226, "IN",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 108, 226, measured_input,
-                   FM_RENDER_SMALL_VALUE);
-    fm_render_text(&laboratory_render_ops, 168, 226,
-                   laboratory_measurement_name(), FM_RENDER_LABEL);
     fm_render_end(&laboratory_render_ops);
 }
 
@@ -1069,8 +1098,6 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_developer_page);
     signature = fm_display_signature_mix(
-        signature, laboratory_product_page);
-    signature = fm_display_signature_mix(
         signature, laboratory_fx_enabled);
     signature = fm_display_signature_mix(
         signature, laboratory_fx_selected);
@@ -1115,16 +1142,22 @@ static void laboratory_draw_ui(void)
         return;
     }
 
-    if (laboratory_product_page == LAB_PRODUCT_SCOPE) {
+    if (laboratory_pages.active_id == LAB_PAGE_SCOPE) {
         laboratory_draw_product_scope_page();
         return;
     }
 
-    laboratory_int_text((int32_t)laboratory_duty_cycle, duty);
-    laboratory_frequency_text(laboratory_effective_frequency_centihz, frequency);
-    laboratory_int_text((int32_t)laboratory_frequency_digit + 1, digit);
-    laboratory_draw_product_generator_page(
-        duty, frequency, digit, measured_output, measured_input);
+    if (laboratory_pages.active_id == LAB_PAGE_GEN) {
+        laboratory_int_text((int32_t)laboratory_duty_cycle, duty);
+        laboratory_frequency_text(
+            laboratory_effective_frequency_centihz, frequency);
+        laboratory_int_text((int32_t)laboratory_frequency_digit + 1, digit);
+        laboratory_draw_product_generator_page(
+            duty, frequency, digit);
+        return;
+    }
+
+    laboratory_draw_home_page();
 }
 
 static void laboratory_update_encoders(void)
@@ -1167,18 +1200,24 @@ static void laboratory_update_encoders(void)
             }
             return;
         }
-        int32_t metric_delta = fm_encoder_accelerated_delta(
-            &laboratory_encoder_acceleration[EN_K3], plat_enc(EN_K3));
+        if (laboratory_pages.active_id == LAB_PAGE_MEASURE) {
+            int32_t metric_delta = fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[EN_K3], plat_enc(EN_K3));
 
-        if (laboratory_pages.active_id == LAB_PAGE_MEASURE
-            && metric_delta) {
+            if (!metric_delta)
+                return;
             int32_t next = (int32_t)laboratory_measurement_metric
                 + metric_delta;
             next %= (int32_t)LAB_MEASUREMENT_METRIC_COUNT;
             if (next < 0)
                 next += (int32_t)LAB_MEASUREMENT_METRIC_COUNT;
             laboratory_measurement_metric = (uint8_t)next;
+            return;
         }
+        if (laboratory_pages.active_id != LAB_PAGE_GEN)
+            return;
+    } else {
+        /* The home stub reserves K1-K4 for the future effect chain. */
         return;
     }
 
@@ -1190,8 +1229,6 @@ static void laboratory_update_encoders(void)
         &laboratory_encoder_acceleration[EN_K1], plat_enc(EN_K1));
     int32_t value_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_K2], plat_enc(EN_K2));
-    int32_t metric_delta = fm_encoder_accelerated_delta(
-        &laboratory_encoder_acceleration[EN_K3], plat_enc(EN_K3));
 
     if (preset_delta) {
         int32_t next = ((int32_t)laboratory_waveform + preset_delta) %
@@ -1245,13 +1282,6 @@ static void laboratory_update_encoders(void)
         laboratory_frequency_centihz[laboratory_waveform] = (uint32_t)next;
         laboratory_update_frequency();
     }
-    if (metric_delta) {
-        int32_t next = (int32_t)laboratory_measurement_metric + metric_delta;
-        next %= (int32_t)LAB_MEASUREMENT_METRIC_COUNT;
-        if (next < 0)
-            next += (int32_t)LAB_MEASUREMENT_METRIC_COUNT;
-        laboratory_measurement_metric = (uint8_t)next;
-    }
 }
 
 void app_frame(void)
@@ -1295,9 +1325,6 @@ void app_frame(void)
             }
         } else if (events.long_press & (1u << B_EDIT)) {
             laboratory_credits_page = 1u;
-        } else if (events.pressed & (1u << B_SEL)) {
-            laboratory_product_page = laboratory_product_page == LAB_PRODUCT_GEN
-                ? LAB_PRODUCT_SCOPE : LAB_PRODUCT_GEN;
         } else {
             uint8_t entry_button = fm_page_controller_pressed_entry(
                 laboratory_page_descriptors, LAB_PAGE_COUNT,
@@ -1363,10 +1390,6 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "page")) {
         *got = laboratory_pages.active_id;
-        return 1;
-    }
-    if (laboratory_same_text(what, "product_page")) {
-        *got = laboratory_product_page;
         return 1;
     }
     if (laboratory_same_text(what, "page_number")) {
