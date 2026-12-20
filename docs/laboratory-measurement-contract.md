@@ -46,8 +46,9 @@ audio samples. The display draws Left in blue and Right in amber/yellow in two
 compact lanes. It has no trigger, timebase, or freeze controls yet. Its
 vertical display gain is automatic and display-only: one shared gain is
 calculated from the most recent completed Left/Right output peak, clamped to
-1x--16x, and shown as `AUTO Nx`. Both lanes use the same gain so their
-relative balance remains meaningful.
+1x--16x, gently smoothed in the foreground, and shown as `AUTO Nx`. The
+target is approximately 62.5% of each lane's available height. Both lanes use
+the same gain so their relative balance remains meaningful.
 
 ## Numeric measurements
 

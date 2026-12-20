@@ -38,8 +38,9 @@ enum {
     LAB_MEASUREMENT_CLIPPED = 4u,
     LAB_SCOPE_POINTS = 96u,
     LAB_SCOPE_DECIMATION = 8u,
-    LAB_SCOPE_TARGET_Q15 = 24576u,
-    LAB_SCOPE_GAIN_MAX = 16u,
+    LAB_SCOPE_TARGET_Q15 = 20480u,
+    LAB_SCOPE_GAIN_Q8_ONE = 256u,
+    LAB_SCOPE_GAIN_Q8_MAX = 4096u,
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_MEASURE = 1u,
@@ -83,6 +84,7 @@ static int16_t laboratory_scope_right[LAB_SCOPE_POINTS];
 static uint8_t laboratory_scope_write;
 static uint8_t laboratory_scope_skip;
 static uint8_t laboratory_scope_ready;
+static uint32_t laboratory_scope_gain_q8;
 static FmGestureRouter laboratory_gestures;
 static FmDisplayState laboratory_display;
 static FmLedFrame laboratory_leds;
@@ -516,6 +518,7 @@ void app_init(void)
     laboratory_scope_write = 0u;
     laboratory_scope_skip = 0u;
     laboratory_scope_ready = 0u;
+    laboratory_scope_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_waveform = LAB_SINE;
@@ -671,44 +674,87 @@ static void laboratory_frequency_text(uint32_t value, char *out)
 }
 
 /* Display-only gain: use one recent stereo peak so channel balance is kept. */
-static uint32_t laboratory_scope_display_gain(void)
+static void laboratory_update_scope_display_gain(void)
 {
     uint32_t peak_q15 = 0u;
-    uint32_t gain;
+    uint32_t desired_gain_q8;
+    uint32_t delta;
 
     if (laboratory_output_measurement.ready) {
         peak_q15 = laboratory_output_measurement.completed.left.peak_q15;
         if (laboratory_output_measurement.completed.right.peak_q15 > peak_q15)
             peak_q15 = laboratory_output_measurement.completed.right.peak_q15;
     }
-    if (!peak_q15)
-        return 1u;
-    gain = (LAB_SCOPE_TARGET_Q15 + peak_q15 - 1u) / peak_q15;
-    if (gain < 1u)
-        gain = 1u;
-    if (gain > LAB_SCOPE_GAIN_MAX)
-        gain = LAB_SCOPE_GAIN_MAX;
-    return gain;
+    if (!peak_q15) {
+        desired_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
+    } else {
+        desired_gain_q8 =
+            (LAB_SCOPE_TARGET_Q15 * LAB_SCOPE_GAIN_Q8_ONE +
+             peak_q15 / 2u) / peak_q15;
+        if (desired_gain_q8 < LAB_SCOPE_GAIN_Q8_ONE)
+            desired_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
+        if (desired_gain_q8 > LAB_SCOPE_GAIN_Q8_MAX)
+            desired_gain_q8 = LAB_SCOPE_GAIN_Q8_MAX;
+    }
+    if (laboratory_scope_gain_q8 < desired_gain_q8) {
+        delta = (desired_gain_q8 - laboratory_scope_gain_q8 + 3u) / 4u;
+        laboratory_scope_gain_q8 += delta;
+    } else if (laboratory_scope_gain_q8 > desired_gain_q8) {
+        delta = (laboratory_scope_gain_q8 - desired_gain_q8 + 3u) / 4u;
+        laboratory_scope_gain_q8 -= delta;
+    }
 }
 
-static void laboratory_scope_gain_text(uint32_t gain, char *out)
+static uint32_t laboratory_scope_display_gain_q8(void)
 {
-    char value[8];
+    return laboratory_scope_gain_q8;
+}
+
+static void laboratory_scope_gain_text(uint32_t gain_q8, char *out)
+{
+    char whole_text[8];
+    uint32_t whole = gain_q8 / LAB_SCOPE_GAIN_Q8_ONE;
+    uint32_t fraction =
+        ((gain_q8 % LAB_SCOPE_GAIN_Q8_ONE) * 10u + 128u) /
+        LAB_SCOPE_GAIN_Q8_ONE;
     uint32_t index = 0u;
 
-    laboratory_int_text((int32_t)gain, value);
+    if (fraction >= 10u) {
+        whole++;
+        fraction = 0u;
+    }
+    laboratory_int_text((int32_t)whole, whole_text);
     *out++ = 'A';
     *out++ = 'U';
     *out++ = 'T';
     *out++ = 'O';
     *out++ = ' ';
-    while (value[index])
-        *out++ = value[index++];
+    while (whole_text[index])
+        *out++ = whole_text[index++];
+    *out++ = '.';
+    *out++ = (char)('0' + fraction);
     *out++ = 'X';
     *out = 0;
 }
 
-static void laboratory_draw_scope(uint32_t display_gain)
+/* Map bipolar Q15 data into a centered vertical viewport at any origin. */
+static int32_t laboratory_scope_map_y(int32_t sample_q15,
+                                      int32_t center_y,
+                                      int32_t half_height,
+                                      uint32_t gain_q8)
+{
+    int32_t y = center_y -
+        (sample_q15 * (int32_t)gain_q8 * half_height) /
+        ((int32_t)LAB_SCOPE_GAIN_Q8_ONE * 32768);
+
+    if (y < center_y - half_height)
+        y = center_y - half_height;
+    if (y > center_y + half_height)
+        y = center_y + half_height;
+    return y;
+}
+
+static void laboratory_draw_scope(uint32_t display_gain_q8)
 {
     const int32_t left_center = 180;
     const int32_t right_center = 200;
@@ -729,20 +775,12 @@ static void laboratory_draw_scope(uint32_t display_gain)
             index -= LAB_SCOPE_POINTS;
         x = 30 + (int32_t)((point * 188u) /
                            (LAB_SCOPE_POINTS - 1u));
-        left_y = left_center -
-            ((int32_t)laboratory_scope_left[index] *
-             (int32_t)display_gain * half_height) / 32768;
-        right_y = right_center -
-            ((int32_t)laboratory_scope_right[index] *
-             (int32_t)display_gain * half_height) / 32768;
-        if (left_y < left_center - half_height)
-            left_y = left_center - half_height;
-        if (left_y > left_center + half_height)
-            left_y = left_center + half_height;
-        if (right_y < right_center - half_height)
-            right_y = right_center - half_height;
-        if (right_y > right_center + half_height)
-            right_y = right_center + half_height;
+        left_y = laboratory_scope_map_y(
+            laboratory_scope_left[index], left_center, half_height,
+            display_gain_q8);
+        right_y = laboratory_scope_map_y(
+            laboratory_scope_right[index], right_center, half_height,
+            display_gain_q8);
         cv_rect(x, left_y, 2, 2, LAB_SCOPE_LEFT_COLOR);
         cv_rect(x, right_y, 2, 2, LAB_SCOPE_RIGHT_COLOR);
     }
@@ -800,7 +838,7 @@ static void laboratory_draw_scope_page(void)
     char page_number[8];
     char page_count[8];
     char display_gain_text[16];
-    uint32_t display_gain = laboratory_scope_display_gain();
+    uint32_t display_gain = laboratory_scope_display_gain_q8();
 
     laboratory_page_strings(page_number, page_count);
     laboratory_scope_gain_text(display_gain, display_gain_text);
@@ -931,6 +969,8 @@ static void laboratory_draw_ui(void)
     char measured_input[16];
     uint32_t signature = 2166136261u;
 
+    laboratory_update_scope_display_gain();
+
     signature = fm_display_signature_mix(
         signature, laboratory_waveform);
     signature = fm_display_signature_mix(
@@ -950,7 +990,7 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_scope_ready);
     signature = fm_display_signature_mix(
-        signature, laboratory_scope_display_gain());
+        signature, laboratory_scope_display_gain_q8());
     signature = fm_display_signature_mix(
         signature, laboratory_output_measurement.ready);
     signature = fm_display_signature_mix(
@@ -1039,7 +1079,7 @@ static void laboratory_draw_ui(void)
     cv_text(180, 160, &FONT_XS,
             laboratory_running ? "RUN" : "STOP",
             laboratory_running ? C_HI : C_DIM);
-    laboratory_draw_scope(laboratory_scope_display_gain());
+    laboratory_draw_scope(laboratory_scope_display_gain_q8());
     cv_text(20, 220, &FONT_T, "OUT", C_GRAY);
     cv_text(44, 220, &FONT_T, measured_output, C_HI);
     cv_text(88, 220, &FONT_T, "IN", C_GRAY);
@@ -1451,7 +1491,8 @@ int app_expect(const char *what, int *got)
         && what[3] == 'p' && what[4] == 'e' && what[5] == '_'
         && what[6] == 'g' && what[7] == 'a' && what[8] == 'i'
         && what[9] == 'n' && what[10] == 0) {
-        *got = (int)laboratory_scope_display_gain();
+        *got = (int)((laboratory_scope_display_gain_q8() + 128u) /
+            LAB_SCOPE_GAIN_Q8_ONE);
         return 1;
     }
     return 0;
