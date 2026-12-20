@@ -96,3 +96,10 @@ the displayed metric.
 
 Frequency estimation, triggering, timebase controls, selectable channel views,
 and a richer trace remain later phases.
+
+## Future diagnostic UI
+
+The compact product page is only a first proof of the signal path. After the
+Laboratory splash screen and DEV mode exist, move the detailed measurement
+readouts and diagnostic controls into the DEV screen. The normal product view
+can then remain focused on the generator and a compact scope indication.
