@@ -6,7 +6,7 @@ those implementations become part of a musical product.
 
 ## Phase 1: function generator
 
-The first native candidate provides a fixed 440 Hz test tone with four
+The first native candidate provides a fixed 440 Hz test tone with three
 waveforms: sine, triangle, and square. `PLAY` starts and stops the generator;
 PRESETS cycles the waveform; K1 controls coarse frequency in 10 Hz steps; K2
 adds a signed fine offset from −1.000 to +1.000 Hz in 0.001 Hz steps; and
@@ -19,6 +19,12 @@ against stable source material.
 The output is currently dual-mono and uses the FM-1's signed Q23 audio path.
 The oscilloscope display, frequency controls, effect routing, and measurement
 readouts are intentionally subsequent phases.
+
+Laboratory's signal model is being designed with DC offset as a first-class
+quantity, but the current FM-1 build is an audio-output instrument only. It
+does not claim to provide calibrated DC or control-voltage output. See the
+[signal contract](docs/laboratory-signal-contract.md) for the boundary between
+internal signal modeling and a future DC-coupled hardware target.
 
 The native workflow pins both the Foundation revision and the separate
 Foundation Library revision. Library effects are not authoritative merely
