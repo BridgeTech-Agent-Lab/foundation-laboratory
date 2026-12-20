@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include "version.h"
+#include "framework/encoder.h"
 #include "framework/instrument.c"
 #include "framework/lfo.h"
 #include "framework/touch.h"
@@ -22,8 +23,10 @@ static uint32_t laboratory_phase;
 static uint32_t laboratory_phase_increment;
 static uint32_t laboratory_previous_buttons;
 static uint32_t laboratory_output_peak;
+static FmEncoderAcceleration laboratory_encoder_acceleration[NE];
 static uint8_t laboratory_waveform;
 static uint8_t laboratory_running;
+static uint8_t laboratory_duty_cycle;
 
 static const char *laboratory_waveform_name(uint8_t waveform)
 {
@@ -45,7 +48,8 @@ static int32_t laboratory_waveform_q15(uint32_t phase, uint8_t waveform)
     case LAB_SAW_RISING:
         return (int32_t)(phase >> 16) - 32768;
     case LAB_SQUARE:
-        return phase < 0x80000000u ? 32767 : -32768;
+        return phase < ((uint32_t)laboratory_duty_cycle << 25)
+            ? 32767 : -32768;
     default:
         return 0;
     }
@@ -57,8 +61,11 @@ void app_init(void)
     laboratory_phase_increment = LAB_DEFAULT_PHASE_INCREMENT;
     laboratory_previous_buttons = 0u;
     laboratory_output_peak = 0u;
+    for (uint32_t index = 0u; index < NE; ++index)
+        laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_waveform = LAB_SINE;
     laboratory_running = 0u;
+    laboratory_duty_cycle = 64u;
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -98,26 +105,35 @@ void app_ui_init(void)
 static void laboratory_update_lights(void)
 {
     const uint32_t play = 1u << B_PLAY;
-    const uint32_t select = 1u << B_SEL;
 
-    plat_lights(laboratory_running ? play : 0u, 0u, select, 0u, 1u);
+    plat_lights(laboratory_running ? play : 0u, 0u, 0u, 0u, 1u);
     plat_lights_mid(0u, 0u);
+}
+
+static void laboratory_int_text(int32_t value, char *out)
+{
+    char digits[12];
+    int count = 0;
+    uint32_t magnitude = (uint32_t)(value < 0 ? -value : value);
+
+    do {
+        digits[count++] = (char)('0' + magnitude % 10u);
+        magnitude /= 10u;
+    } while (magnitude && count < (int)sizeof(digits));
+    if (value < 0)
+        *out++ = '-';
+    while (count)
+        *out++ = digits[--count];
+    *out = 0;
 }
 
 static void laboratory_draw_ui(void)
 {
     char peak[16];
-    int32_t value = (int32_t)laboratory_output_peak;
-    char digits[12];
-    int count = 0;
+    char duty[16];
 
-    do {
-        digits[count++] = (char)('0' + (value % 10));
-        value /= 10;
-    } while (value && count < (int)sizeof(digits));
-    for (int index = 0; index < count; ++index)
-        peak[index] = digits[count - index - 1];
-    peak[count] = 0;
+    laboratory_int_text((int32_t)laboratory_output_peak, peak);
+    laboratory_int_text((int32_t)laboratory_duty_cycle, duty);
 
     cv_begin(240u, 240u, C_BLACK);
     cv_rect(9, 8, 222, 224, C_DIM);
@@ -128,14 +144,40 @@ static void laboratory_draw_ui(void)
             laboratory_waveform_name(laboratory_waveform), C_HI);
     cv_text(20, 126, &FONT_XS, "FREQUENCY", C_GRAY);
     cv_text(20, 146, &FONT_B, "440 Hz", C_HI);
+    cv_text(148, 62, &FONT_XS, "DUTY", C_GRAY);
+    cv_text(148, 82, &FONT_B, duty, C_HI);
     cv_text(20, 180, &FONT_XS, "PEAK", C_GRAY);
     cv_text(20, 200, &FONT_B, peak, C_HI);
     cv_text(148, 180, &FONT_XS, "STATE", C_GRAY);
     cv_text(148, 200, &FONT_B,
             laboratory_running ? "RUN" : "STOP",
             laboratory_running ? C_HI : C_DIM);
-    cv_text(20, 220, &FONT_XS, "PLAY RUN  SEL WAVE", C_GRAY);
+    cv_text(20, 220, &FONT_XS, "PLAY RUN  PRESETS WAVE  ALGO DUTY", C_GRAY);
     cv_blit(0, 0);
+}
+
+static void laboratory_update_encoders(void)
+{
+    int32_t preset_delta = fm_encoder_accelerated_delta(
+        &laboratory_encoder_acceleration[EN_PRESET], plat_enc(EN_PRESET));
+    int32_t algorithm_delta = fm_encoder_accelerated_delta(
+        &laboratory_encoder_acceleration[EN_ALGO], plat_enc(EN_ALGO));
+
+    if (preset_delta) {
+        int32_t next = ((int32_t)laboratory_waveform + preset_delta) %
+            (int32_t)LAB_WAVEFORM_COUNT;
+        if (next < 0)
+            next += (int32_t)LAB_WAVEFORM_COUNT;
+        laboratory_waveform = (uint8_t)next;
+    }
+    if (algorithm_delta) {
+        int32_t next = (int32_t)laboratory_duty_cycle + algorithm_delta;
+        if (next < 1)
+            next = 1;
+        if (next > 127)
+            next = 127;
+        laboratory_duty_cycle = (uint8_t)next;
+    }
 }
 
 void app_frame(void)
@@ -145,13 +187,11 @@ void app_frame(void)
 
     fm_touch_poll();
     (void)fm_touch_keys();
+    laboratory_update_encoders();
     buttons = plat_buttons();
     pressed = buttons & ~laboratory_previous_buttons;
     if (pressed & (1u << B_PLAY))
         laboratory_running = laboratory_running ? 0u : 1u;
-    if (pressed & (1u << B_SEL))
-        laboratory_waveform =
-            (uint8_t)((laboratory_waveform + 1u) % LAB_WAVEFORM_COUNT);
     laboratory_previous_buttons = buttons;
     laboratory_update_lights();
     laboratory_draw_ui();
@@ -185,6 +225,13 @@ int app_expect(const char *what, int *got)
         && what[3] == 'e' && what[4] == 'f' && what[5] == 'o'
         && what[6] == 'r' && what[7] == 'm' && what[8] == 0) {
         *got = laboratory_waveform;
+        return 1;
+    }
+    if (what[0] == 'd' && what[1] == 'u' && what[2] == 't'
+        && what[3] == 'y' && what[4] == '_' && what[5] == 'c'
+        && what[6] == 'y' && what[7] == 'c' && what[8] == 'l'
+        && what[9] == 'e' && what[10] == 0) {
+        *got = laboratory_duty_cycle;
         return 1;
     }
     if (what[0] == 'o' && what[1] == 'u' && what[2] == 't'
