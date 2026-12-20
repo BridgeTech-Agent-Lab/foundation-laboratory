@@ -1274,6 +1274,31 @@ static void laboratory_update_encoders(void)
                 plat_enc((int)role));
         return;
     }
+
+    if (laboratory_credits_page)
+        return;
+
+    int32_t preset_delta = fm_encoder_accelerated_delta(
+        &laboratory_encoder_acceleration[EN_PRESET], plat_enc(EN_PRESET));
+
+    if (preset_delta) {
+        int32_t next = ((int32_t)laboratory_waveform + preset_delta) %
+            (int32_t)LAB_WAVEFORM_COUNT;
+        if (next < 0)
+            next += (int32_t)LAB_WAVEFORM_COUNT;
+        if (!laboratory_frequency_initialized[next]) {
+            uint32_t seed = laboratory_effective_frequency_centihz;
+            uint32_t maximum = laboratory_frequency_max_centihz(
+                (uint8_t)next);
+            if (seed > maximum)
+                seed = maximum;
+            laboratory_frequency_centihz[next] = seed;
+            laboratory_frequency_initialized[next] = 1u;
+        }
+        laboratory_waveform = (uint8_t)next;
+        laboratory_update_frequency();
+    }
+
     if (laboratory_pages.active_id != FM_PAGE_NONE) {
         if (laboratory_pages.active_id == LAB_PAGE_FX) {
             int32_t select_delta = fm_encoder_accelerated_delta(
@@ -1326,8 +1351,6 @@ static void laboratory_update_encoders(void)
         return;
     }
 
-    int32_t preset_delta = fm_encoder_accelerated_delta(
-        &laboratory_encoder_acceleration[EN_PRESET], plat_enc(EN_PRESET));
     int32_t algorithm_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_ALGO], plat_enc(EN_ALGO));
     int32_t digit_delta = fm_encoder_accelerated_delta(
@@ -1335,23 +1358,6 @@ static void laboratory_update_encoders(void)
     int32_t value_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_K2], plat_enc(EN_K2));
 
-    if (preset_delta) {
-        int32_t next = ((int32_t)laboratory_waveform + preset_delta) %
-            (int32_t)LAB_WAVEFORM_COUNT;
-        if (next < 0)
-            next += (int32_t)LAB_WAVEFORM_COUNT;
-        if (!laboratory_frequency_initialized[next]) {
-            uint32_t seed = laboratory_effective_frequency_centihz;
-            uint32_t maximum = laboratory_frequency_max_centihz(
-                (uint8_t)next);
-            if (seed > maximum)
-                seed = maximum;
-            laboratory_frequency_centihz[next] = seed;
-            laboratory_frequency_initialized[next] = 1u;
-        }
-        laboratory_waveform = (uint8_t)next;
-        laboratory_update_frequency();
-    }
     if (algorithm_delta) {
         int32_t next = (int32_t)laboratory_duty_cycle + algorithm_delta;
         if (next < 1)

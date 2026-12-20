@@ -20,6 +20,10 @@ wait 30
 expect active_channel 0
 expect octdn_led 1
 expect octup_led 0
+turn PRESET 1
+expect waveform 1
+turn PRESET -1
+expect waveform 0
 press EDIT
 wait 1600
 expect credits_page 1
