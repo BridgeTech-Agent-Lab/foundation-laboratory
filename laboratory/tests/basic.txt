@@ -110,10 +110,10 @@ tap PLAY
 wait 30
 expect running 0
 wav laboratory-native.wav
-turn ALGO 1 1
-expect duty_cycle 85
-turn ALGO 1 1
-expect duty_cycle 87
+turn ALGO -1 1
+expect duty_cycle 126
+turn ALGO -1 1
+expect duty_cycle 124
 press EDIT
 reboot
 wait 30
