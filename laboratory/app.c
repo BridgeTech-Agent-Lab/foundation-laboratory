@@ -623,9 +623,6 @@ static void laboratory_update_lights(void)
         bright_buttons = fm_page_controller_led_buttons(
             &laboratory_pages, laboratory_page_descriptors,
             LAB_PAGE_COUNT, bright_buttons);
-    if (laboratory_pages.active_id == LAB_PAGE_FX)
-        bright_buttons |= (1u << B_SEL);
-
     fm_led_compose(&laboratory_leds, all_buttons, all_keys,
                    bright_buttons, fm_touch_keys(), 0u, 1);
     plat_lights(laboratory_leds.bright_buttons,
@@ -814,7 +811,7 @@ static void laboratory_draw_fx_page(void)
                        FM_RENDER_UNIT);
     }
     fm_render_text(&laboratory_render_ops, 8, 202,
-                   "SELECT TO TOGGLE EFFECT", FM_RENDER_LABEL);
+                   "TURN SELECT: ON / OFF", FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 8, 222,
                    "K1-K4 EDIT PARAMETERS", FM_RENDER_LABEL);
     fm_render_end(&laboratory_render_ops);
@@ -1013,6 +1010,15 @@ static void laboratory_update_encoders(void)
     }
     if (laboratory_pages.active_id != FM_PAGE_NONE) {
         if (laboratory_pages.active_id == LAB_PAGE_FX) {
+            int32_t select_delta = fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[EN_SELECT],
+                plat_enc(EN_SELECT));
+
+            if (select_delta) {
+                laboratory_fx_enabled = select_delta > 0;
+                if (!laboratory_fx_enabled)
+                    laboratory_fx_reset();
+            }
             for (uint32_t index = 0u;
                  index < LAB_FX_PARAMETER_COUNT; ++index) {
                 int32_t delta = fm_encoder_accelerated_delta(
@@ -1148,12 +1154,6 @@ void app_frame(void)
         if (events.pressed & (1u << B_PLAY))
             laboratory_running = laboratory_running ? 0u : 1u;
         if (laboratory_pages.active_id != FM_PAGE_NONE) {
-            if (laboratory_pages.active_id == LAB_PAGE_FX
-                && (events.pressed & (1u << B_SEL))) {
-                laboratory_fx_enabled = laboratory_fx_enabled ? 0u : 1u;
-                if (!laboratory_fx_enabled)
-                    laboratory_fx_reset();
-            }
             if (!fm_page_controller_exit_if_pressed(
                     &laboratory_pages, laboratory_page_descriptors,
                     LAB_PAGE_COUNT, events.short_press)) {

@@ -50,8 +50,7 @@ expect fx_param0 12
 expect fx_param1 1
 expect fx_param2 127
 expect fx_param3 127
-tap SEL
-wait 30
+turn SELECT 1
 expect fx_enabled 1
 turn K1 -1
 expect fx_param0 11
@@ -61,6 +60,8 @@ turn K3 -4
 expect fx_param2 123
 turn K4 -10
 expect fx_param3 117
+turn SELECT -1
+expect fx_enabled 0
 tap HOME
 wait 30
 expect fx_page 0

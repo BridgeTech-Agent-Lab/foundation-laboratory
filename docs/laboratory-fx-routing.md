@@ -23,7 +23,8 @@ Library owns the effect algorithm and its parameter definitions.
 
 - `FX` enters the FX page.
 - `HOME` exits the FX page.
-- `SEL` toggles the registered effect between `OFF` and `ON`.
+- Turning `SELECT` clockwise enables the registered effect; turning it
+  counterclockwise bypasses it.
 - `K1` edits Bit Crusher bits.
 - `K2` edits sample-and-hold length in frames.
 - `K3` edits wet/dry mix.
