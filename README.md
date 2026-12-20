@@ -8,11 +8,11 @@ those implementations become part of a musical product.
 
 The first native candidate provides a fixed 440 Hz test tone with three
 waveforms: sine, triangle, and square. `PLAY` starts and stops the generator;
-PRESETS cycles the waveform; K1 controls coarse frequency in 10 Hz steps over
-20 Hz–6 kHz; K2 adds a signed fine offset from −1.000 to +1.000 Hz in
-0.001 Hz steps; and
-ALGORITHM controls a shared duty/shape value from 1–127, defaulting to 64. On sine it changes
-positive-half-cycle timing; on triangle it moves the apex, with 127
+PRESETS cycles the waveform; K1 selects one of seven frequency digits; K2
+increments or decrements the selected digit; and ALGORITHM controls a shared
+duty/shape value from 1–127, defaulting to 64. The frequency display is
+fixed-width `00,000.00 Hz`, covering 10 Hz–6 kHz with 0.01 Hz resolution. On
+sine it changes positive-half-cycle timing; on triangle it moves the apex, with 127
 approximating a rising saw; on square it controls pulse width. The host smoke
 test captures one WAV per waveform so later effect work can be compared
 against stable source material.
