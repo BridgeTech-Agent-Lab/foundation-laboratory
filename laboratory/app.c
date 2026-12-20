@@ -1103,6 +1103,8 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_pages.active_id);
     signature = fm_display_signature_mix(
+        signature, laboratory_active_channel);
+    signature = fm_display_signature_mix(
         signature, laboratory_credits_page);
     signature = fm_display_signature_mix(
         signature, laboratory_developer_ui);
