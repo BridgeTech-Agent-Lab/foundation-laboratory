@@ -24,8 +24,9 @@ When an external USB audio playback stream is active, Laboratory automatically
 uses the stereo `USB IN` source and passes it through to the FM-1 output; when
 the stream is inactive it returns to the mathematical `MODEL` generator. The
 host smoke test exercises this path with a deterministic WAV fixture. The
-oscilloscope display, effect routing, and measurement readouts remain
-subsequent phases.
+current build also provides a basic two-channel trace and numeric measurement
+readouts; effect routing and richer oscilloscope controls remain subsequent
+phases.
 
 Laboratory's signal model is being designed with DC offset as a first-class
 quantity, but the current FM-1 build is an audio-output instrument only. It
@@ -33,8 +34,8 @@ does not claim to provide calibrated DC or control-voltage output. See the
 [signal contract](docs/laboratory-signal-contract.md) for the boundary between
 internal signal modeling and a future DC-coupled hardware target.
 
-The current numeric measurement service and planned two-channel Left/Right
-oscilloscope are defined in the
+The current numeric measurement service and first two-channel Left/Right
+oscilloscope trace are defined in the
 [measurement contract](docs/laboratory-measurement-contract.md). The current
 service measures independent Left and Right 1,024-sample windows for USB input
 and digital output; K3 selects peak, RMS, mean, peak-to-peak, or clipping on

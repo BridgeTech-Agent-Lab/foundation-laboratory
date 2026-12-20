@@ -25,8 +25,15 @@ enum {
     LAB_MEASUREMENT_RMS = 1u,
     LAB_MEASUREMENT_MEAN = 2u,
     LAB_MEASUREMENT_PEAK_TO_PEAK = 3u,
-    LAB_MEASUREMENT_CLIPPED = 4u
+    LAB_MEASUREMENT_CLIPPED = 4u,
+    LAB_SCOPE_POINTS = 96u,
+    LAB_SCOPE_DECIMATION = 8u
 };
+
+#define LAB_SCOPE_LEFT_COLOR \
+    ((uint16_t)((((60u) >> 3) << 11) | (((180u) >> 2) << 5) | ((235u) >> 3)))
+#define LAB_SCOPE_RIGHT_COLOR \
+    ((uint16_t)((((232u) >> 3) << 11) | (((136u) >> 2) << 5) | ((30u) >> 3)))
 
 static uint32_t laboratory_phase;
 static uint32_t laboratory_phase_increment;
@@ -51,6 +58,11 @@ static uint8_t laboratory_usb_active;
 static uint8_t laboratory_measurement_metric;
 static FmMeasurementBank laboratory_input_measurement;
 static FmMeasurementBank laboratory_output_measurement;
+static int16_t laboratory_scope_left[LAB_SCOPE_POINTS];
+static int16_t laboratory_scope_right[LAB_SCOPE_POINTS];
+static uint8_t laboratory_scope_write;
+static uint8_t laboratory_scope_skip;
+static uint8_t laboratory_scope_ready;
 
 static const char *laboratory_waveform_name(uint8_t waveform)
 {
@@ -179,6 +191,34 @@ static int32_t laboratory_apply_master(int32_t sample, uint32_t master)
     return (sample / 16) * (int32_t)master / 256;
 }
 
+static int16_t laboratory_scope_sample(int32_t sample_q23)
+{
+    int32_t sample_q15 = sample_q23 / 256;
+
+    if (sample_q15 < -32768)
+        sample_q15 = -32768;
+    if (sample_q15 > 32767)
+        sample_q15 = 32767;
+    return (int16_t)sample_q15;
+}
+
+static void laboratory_scope_add(int32_t left_q23, int32_t right_q23)
+{
+    if (laboratory_scope_skip) {
+        laboratory_scope_skip--;
+        return;
+    }
+    laboratory_scope_left[laboratory_scope_write] =
+        laboratory_scope_sample(left_q23);
+    laboratory_scope_right[laboratory_scope_write] =
+        laboratory_scope_sample(right_q23);
+    laboratory_scope_write++;
+    if (laboratory_scope_write >= LAB_SCOPE_POINTS)
+        laboratory_scope_write = 0u;
+    laboratory_scope_skip = LAB_SCOPE_DECIMATION - 1u;
+    laboratory_scope_ready = 1u;
+}
+
 static void laboratory_update_usb_state(void)
 {
     plat_usb_audio_stats_t stats;
@@ -236,6 +276,13 @@ void app_init(void)
     laboratory_measurement_metric = LAB_MEASUREMENT_PEAK;
     fm_measurement_bank_init(&laboratory_input_measurement);
     fm_measurement_bank_init(&laboratory_output_measurement);
+    for (uint32_t index = 0u; index < LAB_SCOPE_POINTS; ++index) {
+        laboratory_scope_left[index] = 0;
+        laboratory_scope_right[index] = 0;
+    }
+    laboratory_scope_write = 0u;
+    laboratory_scope_skip = 0u;
+    laboratory_scope_ready = 0u;
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_waveform = LAB_SINE;
@@ -299,9 +346,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             laboratory_output_peak = output_peak;
         lr[2u * index] = output_left;
         lr[2u * index + 1u] = output_right;
-        if (laboratory_running || usb_input)
+        if (laboratory_running || usb_input) {
+            laboratory_scope_add(output_left, output_right);
             fm_measurement_bank_add_stereo(
                 &laboratory_output_measurement, output_left, output_right);
+        }
     }
 }
 
@@ -358,18 +407,52 @@ static void laboratory_frequency_text(uint32_t value, char *out)
     *out = 0;
 }
 
+static void laboratory_draw_scope(void)
+{
+    const int32_t left_center = 180;
+    const int32_t right_center = 200;
+    const int32_t half_height = 8;
+
+    cv_rect(20, 168, 200, 42, C_LINE);
+    cv_rect(30, left_center, 188, 1, C_DIM);
+    cv_rect(30, right_center, 188, 1, C_DIM);
+    cv_text(21, 170, &FONT_T, "L", LAB_SCOPE_LEFT_COLOR);
+    cv_text(21, 190, &FONT_T, "R", LAB_SCOPE_RIGHT_COLOR);
+    for (uint32_t point = 0u; point < LAB_SCOPE_POINTS; ++point) {
+        uint32_t index = (uint32_t)laboratory_scope_write + point;
+        int32_t left_y;
+        int32_t right_y;
+        int32_t x;
+
+        if (index >= LAB_SCOPE_POINTS)
+            index -= LAB_SCOPE_POINTS;
+        x = 30 + (int32_t)((point * 188u) /
+                           (LAB_SCOPE_POINTS - 1u));
+        left_y = left_center -
+            (laboratory_scope_left[index] * half_height) / 32768;
+        right_y = right_center -
+            (laboratory_scope_right[index] * half_height) / 32768;
+        if (left_y < left_center - half_height)
+            left_y = left_center - half_height;
+        if (left_y > left_center + half_height)
+            left_y = left_center + half_height;
+        if (right_y < right_center - half_height)
+            right_y = right_center - half_height;
+        if (right_y > right_center + half_height)
+            right_y = right_center + half_height;
+        cv_rect(x, left_y, 2, 2, LAB_SCOPE_LEFT_COLOR);
+        cv_rect(x, right_y, 2, 2, LAB_SCOPE_RIGHT_COLOR);
+    }
+}
+
 static void laboratory_draw_ui(void)
 {
-    char peak[16];
     char duty[16];
     char frequency[16];
     char digit[16];
-    char input_peak[16];
     char measured_output[16];
     char measured_input[16];
 
-    laboratory_int_text((int32_t)laboratory_output_peak, peak);
-    laboratory_int_text((int32_t)laboratory_input_peak, input_peak);
     laboratory_int_text(
         laboratory_output_measurement.ready
             ? laboratory_stereo_measurement_value(
@@ -402,13 +485,12 @@ static void laboratory_draw_ui(void)
     cv_text(166, 82, &FONT_XS, "/7", C_GRAY);
     cv_text(148, 126, &FONT_XS, "DUTY", C_GRAY);
     cv_text(148, 146, &FONT_B, duty, C_HI);
-    cv_text(20, 180, &FONT_XS, "SOURCE", C_GRAY);
-    cv_text(20, 200, &FONT_B,
-            laboratory_usb_active ? "USB IN" : "MODEL", C_HI);
-    cv_text(148, 180, &FONT_XS, "STATE", C_GRAY);
-    cv_text(148, 200, &FONT_B,
+    cv_text(20, 160, &FONT_XS,
+            laboratory_usb_active ? "USB IN" : "MODEL", C_GRAY);
+    cv_text(180, 160, &FONT_XS,
             laboratory_running ? "RUN" : "STOP",
             laboratory_running ? C_HI : C_DIM);
+    laboratory_draw_scope();
     cv_text(20, 220, &FONT_T, "OUT", C_GRAY);
     cv_text(44, 220, &FONT_T, measured_output, C_HI);
     cv_text(88, 220, &FONT_T, "IN", C_GRAY);
@@ -641,6 +723,13 @@ int app_expect(const char *what, int *got)
             ? laboratory_magnitude(
                 fm_measurement_rms_q23(
                     &laboratory_output_measurement.completed.left)) : 0;
+        return 1;
+    }
+    if (what[0] == 's' && what[1] == 'c' && what[2] == 'o'
+        && what[3] == 'p' && what[4] == 'e' && what[5] == '_'
+        && what[6] == 'r' && what[7] == 'e' && what[8] == 'a'
+        && what[9] == 'd' && what[10] == 'y' && what[11] == 0) {
+        *got = laboratory_scope_ready;
         return 1;
     }
     return 0;

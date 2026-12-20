@@ -31,7 +31,7 @@ The labels describe the FM-1 output channels. They do not impose a musical
 stereo interpretation or require that the channels carry different signals.
 The initial Laboratory generator may continue to drive both channels equally.
 
-The first scope contract provides:
+The eventual scope contract provides:
 
 - selectable channel: Left, Right, or Both;
 - timebase;
@@ -39,6 +39,11 @@ The first scope contract provides:
 - trigger level and slope;
 - hold/freeze state; and
 - a visible indication that the trace represents `MODEL` or `DIGITAL OUT`.
+
+The current scope phase is deliberately smaller: it continuously retains 96
+points from the rendered Left and Right output, taking one point every eight
+audio samples. The display draws Left in blue and Right in amber/yellow in two
+compact lanes. It has no trigger, timebase, scale, or freeze controls yet.
 
 ## Numeric measurements
 
@@ -89,5 +94,5 @@ larger channel value for the selected metric, while the completed window still
 contains both channels for host tests and the future scope view. K3 selects
 the displayed metric.
 
-Frequency estimation, triggering, timebase controls, and the richer
-two-channel trace remain later phases.
+Frequency estimation, triggering, timebase controls, selectable channel views,
+and a richer trace remain later phases.
