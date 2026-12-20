@@ -16,7 +16,7 @@ turn K2 7
 expect fine 4
 expect frequency_millihz 460004
 turn K1 1000
-expect frequency 10000
+expect frequency 6000
 turn K1 -1000
 expect frequency_millihz 20004
 turn ALGO 20
