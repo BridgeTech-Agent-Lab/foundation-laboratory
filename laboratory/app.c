@@ -1319,6 +1319,19 @@ static void laboratory_update_encoders(void)
         laboratory_update_frequency();
     }
 
+    int32_t algorithm_delta = fm_encoder_accelerated_delta(
+        &laboratory_encoder_acceleration[EN_ALGO], plat_enc(EN_ALGO));
+
+    if (algorithm_delta) {
+        int32_t next = (int32_t)laboratory_duty_cycle + algorithm_delta;
+        if (next < 1)
+            next = 1;
+        if (next > 127)
+            next = 127;
+        laboratory_duty_cycle = (uint8_t)next;
+        laboratory_update_duty_shape();
+    }
+
     if (laboratory_pages.active_id != FM_PAGE_NONE) {
         if (laboratory_pages.active_id == LAB_PAGE_FX) {
             int32_t select_delta = fm_encoder_accelerated_delta(
@@ -1418,22 +1431,11 @@ static void laboratory_update_encoders(void)
         return;
     }
 
-    int32_t algorithm_delta = fm_encoder_accelerated_delta(
-        &laboratory_encoder_acceleration[EN_ALGO], plat_enc(EN_ALGO));
     int32_t digit_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_K1], plat_enc(EN_K1));
     int32_t value_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_K2], plat_enc(EN_K2));
 
-    if (algorithm_delta) {
-        int32_t next = (int32_t)laboratory_duty_cycle + algorithm_delta;
-        if (next < 1)
-            next = 1;
-        if (next > 127)
-            next = 127;
-        laboratory_duty_cycle = (uint8_t)next;
-        laboratory_update_duty_shape();
-    }
     if (digit_delta) {
         int32_t next = (int32_t)laboratory_frequency_digit + digit_delta;
         next %= LAB_FREQUENCY_DIGIT_COUNT;
