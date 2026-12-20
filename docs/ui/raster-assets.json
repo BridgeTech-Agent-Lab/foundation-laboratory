@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "name": "laboratory-splash",
+      "source": "docs/ui/laboratory/laboratory-splash.png",
+      "output": "laboratory/ui/laboratory_splash_assets.h",
+      "symbol": "laboratory_splash",
+      "width": 240,
+      "height": 240,
+      "budget_bytes": 16384,
+      "palette": [
+        [2, 12, 24],
+        [5, 27, 48],
+        [7, 47, 78],
+        [12, 70, 112],
+        [24, 100, 156],
+        [56, 145, 204],
+        [108, 191, 232],
+        [38, 210, 160],
+        [110, 45, 180],
+        [230, 35, 130],
+        [255, 35, 45],
+        [43, 230, 238],
+        [180, 200, 220],
+        [235, 240, 245],
+        [255, 255, 255],
+        [255, 184, 70]
+      ]
+    }
+  ]
+}

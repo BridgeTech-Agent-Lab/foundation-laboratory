@@ -5,6 +5,8 @@
 #include "plat.h"
 
 #define APP_NAME "LABORATORY"
+#define APP_SPLASH_RGB RGB(2, 12, 24)
+#define APP_SPLASH
 #define APP_CANVAS_PX (240u * 240u)
 #define APP_BLOCK 256u
 #define APP_HOST_EXPECT

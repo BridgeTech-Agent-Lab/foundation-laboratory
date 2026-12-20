@@ -1,12 +1,14 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "app.h"
 
+#include "build_id.h"
 #include "version.h"
 #include "framework/encoder.h"
 #include "framework/instrument.c"
 #include "framework/lfo.h"
 #include "framework/measurement.h"
 #include "framework/touch.h"
+#include "ui/laboratory_splash_assets.h"
 
 enum {
     LAB_SAMPLE_RATE_HZ = 44100u,
@@ -74,6 +76,84 @@ static const char *laboratory_waveform_name(uint8_t waveform)
 
 static int32_t laboratory_sine_q15(uint32_t phase);
 
+static void draw_laboratory_splash_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0u;
+
+    while (x < laboratory_splash_width) {
+        uint32_t color_index =
+            (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+
+        while (x < laboratory_splash_width
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu)
+                   == color_index))
+            ++x;
+        cv_rect((int32_t)start, (int32_t)y, (int32_t)(x - start), 1,
+                laboratory_splash_colors[color_index]);
+    }
+}
+
+static void draw_laboratory_splash(void)
+{
+    static uint8_t window[4096];
+    static uint8_t row[(240u + 1u) / 2u];
+    uint32_t input = 0u;
+    uint32_t output = 0u;
+    uint32_t window_position = 0u;
+    uint32_t row_bytes = 0u;
+    uint8_t control = 0u;
+    uint8_t control_bits = 0u;
+
+    cv_begin(laboratory_splash_width, laboratory_splash_height,
+             laboratory_splash_colors[0]);
+    while (output < laboratory_splash_width * laboratory_splash_height
+           && input < laboratory_splash_data_size) {
+        if (!control_bits) {
+            control = laboratory_splash_data[input++];
+            control_bits = 8u;
+        }
+        if (control & 1u) {
+            uint8_t value = laboratory_splash_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == (240u + 1u) / 2u) {
+                draw_laboratory_splash_row(row, (output / 240u) - 1u);
+                row_bytes = 0u;
+            }
+        } else {
+            uint32_t offset =
+                ((uint32_t)laboratory_splash_data[input] << 4)
+                | ((uint32_t)laboratory_splash_data[input + 1u] >> 4);
+            uint32_t length =
+                (laboratory_splash_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t index = 0u;
+                 index < length
+                 && output < laboratory_splash_width * laboratory_splash_height;
+                 ++index) {
+                uint8_t value =
+                    window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == (240u + 1u) / 2u) {
+                    draw_laboratory_splash_row(
+                        row, (output / 240u) - 1u);
+                    row_bytes = 0u;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+    cv_text(8, 226, &FONT_T, PRODUCT_VERSION_LABEL, RGB(255, 184, 70));
+    cv_blit(0, 0);
+}
+
 /* The shared LFO helper is intentionally limited to 20 Hz.  The Laboratory
  * needs an audio-rate test oscillator, so calculate its Q0.32 increment with
  * bounded fixed-point refinement during configuration, never in the audio
@@ -95,6 +175,14 @@ static uint32_t laboratory_phase_increment_for_frequency(
         }
     }
     return increment;
+}
+
+void app_splash(void)
+{
+    draw_laboratory_splash();
+#ifndef PLAT_HOST
+    fm1_delay_ms(3000u);
+#endif
 }
 
 static int32_t laboratory_waveform_q15(uint32_t phase, uint8_t waveform)
