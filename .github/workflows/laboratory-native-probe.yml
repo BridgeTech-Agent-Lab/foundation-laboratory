@@ -8,6 +8,8 @@ on:
       - 'laboratory-v*'
     paths:
       - 'laboratory/**'
+      - 'foundation.snapshot'
+      - 'docs/foundation-conformance.md'
       - 'framework/**'
       - 'docs/ui/**'
       - 'install.html'
@@ -77,6 +79,10 @@ jobs:
         working-directory: project
         run: |
           set -euo pipefail
+          python3 tools/check_foundation_inheritance.py \
+            --product-dir "${PRODUCT_DIR}" \
+            --workflow .github/workflows/laboratory-native-probe.yml \
+            --expected-commit "$FOUNDATION_FRAMEWORK_REF"
           python3 tools/check_touch_contract.py \
             --header "${PRODUCT_DIR}/app.h" \
             --source "${PRODUCT_DIR}/app.c"

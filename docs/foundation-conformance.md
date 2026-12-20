@@ -4,7 +4,7 @@ Laboratory uses Foundation as its reusable FM-1 product base. This document
 records which contracts are adopted, which are intentionally omitted, and the
 verification matrix for the current product.
 
-## Adopted contracts
+## Adopted Foundation services
 
 | Contract | Laboratory implementation | Status |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ verification matrix for the current product.
 | Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
 
-## Product-owned behavior
+## Product-owned extensions
 
 Laboratory retains ownership of the function-generator and measurement layer:
 
@@ -32,7 +32,7 @@ Laboratory retains ownership of the function-generator and measurement layer:
 These are not Foundation services because they are specific to Laboratory’s
 instrument role.
 
-## Intentional exclusions
+## Intentionally omitted Foundation services
 
 The following Foundation services remain available in the copied framework but
 are not consumed by Laboratory:

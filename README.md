@@ -32,6 +32,15 @@ current build also provides a basic two-channel trace and numeric measurement
 readouts; effect routing and richer oscilloscope controls remain subsequent
 phases.
 
+## Required Foundation inheritance
+
+Laboratory records its exact Foundation snapshot in
+[`foundation.snapshot`](foundation.snapshot) and its adopted, omitted, and
+product-owned boundaries in
+[`docs/foundation-conformance.md`](docs/foundation-conformance.md). The
+snapshot is intentionally pinned; it changes only through a reviewed
+Foundation migration.
+
 Laboratory's signal model is being designed with DC offset as a first-class
 quantity, but the current FM-1 build is an audio-output instrument only. It
 does not claim to provide calibrated DC or control-voltage output. See the
