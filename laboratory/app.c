@@ -34,8 +34,9 @@ static uint32_t laboratory_sine_fall_scale;
 static uint8_t laboratory_waveform;
 static uint8_t laboratory_running;
 static uint8_t laboratory_duty_cycle;
-static uint32_t laboratory_frequency_centihz;
+static uint32_t laboratory_frequency_centihz[LAB_WAVEFORM_COUNT];
 static uint32_t laboratory_effective_frequency_centihz;
+static uint8_t laboratory_frequency_initialized[LAB_WAVEFORM_COUNT];
 static uint8_t laboratory_frequency_digit;
 
 static const char *laboratory_waveform_name(uint8_t waveform)
@@ -127,15 +128,21 @@ static void laboratory_update_duty_shape(void)
     laboratory_sine_fall_scale = (32768u << 16) / fall;
 }
 
+static uint32_t laboratory_frequency_max_centihz(uint8_t waveform)
+{
+    return (waveform == LAB_SINE
+        ? LAB_SINE_FREQUENCY_MAX_HZ
+        : LAB_ALL_WAVE_FREQUENCY_MAX_HZ) * LAB_CENTIHZ_PER_HZ;
+}
+
 static void laboratory_update_frequency(void)
 {
     const int32_t minimum =
         (int32_t)(LAB_FREQUENCY_MIN_HZ * LAB_CENTIHZ_PER_HZ);
     const int32_t maximum =
-        (int32_t)((laboratory_waveform == LAB_SINE
-            ? LAB_SINE_FREQUENCY_MAX_HZ
-            : LAB_ALL_WAVE_FREQUENCY_MAX_HZ) * LAB_CENTIHZ_PER_HZ);
-    int32_t effective = (int32_t)laboratory_frequency_centihz;
+        (int32_t)laboratory_frequency_max_centihz(laboratory_waveform);
+    int32_t effective = (int32_t)
+        laboratory_frequency_centihz[laboratory_waveform];
 
     if (effective < minimum)
         effective = minimum;
@@ -156,9 +163,14 @@ void app_init(void)
     laboratory_waveform = LAB_SINE;
     laboratory_running = 0u;
     laboratory_duty_cycle = 64u;
-    laboratory_frequency_centihz =
-        LAB_DEFAULT_FREQUENCY_HZ * LAB_CENTIHZ_PER_HZ;
-    laboratory_effective_frequency_centihz = laboratory_frequency_centihz;
+    for (uint32_t index = 0u; index < LAB_WAVEFORM_COUNT; ++index) {
+        laboratory_frequency_centihz[index] =
+            LAB_DEFAULT_FREQUENCY_HZ * LAB_CENTIHZ_PER_HZ;
+        laboratory_frequency_initialized[index] = 0u;
+    }
+    laboratory_frequency_initialized[LAB_SINE] = 1u;
+    laboratory_effective_frequency_centihz =
+        laboratory_frequency_centihz[LAB_SINE];
     laboratory_frequency_digit = 4u;
     laboratory_update_duty_shape();
     laboratory_update_frequency();
@@ -262,7 +274,8 @@ static void laboratory_draw_ui(void)
     cv_text(20, 126, &FONT_XS, "FREQUENCY", C_GRAY);
     cv_text(20, 146, &FONT_B, frequency, C_HI);
     cv_text(100, 146, &FONT_XS, "Hz", C_GRAY);
-    if (laboratory_effective_frequency_centihz != laboratory_frequency_centihz)
+    if (laboratory_effective_frequency_centihz !=
+        laboratory_frequency_centihz[laboratory_waveform])
         cv_text(100, 126, &FONT_XS, "LIMIT", C_GRAY);
     cv_text(148, 62, &FONT_XS, "DIGIT", C_GRAY);
     cv_text(148, 82, &FONT_B, digit, C_HI);
@@ -294,6 +307,15 @@ static void laboratory_update_encoders(void)
             (int32_t)LAB_WAVEFORM_COUNT;
         if (next < 0)
             next += (int32_t)LAB_WAVEFORM_COUNT;
+        if (!laboratory_frequency_initialized[next]) {
+            uint32_t seed = laboratory_effective_frequency_centihz;
+            uint32_t maximum = laboratory_frequency_max_centihz(
+                (uint8_t)next);
+            if (seed > maximum)
+                seed = maximum;
+            laboratory_frequency_centihz[next] = seed;
+            laboratory_frequency_initialized[next] = 1u;
+        }
         laboratory_waveform = (uint8_t)next;
         laboratory_update_frequency();
     }
@@ -317,18 +339,19 @@ static void laboratory_update_encoders(void)
         static const uint32_t place[] = {
             1000000u, 100000u, 10000u, 1000u, 100u, 10u, 1u
         };
-        int32_t next = (int32_t)laboratory_frequency_centihz +
+        int32_t next = (int32_t)laboratory_frequency_centihz[
+            laboratory_waveform] +
             value_delta * (int32_t)place[laboratory_frequency_digit];
         const int32_t minimum =
             LAB_FREQUENCY_MIN_HZ * LAB_CENTIHZ_PER_HZ;
-        const int32_t maximum =
-            LAB_SINE_FREQUENCY_MAX_HZ * LAB_CENTIHZ_PER_HZ;
+        const int32_t maximum = (int32_t)
+            laboratory_frequency_max_centihz(laboratory_waveform);
 
         if (next < minimum)
             next = minimum;
         if (next > maximum)
             next = maximum;
-        laboratory_frequency_centihz = (uint32_t)next;
+        laboratory_frequency_centihz[laboratory_waveform] = (uint32_t)next;
         laboratory_update_frequency();
     }
 }
@@ -414,7 +437,7 @@ int app_expect(const char *what, int *got)
         && what[21] == 'e' && what[22] == 'n' && what[23] == 't'
         && what[24] == 'i' && what[25] == 'h' && what[26] == 'z'
         && what[27] == 0) {
-        *got = (int)laboratory_frequency_centihz;
+        *got = (int)laboratory_frequency_centihz[laboratory_waveform];
         return 1;
     }
     if (what[0] == 'd' && what[1] == 'i' && what[2] == 'g'

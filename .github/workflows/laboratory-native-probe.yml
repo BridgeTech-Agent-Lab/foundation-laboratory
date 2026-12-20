@@ -233,6 +233,7 @@ jobs:
           grep -Fq 'laboratory_phase_increment_for_frequency' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'LAB_FREQUENCY_DIGIT_COUNT' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_frequency_digit' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'laboratory_frequency_initialized' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_duty_cycle' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_update_duty_shape' "../project/${PRODUCT_DIR}/app.c"
           "$host_bin" "${PRODUCT_DIR}/tests/basic.txt" "${PRODUCT_DIR}/build/host"

@@ -15,6 +15,32 @@ turn K1 -1
 expect digit 4
 turn K2 -2
 expect frequency_centihz 43830
+turn K1 -4
+turn K2 1
+turn K1 1
+turn K2 3
+turn K1 1
+turn K2 5
+turn K1 1
+turn K2 6
+turn K1 1
+turn K2 2
+turn K1 1
+turn K2 -3
+expect requested_frequency_centihz 1400000
+expect frequency_centihz 1400000
+turn PRESET 1
+expect waveform 1
+expect frequency_centihz 600000
+turn K1 -4
+turn K2 -1
+expect frequency_centihz 500000
+turn PRESET 1
+expect waveform 2
+expect frequency_centihz 500000
+turn PRESET 1
+expect waveform 0
+expect frequency_centihz 1400000
 turn ALGO 20
 expect duty_cycle 84
 tap PLAY
@@ -38,23 +64,3 @@ tap PLAY
 wait 30
 expect running 0
 wav laboratory-native.wav
-turn K1 -4
-turn K2 1
-turn K1 1
-turn K2 3
-turn K1 1
-turn K2 5
-turn K1 1
-turn K2 6
-turn K1 1
-turn K2 2
-turn K1 1
-turn K2 -3
-expect requested_frequency_centihz 1400000
-expect frequency_centihz 600000
-turn PRESET 1
-expect waveform 0
-expect frequency_centihz 1400000
-turn PRESET 1
-expect waveform 1
-expect frequency_centihz 600000
