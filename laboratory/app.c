@@ -25,6 +25,14 @@ static uint32_t laboratory_output_peak;
 static uint8_t laboratory_waveform;
 static uint8_t laboratory_running;
 
+static const char *laboratory_waveform_name(uint8_t waveform)
+{
+    static const char *const names[LAB_WAVEFORM_COUNT] = {
+        "SINE", "TRIANGLE", "SAW RISING", "SQUARE"
+    };
+    return waveform < LAB_WAVEFORM_COUNT ? names[waveform] : "?";
+}
+
 static int32_t laboratory_waveform_q15(uint32_t phase, uint8_t waveform)
 {
     switch (waveform) {
@@ -55,13 +63,15 @@ void app_init(void)
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
+    const uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
+
     for (uint32_t index = 0u; index < n; ++index) {
         int32_t sample_q15 = laboratory_running
             ? laboratory_waveform_q15(laboratory_phase, laboratory_waveform)
             : 0;
         /* Q15 -> Q23, with master_q12 folded in before the final scale so
          * the callback never multiplies two large Q-format values. */
-        int32_t output = (sample_q15 * (int32_t)master_q12) / 16;
+        int32_t output = (sample_q15 * (int32_t)master) / 16;
         uint32_t magnitude = output < 0
             ? (uint32_t)(-output) : (uint32_t)output;
 
@@ -85,6 +95,49 @@ void app_ui_init(void)
     lcd_fill(0, 0, 240, 240, C_BLACK);
 }
 
+static void laboratory_update_lights(void)
+{
+    const uint32_t play = 1u << B_PLAY;
+    const uint32_t select = 1u << B_SEL;
+
+    plat_lights(laboratory_running ? play : 0u, 0u, select, 0u, 1u);
+    plat_lights_mid(0u, 0u);
+}
+
+static void laboratory_draw_ui(void)
+{
+    char peak[16];
+    int32_t value = (int32_t)laboratory_output_peak;
+    char digits[12];
+    int count = 0;
+
+    do {
+        digits[count++] = (char)('0' + (value % 10));
+        value /= 10;
+    } while (value && count < (int)sizeof(digits));
+    for (int index = 0; index < count; ++index)
+        peak[index] = digits[count - index - 1];
+    peak[count] = 0;
+
+    cv_begin(240u, 240u, C_BLACK);
+    cv_rect(9, 8, 222, 224, C_DIM);
+    cv_rect(11, 10, 218, 220, C_BLACK);
+    cv_text(20, 28, &FONT_B, "LABORATORY", C_HI);
+    cv_text(20, 62, &FONT_XS, "WAVEFORM", C_GRAY);
+    cv_text(20, 82, &FONT_M,
+            laboratory_waveform_name(laboratory_waveform), C_HI);
+    cv_text(20, 126, &FONT_XS, "FREQUENCY", C_GRAY);
+    cv_text(20, 146, &FONT_B, "440 Hz", C_HI);
+    cv_text(20, 180, &FONT_XS, "PEAK", C_GRAY);
+    cv_text(20, 200, &FONT_B, peak, C_HI);
+    cv_text(148, 180, &FONT_XS, "STATE", C_GRAY);
+    cv_text(148, 200, &FONT_B,
+            laboratory_running ? "RUN" : "STOP",
+            laboratory_running ? C_HI : C_DIM);
+    cv_text(20, 220, &FONT_XS, "PLAY RUN  SEL WAVE", C_GRAY);
+    cv_blit(0, 0);
+}
+
 void app_frame(void)
 {
     uint32_t buttons;
@@ -100,6 +153,8 @@ void app_frame(void)
         laboratory_waveform =
             (uint8_t)((laboratory_waveform + 1u) % LAB_WAVEFORM_COUNT);
     laboratory_previous_buttons = buttons;
+    laboratory_update_lights();
+    laboratory_draw_ui();
 }
 
 void app_input_only(void) {}
