@@ -970,6 +970,61 @@ static void laboratory_draw_developer_page(void)
     cv_blit(0, 0);
 }
 
+static void laboratory_draw_product_generator_page(
+    const char *duty, const char *frequency, const char *digit,
+    const char *measured_output, const char *measured_input)
+{
+    fm_render_begin(&laboratory_render_ops);
+    fm_render_text(&laboratory_render_ops, 8, 10, "FUNCTION GEN",
+                   FM_RENDER_TITLE);
+    fm_standard_render_page_indicator(&laboratory_render_ops, "1", "2");
+    fm_render_text(&laboratory_render_ops, 176, 10, "SEL NEXT",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 8, 42, "WAVEFORM",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 8, 62,
+                   laboratory_waveform_name(laboratory_waveform),
+                   FM_RENDER_VALUE);
+    fm_render_text(&laboratory_render_ops, 126, 42, "DIGIT",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 126, 62, digit,
+                   FM_RENDER_VALUE);
+    fm_render_text(&laboratory_render_ops, 8, 94, "FREQUENCY",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 8, 110, frequency,
+                   FM_RENDER_VALUE);
+    fm_render_text(&laboratory_render_ops, 100, 110, "HZ",
+                   FM_RENDER_UNIT);
+    if (laboratory_effective_frequency_centihz !=
+        laboratory_frequency_centihz[laboratory_waveform])
+        fm_render_text(&laboratory_render_ops, 100, 94, "LIMIT",
+                       FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 126, 94, "DUTY",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 126, 110, duty,
+                   FM_RENDER_VALUE);
+    fm_render_text(&laboratory_render_ops, 8, 140,
+                   laboratory_usb_active ? "USB IN" : "MODEL",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 126, 140, "A=L B=R",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 8, 156,
+                   laboratory_running ? "RUNNING" : "STOPPED",
+                   laboratory_running ? FM_RENDER_VALUE : FM_RENDER_DIM);
+    laboratory_draw_scope(laboratory_scope_display_gain_q8());
+    fm_render_text(&laboratory_render_ops, 8, 226, "OUT",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 32, 226, measured_output,
+                   FM_RENDER_SMALL_VALUE);
+    fm_render_text(&laboratory_render_ops, 86, 226, "IN",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 108, 226, measured_input,
+                   FM_RENDER_SMALL_VALUE);
+    fm_render_text(&laboratory_render_ops, 168, 226,
+                   laboratory_measurement_name(), FM_RENDER_LABEL);
+    fm_render_end(&laboratory_render_ops);
+}
+
 static void laboratory_draw_ui(void)
 {
     char duty[16];
@@ -1068,39 +1123,8 @@ static void laboratory_draw_ui(void)
     laboratory_int_text((int32_t)laboratory_duty_cycle, duty);
     laboratory_frequency_text(laboratory_effective_frequency_centihz, frequency);
     laboratory_int_text((int32_t)laboratory_frequency_digit + 1, digit);
-
-    cv_begin(240u, 240u, C_BLACK);
-    cv_rect(9, 8, 222, 224, C_DIM);
-    cv_rect(11, 10, 218, 220, C_BLACK);
-    cv_text(20, 28, &FONT_B, "FUNCTION GEN", C_HI);
-    cv_text(142, 28, &FONT_T, "A=L B=R", C_GRAY);
-    cv_text(188, 28, &FONT_T, "1/2", C_GRAY);
-    cv_text(20, 62, &FONT_XS, "WAVEFORM", C_GRAY);
-    cv_text(20, 82, &FONT_M,
-            laboratory_waveform_name(laboratory_waveform), C_HI);
-    cv_text(20, 126, &FONT_XS, "FREQUENCY", C_GRAY);
-    cv_text(20, 146, &FONT_B, frequency, C_HI);
-    cv_text(100, 146, &FONT_XS, "Hz", C_GRAY);
-    if (laboratory_effective_frequency_centihz !=
-        laboratory_frequency_centihz[laboratory_waveform])
-        cv_text(100, 126, &FONT_XS, "LIMIT", C_GRAY);
-    cv_text(148, 62, &FONT_XS, "DIGIT", C_GRAY);
-    cv_text(148, 82, &FONT_B, digit, C_HI);
-    cv_text(166, 82, &FONT_XS, "/7", C_GRAY);
-    cv_text(148, 126, &FONT_XS, "DUTY", C_GRAY);
-    cv_text(148, 146, &FONT_B, duty, C_HI);
-    cv_text(20, 160, &FONT_XS,
-            laboratory_usb_active ? "USB IN" : "MODEL", C_GRAY);
-    cv_text(180, 160, &FONT_XS,
-            laboratory_running ? "RUN" : "STOP",
-            laboratory_running ? C_HI : C_DIM);
-    laboratory_draw_scope(laboratory_scope_display_gain_q8());
-    cv_text(20, 220, &FONT_T, "OUT", C_GRAY);
-    cv_text(44, 220, &FONT_T, measured_output, C_HI);
-    cv_text(88, 220, &FONT_T, "IN", C_GRAY);
-    cv_text(112, 220, &FONT_T, measured_input, C_HI);
-    cv_text(172, 220, &FONT_T, laboratory_measurement_name(), C_GRAY);
-    cv_blit(0, 0);
+    laboratory_draw_product_generator_page(
+        duty, frequency, digit, measured_output, measured_input);
 }
 
 static void laboratory_update_encoders(void)
