@@ -3,7 +3,16 @@ expect app_name 10
 expect note -1
 expect waveform 0
 expect duty_cycle 64
+expect frequency 440
 expect running 0
+turn K1 2
+expect frequency 460
+turn K2 -3
+expect frequency 457
+turn K1 1000
+expect frequency 10000
+turn K1 -1000
+expect frequency 20
 turn ALGO 20
 expect duty_cycle 84
 tap PLAY
