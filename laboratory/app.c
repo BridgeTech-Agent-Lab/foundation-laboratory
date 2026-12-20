@@ -48,6 +48,8 @@ enum {
     LAB_SCOPE_ZOOM_MAX_Q8 = 1024u,
     LAB_SCOPE_X_OFFSET_LIMIT = 192,
     LAB_SCOPE_Y_OFFSET_LIMIT = 60,
+    LAB_SCOPE_VIEW_TOP = 24,
+    LAB_SCOPE_VIEW_BOTTOM = 218,
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_SCOPE_GRAPH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
@@ -825,6 +827,11 @@ static uint32_t laboratory_scope_display_gain_q8(void)
     return laboratory_scope_gain_q8;
 }
 
+static int32_t laboratory_scope_abs(int32_t value)
+{
+    return value < 0 ? -value : value;
+}
+
 /* Map bipolar Q15 data into a centered vertical viewport at any origin. */
 static int32_t laboratory_scope_map_y(int32_t sample_q15,
                                       int32_t center_y,
@@ -844,24 +851,22 @@ static int32_t laboratory_scope_map_y(int32_t sample_q15,
         y = center_y + y_offset - half_height;
     if (y > center_y + y_offset + half_height)
         y = center_y + y_offset + half_height;
+    if (y < LAB_SCOPE_VIEW_TOP)
+        y = LAB_SCOPE_VIEW_TOP;
+    if (y > LAB_SCOPE_VIEW_BOTTOM)
+        y = LAB_SCOPE_VIEW_BOTTOM;
     return y;
 }
 
 static uint32_t laboratory_scope_sample_index(uint32_t point,
-                                              uint8_t channel)
+                                              uint8_t channel,
+                                              uint32_t window,
+                                              uint32_t trigger_index)
 {
-    uint32_t zoom_q8 = laboratory_scope_x_zoom_q8[channel];
-    uint32_t window =
-        (LAB_SCOPE_DISPLAY_POINTS * LAB_SCOPE_GAIN_Q8_ONE + zoom_q8 / 2u) /
-        zoom_q8;
     int32_t start;
     int32_t sample;
 
-    if (window < 1u)
-        window = 1u;
-    if (window > LAB_SCOPE_HISTORY_POINTS)
-        window = LAB_SCOPE_HISTORY_POINTS;
-    start = (int32_t)laboratory_scope_write - (int32_t)window
+    start = (int32_t)trigger_index - (int32_t)(window / 4u)
         + laboratory_scope_x_offset[channel];
     sample = start + (int32_t)((point * (window - 1u)) /
                                (LAB_SCOPE_DISPLAY_POINTS - 1u));
@@ -871,15 +876,96 @@ static uint32_t laboratory_scope_sample_index(uint32_t point,
     return (uint32_t)sample;
 }
 
+static uint32_t laboratory_scope_window(uint8_t channel)
+{
+    uint32_t zoom_q8 = laboratory_scope_x_zoom_q8[channel];
+    uint32_t window =
+        (LAB_SCOPE_DISPLAY_POINTS * LAB_SCOPE_GAIN_Q8_ONE + zoom_q8 / 2u) /
+        zoom_q8;
+
+    if (window < 1u)
+        window = 1u;
+    if (window > LAB_SCOPE_HISTORY_POINTS)
+        window = LAB_SCOPE_HISTORY_POINTS;
+    return window;
+}
+
+static uint32_t laboratory_scope_trigger_index(uint8_t channel,
+                                                uint32_t window)
+{
+    const int16_t *samples = channel
+        ? laboratory_scope_right : laboratory_scope_left;
+    int32_t search_start = (int32_t)laboratory_scope_write
+        - (int32_t)window;
+    uint32_t target = window / 4u;
+    uint32_t best_index = 0u;
+    int32_t best_distance = (int32_t)window + 1;
+
+    while (search_start < 0)
+        search_start += (int32_t)LAB_SCOPE_HISTORY_POINTS;
+    for (uint32_t offset = 0u; offset + 1u < window; ++offset) {
+        uint32_t index = ((uint32_t)search_start + offset) %
+            LAB_SCOPE_HISTORY_POINTS;
+        uint32_t next_index = (index + 1u) % LAB_SCOPE_HISTORY_POINTS;
+
+        if (samples[index] < 0 && samples[next_index] >= 0) {
+            int32_t distance = laboratory_scope_abs(
+                (int32_t)offset - (int32_t)target);
+            if (distance < best_distance) {
+                best_distance = distance;
+                best_index = offset;
+            }
+        }
+    }
+    return ((uint32_t)search_start + best_index) %
+        LAB_SCOPE_HISTORY_POINTS;
+}
+
+static void laboratory_scope_draw_segment(int32_t x0, int32_t y0,
+                                          int32_t x1, int32_t y1,
+                                          int color)
+{
+    int32_t dx = laboratory_scope_abs(x1 - x0);
+    int32_t dy = laboratory_scope_abs(y1 - y0);
+    int32_t sx = x0 < x1 ? 1 : -1;
+    int32_t sy = y0 < y1 ? 1 : -1;
+    int32_t error = dx - dy;
+
+    for (;;) {
+        cv_rect(x0, y0, 1, 1, color);
+        if (x0 == x1 && y0 == y1)
+            break;
+        int32_t doubled = error * 2;
+        if (doubled > -dy) {
+            error -= dy;
+            x0 += sx;
+        }
+        if (doubled < dx) {
+            error += dx;
+            y0 += sy;
+        }
+    }
+}
+
 static void laboratory_draw_scope(uint32_t display_gain_q8)
 {
     const uint8_t dedicated_scope =
         laboratory_pages.active_id == LAB_PAGE_SCOPE;
     const int32_t left_center = dedicated_scope ? 124 : 180;
     const int32_t right_center = dedicated_scope ? 124 : 200;
-    const int32_t half_height = dedicated_scope ? 30 : 8;
+    const int32_t half_height = dedicated_scope ? 82 : 8;
     const int32_t trace_x = dedicated_scope ? 16 : 30;
     const uint32_t trace_width = dedicated_scope ? 198u : 188u;
+    uint32_t left_window = laboratory_scope_window(0u);
+    uint32_t right_window = laboratory_scope_window(1u);
+    uint32_t left_trigger = laboratory_scope_trigger_index(
+        0u, left_window);
+    uint32_t right_trigger = laboratory_scope_trigger_index(
+        1u, right_window);
+    int32_t previous_left_x = 0;
+    int32_t previous_left_y = 0;
+    int32_t previous_right_x = 0;
+    int32_t previous_right_y = 0;
 
     if (!dedicated_scope) {
         cv_rect(20, 168, 200, 42, C_LINE);
@@ -889,8 +975,10 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
         cv_text(21, 190, &FONT_T, "R", LAB_SCOPE_RIGHT_COLOR);
     }
     for (uint32_t point = 0u; point < LAB_SCOPE_DISPLAY_POINTS; ++point) {
-        uint32_t left_index = laboratory_scope_sample_index(point, 0u);
-        uint32_t right_index = laboratory_scope_sample_index(point, 1u);
+        uint32_t left_index = laboratory_scope_sample_index(
+            point, 0u, left_window, left_trigger);
+        uint32_t right_index = laboratory_scope_sample_index(
+            point, 1u, right_window, right_trigger);
         int32_t left_y;
         int32_t right_y;
         int32_t x;
@@ -905,8 +993,21 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
             laboratory_scope_right[right_index], right_center, half_height,
             display_gain_q8, laboratory_scope_y_offset[1],
             laboratory_scope_y_zoom_q8[1]);
-        cv_rect(x, left_y, 2, 2, LAB_SCOPE_LEFT_COLOR);
-        cv_rect(x, right_y, 2, 2, LAB_SCOPE_RIGHT_COLOR);
+        if (point) {
+            laboratory_scope_draw_segment(
+                previous_left_x, previous_left_y, x, left_y,
+                LAB_SCOPE_LEFT_COLOR);
+            laboratory_scope_draw_segment(
+                previous_right_x, previous_right_y, x, right_y,
+                LAB_SCOPE_RIGHT_COLOR);
+        } else {
+            cv_rect(x, left_y, 1, 1, LAB_SCOPE_LEFT_COLOR);
+            cv_rect(x, right_y, 1, 1, LAB_SCOPE_RIGHT_COLOR);
+        }
+        previous_left_x = x;
+        previous_left_y = left_y;
+        previous_right_x = x;
+        previous_right_y = right_y;
     }
 }
 
