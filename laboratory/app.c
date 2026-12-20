@@ -1076,6 +1076,22 @@ int app_expect(const char *what, int *got)
         *got = (int)laboratory_leds.bright_buttons;
         return 1;
     }
+    if (laboratory_same_text(what, "edit_led")) {
+        *got = (laboratory_leds.bright_buttons & (1u << B_EDIT)) != 0u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "home_led")) {
+        *got = (laboratory_leds.bright_buttons & (1u << B_HOME)) != 0u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "glo_led")) {
+        *got = (laboratory_leds.bright_buttons & (1u << B_GLO)) != 0u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "sel_led")) {
+        *got = (laboratory_leds.bright_buttons & (1u << B_SEL)) != 0u;
+        return 1;
+    }
     if (laboratory_same_text(what, "page")) {
         *got = laboratory_pages.active_id;
         return 1;

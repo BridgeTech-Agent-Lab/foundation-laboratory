@@ -10,6 +10,8 @@ expect running 0
 press EDIT
 wait 1600
 expect credits_page 1
+expect edit_led 1
+expect home_led 1
 release EDIT
 wait 30
 expect credits_page 1
@@ -24,6 +26,8 @@ wait 30
 expect page 1
 expect page_number 1
 expect page_count 2
+expect glo_led 1
+expect home_led 1
 tap GLO
 wait 30
 expect page 2
@@ -106,3 +110,17 @@ tap PLAY
 wait 30
 expect running 0
 wav laboratory-native.wav
+turn ALGO 1 1
+expect duty_cycle 85
+turn ALGO 1 1
+expect duty_cycle 87
+press EDIT
+reboot
+wait 30
+expect dev_ui 1
+expect dev_page 0
+expect edit_led 1
+expect sel_led 1
+tap SEL
+wait 30
+expect dev_page 1
