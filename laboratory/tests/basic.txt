@@ -46,6 +46,27 @@ wait 30
 expect page 2
 expect page_number 1
 expect page_count 1
+expect scope_x_offset 0
+expect scope_y_offset 0
+expect scope_x_zoom 256
+expect scope_y_zoom 256
+turn K1 3
+expect scope_x_offset 3
+turn K2 -4
+expect scope_y_offset -4
+turn K3 1
+expect scope_x_zoom 272
+turn K4 -2
+expect scope_y_zoom 224
+tap OCT+
+wait 30
+expect active_channel 1
+turn K1 5
+expect scope_x_offset 5
+tap OCT-
+wait 30
+expect active_channel 0
+expect scope_x_offset 3
 tap HOME
 wait 30
 expect page 0

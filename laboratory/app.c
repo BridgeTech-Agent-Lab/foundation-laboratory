@@ -37,11 +37,17 @@ enum {
     LAB_MEASUREMENT_MEAN = 2u,
     LAB_MEASUREMENT_PEAK_TO_PEAK = 3u,
     LAB_MEASUREMENT_CLIPPED = 4u,
-    LAB_SCOPE_POINTS = 96u,
+    LAB_SCOPE_DISPLAY_POINTS = 96u,
+    LAB_SCOPE_HISTORY_POINTS = 384u,
     LAB_SCOPE_DECIMATION = 8u,
     LAB_SCOPE_TARGET_Q15 = 20480u,
     LAB_SCOPE_GAIN_Q8_ONE = 256u,
     LAB_SCOPE_GAIN_Q8_MAX = 4096u,
+    LAB_SCOPE_ZOOM_MIN_Q8 = 64u,
+    LAB_SCOPE_ZOOM_DEFAULT_Q8 = 256u,
+    LAB_SCOPE_ZOOM_MAX_Q8 = 1024u,
+    LAB_SCOPE_X_OFFSET_LIMIT = 192,
+    LAB_SCOPE_Y_OFFSET_LIMIT = 60,
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_SCOPE_GRAPH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
@@ -84,13 +90,17 @@ static uint8_t laboratory_usb_active;
 static uint8_t laboratory_measurement_metric;
 static FmMeasurementBank laboratory_input_measurement;
 static FmMeasurementBank laboratory_output_measurement;
-static int16_t laboratory_scope_left[LAB_SCOPE_POINTS];
-static int16_t laboratory_scope_right[LAB_SCOPE_POINTS];
-static uint8_t laboratory_scope_write;
+static int16_t laboratory_scope_left[LAB_SCOPE_HISTORY_POINTS];
+static int16_t laboratory_scope_right[LAB_SCOPE_HISTORY_POINTS];
+static uint16_t laboratory_scope_write;
 static uint8_t laboratory_scope_skip;
 static uint8_t laboratory_scope_ready;
 static uint32_t laboratory_scope_gain_q8;
 static uint8_t laboratory_active_channel;
+static int16_t laboratory_scope_x_offset[2];
+static int16_t laboratory_scope_y_offset[2];
+static uint16_t laboratory_scope_x_zoom_q8[2];
+static uint16_t laboratory_scope_y_zoom_q8[2];
 static FmGestureRouter laboratory_gestures;
 static FmDisplayState laboratory_display;
 static FmLedFrame laboratory_leds;
@@ -523,7 +533,7 @@ static void laboratory_scope_add(int32_t left_q23, int32_t right_q23)
     laboratory_scope_right[laboratory_scope_write] =
         laboratory_scope_sample(right_q23);
     laboratory_scope_write++;
-    if (laboratory_scope_write >= LAB_SCOPE_POINTS)
+    if (laboratory_scope_write >= LAB_SCOPE_HISTORY_POINTS)
         laboratory_scope_write = 0u;
     laboratory_scope_skip = LAB_SCOPE_DECIMATION - 1u;
     laboratory_scope_ready = 1u;
@@ -601,7 +611,7 @@ void app_init(void)
     laboratory_measurement_metric = LAB_MEASUREMENT_PEAK;
     fm_measurement_bank_init(&laboratory_input_measurement);
     fm_measurement_bank_init(&laboratory_output_measurement);
-    for (uint32_t index = 0u; index < LAB_SCOPE_POINTS; ++index) {
+    for (uint32_t index = 0u; index < LAB_SCOPE_HISTORY_POINTS; ++index) {
         laboratory_scope_left[index] = 0;
         laboratory_scope_right[index] = 0;
     }
@@ -610,6 +620,12 @@ void app_init(void)
     laboratory_scope_ready = 0u;
     laboratory_scope_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
     laboratory_active_channel = 0u;
+    for (uint32_t channel = 0u; channel < 2u; ++channel) {
+        laboratory_scope_x_offset[channel] = 0;
+        laboratory_scope_y_offset[channel] = 0;
+        laboratory_scope_x_zoom_q8[channel] = LAB_SCOPE_ZOOM_DEFAULT_Q8;
+        laboratory_scope_y_zoom_q8[channel] = LAB_SCOPE_ZOOM_DEFAULT_Q8;
+    }
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_waveform = LAB_SINE;
@@ -813,17 +829,46 @@ static uint32_t laboratory_scope_display_gain_q8(void)
 static int32_t laboratory_scope_map_y(int32_t sample_q15,
                                       int32_t center_y,
                                       int32_t half_height,
-                                      uint32_t gain_q8)
+                                      uint32_t gain_q8,
+                                      int32_t y_offset,
+                                      uint32_t y_zoom_q8)
 {
-    int32_t y = center_y -
-        (sample_q15 * (int32_t)gain_q8 * half_height) /
-        ((int32_t)LAB_SCOPE_GAIN_Q8_ONE * 32768);
+    int32_t scaled = (sample_q15 * (int32_t)y_zoom_q8) /
+        (int32_t)LAB_SCOPE_GAIN_Q8_ONE;
+    scaled = (scaled * (int32_t)gain_q8) /
+        (int32_t)LAB_SCOPE_GAIN_Q8_ONE;
+    int32_t y = center_y + y_offset -
+        (scaled * half_height) / 32768;
 
-    if (y < center_y - half_height)
-        y = center_y - half_height;
-    if (y > center_y + half_height)
-        y = center_y + half_height;
+    if (y < center_y + y_offset - half_height)
+        y = center_y + y_offset - half_height;
+    if (y > center_y + y_offset + half_height)
+        y = center_y + y_offset + half_height;
     return y;
+}
+
+static uint32_t laboratory_scope_sample_index(uint32_t point,
+                                              uint8_t channel)
+{
+    uint32_t zoom_q8 = laboratory_scope_x_zoom_q8[channel];
+    uint32_t window =
+        (LAB_SCOPE_DISPLAY_POINTS * LAB_SCOPE_GAIN_Q8_ONE + zoom_q8 / 2u) /
+        zoom_q8;
+    int32_t start;
+    int32_t sample;
+
+    if (window < 1u)
+        window = 1u;
+    if (window > LAB_SCOPE_HISTORY_POINTS)
+        window = LAB_SCOPE_HISTORY_POINTS;
+    start = (int32_t)laboratory_scope_write - (int32_t)window
+        + laboratory_scope_x_offset[channel];
+    sample = start + (int32_t)((point * (window - 1u)) /
+                               (LAB_SCOPE_DISPLAY_POINTS - 1u));
+    sample %= (int32_t)LAB_SCOPE_HISTORY_POINTS;
+    if (sample < 0)
+        sample += (int32_t)LAB_SCOPE_HISTORY_POINTS;
+    return (uint32_t)sample;
 }
 
 static void laboratory_draw_scope(uint32_t display_gain_q8)
@@ -843,22 +888,23 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
         cv_text(21, 170, &FONT_T, "L", LAB_SCOPE_LEFT_COLOR);
         cv_text(21, 190, &FONT_T, "R", LAB_SCOPE_RIGHT_COLOR);
     }
-    for (uint32_t point = 0u; point < LAB_SCOPE_POINTS; ++point) {
-        uint32_t index = (uint32_t)laboratory_scope_write + point;
+    for (uint32_t point = 0u; point < LAB_SCOPE_DISPLAY_POINTS; ++point) {
+        uint32_t left_index = laboratory_scope_sample_index(point, 0u);
+        uint32_t right_index = laboratory_scope_sample_index(point, 1u);
         int32_t left_y;
         int32_t right_y;
         int32_t x;
 
-        if (index >= LAB_SCOPE_POINTS)
-            index -= LAB_SCOPE_POINTS;
         x = trace_x + (int32_t)((point * trace_width) /
-                           (LAB_SCOPE_POINTS - 1u));
+                           (LAB_SCOPE_DISPLAY_POINTS - 1u));
         left_y = laboratory_scope_map_y(
-            laboratory_scope_left[index], left_center, half_height,
-            display_gain_q8);
+            laboratory_scope_left[left_index], left_center, half_height,
+            display_gain_q8, laboratory_scope_y_offset[0],
+            laboratory_scope_y_zoom_q8[0]);
         right_y = laboratory_scope_map_y(
-            laboratory_scope_right[index], right_center, half_height,
-            display_gain_q8);
+            laboratory_scope_right[right_index], right_center, half_height,
+            display_gain_q8, laboratory_scope_y_offset[1],
+            laboratory_scope_y_zoom_q8[1]);
         cv_rect(x, left_y, 2, 2, LAB_SCOPE_LEFT_COLOR);
         cv_rect(x, right_y, 2, 2, LAB_SCOPE_RIGHT_COLOR);
     }
@@ -1158,6 +1204,18 @@ static void laboratory_draw_ui(void)
         signature, laboratory_pages.active_id);
     signature = fm_display_signature_mix(
         signature, laboratory_active_channel);
+    for (uint32_t channel = 0u; channel < 2u; ++channel) {
+        signature = fm_display_signature_mix(
+            signature, (uint32_t)(laboratory_scope_x_offset[channel] +
+                                 LAB_SCOPE_X_OFFSET_LIMIT));
+        signature = fm_display_signature_mix(
+            signature, (uint32_t)(laboratory_scope_y_offset[channel] +
+                                 LAB_SCOPE_Y_OFFSET_LIMIT));
+        signature = fm_display_signature_mix(
+            signature, laboratory_scope_x_zoom_q8[channel]);
+        signature = fm_display_signature_mix(
+            signature, laboratory_scope_y_zoom_q8[channel]);
+    }
     signature = fm_display_signature_mix(
         signature, laboratory_credits_page);
     signature = fm_display_signature_mix(
@@ -1289,6 +1347,53 @@ static void laboratory_update_encoders(void)
                 if (next > parameter->maximum)
                     next = parameter->maximum;
                 laboratory_fx_values[index] = (uint8_t)next;
+            }
+            return;
+        }
+        if (laboratory_pages.active_id == LAB_PAGE_SCOPE) {
+            uint32_t channel = laboratory_active_channel;
+            int32_t x_delta = fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[EN_K1], plat_enc(EN_K1));
+            int32_t y_delta = fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[EN_K2], plat_enc(EN_K2));
+            int32_t x_zoom_delta = fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[EN_K3], plat_enc(EN_K3));
+            int32_t y_zoom_delta = fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[EN_K4], plat_enc(EN_K4));
+
+            if (x_delta) {
+                int32_t next = laboratory_scope_x_offset[channel] + x_delta;
+                if (next < -LAB_SCOPE_X_OFFSET_LIMIT)
+                    next = -LAB_SCOPE_X_OFFSET_LIMIT;
+                if (next > LAB_SCOPE_X_OFFSET_LIMIT)
+                    next = LAB_SCOPE_X_OFFSET_LIMIT;
+                laboratory_scope_x_offset[channel] = (int16_t)next;
+            }
+            if (y_delta) {
+                int32_t next = laboratory_scope_y_offset[channel] + y_delta;
+                if (next < -LAB_SCOPE_Y_OFFSET_LIMIT)
+                    next = -LAB_SCOPE_Y_OFFSET_LIMIT;
+                if (next > LAB_SCOPE_Y_OFFSET_LIMIT)
+                    next = LAB_SCOPE_Y_OFFSET_LIMIT;
+                laboratory_scope_y_offset[channel] = (int16_t)next;
+            }
+            if (x_zoom_delta) {
+                int32_t next = laboratory_scope_x_zoom_q8[channel]
+                    + x_zoom_delta * 16;
+                if (next < (int32_t)LAB_SCOPE_ZOOM_MIN_Q8)
+                    next = LAB_SCOPE_ZOOM_MIN_Q8;
+                if (next > (int32_t)LAB_SCOPE_ZOOM_MAX_Q8)
+                    next = LAB_SCOPE_ZOOM_MAX_Q8;
+                laboratory_scope_x_zoom_q8[channel] = (uint16_t)next;
+            }
+            if (y_zoom_delta) {
+                int32_t next = laboratory_scope_y_zoom_q8[channel]
+                    + y_zoom_delta * 16;
+                if (next < (int32_t)LAB_SCOPE_ZOOM_MIN_Q8)
+                    next = LAB_SCOPE_ZOOM_MIN_Q8;
+                if (next > (int32_t)LAB_SCOPE_ZOOM_MAX_Q8)
+                    next = LAB_SCOPE_ZOOM_MAX_Q8;
+                laboratory_scope_y_zoom_q8[channel] = (uint16_t)next;
             }
             return;
         }
@@ -1475,6 +1580,22 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "active_channel")) {
         *got = laboratory_active_channel;
+        return 1;
+    }
+    if (laboratory_same_text(what, "scope_x_offset")) {
+        *got = laboratory_scope_x_offset[laboratory_active_channel];
+        return 1;
+    }
+    if (laboratory_same_text(what, "scope_y_offset")) {
+        *got = laboratory_scope_y_offset[laboratory_active_channel];
+        return 1;
+    }
+    if (laboratory_same_text(what, "scope_x_zoom")) {
+        *got = laboratory_scope_x_zoom_q8[laboratory_active_channel];
+        return 1;
+    }
+    if (laboratory_same_text(what, "scope_y_zoom")) {
+        *got = laboratory_scope_y_zoom_q8[laboratory_active_channel];
         return 1;
     }
     if (laboratory_same_text(what, "page")) {
