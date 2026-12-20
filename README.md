@@ -29,6 +29,9 @@ does not claim to provide calibrated DC or control-voltage output. See the
 [signal contract](docs/laboratory-signal-contract.md) for the boundary between
 internal signal modeling and a future DC-coupled hardware target.
 
+The planned numeric measurements and two-channel Left/Right oscilloscope are
+defined in the [measurement contract](docs/laboratory-measurement-contract.md).
+
 The native workflow pins both the Foundation revision and the separate
 Foundation Library revision. Library effects are not authoritative merely
 because a product once contained similarly named code; Laboratory validation

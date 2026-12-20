@@ -3,6 +3,9 @@
 This document defines the boundary between Laboratory's signal model, the
 current FM-1 audio output, and a possible future DC-coupled/CV hardware target.
 
+The numeric measurement and two-channel oscilloscope behavior is defined in the
+[measurement contract](laboratory-measurement-contract.md).
+
 ## Purpose
 
 Laboratory is both:
