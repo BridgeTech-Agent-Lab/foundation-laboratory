@@ -19,6 +19,19 @@ expect credits_page 1
 tap HOME
 wait 30
 expect credits_page 0
+tap GLO
+wait 30
+expect page 1
+expect page_number 1
+expect page_count 2
+tap GLO
+wait 30
+expect page 2
+expect page_number 2
+expect page_count 2
+tap HOME
+wait 30
+expect page 0
 turn K1 1
 expect digit 5
 turn K2 3
