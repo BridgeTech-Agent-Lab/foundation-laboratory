@@ -46,8 +46,7 @@ enum {
     LAB_PAGE_FAMILY_GLO = 1u,
     LAB_PAGE_FAMILY_FX = 2u,
     LAB_PAGE_COUNT = 3u,
-    LAB_FX_PARAMETER_COUNT = 4u,
-    LAB_AUDIO_BLOCK_MAX = 256u
+    LAB_FX_PARAMETER_COUNT = 4u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -539,78 +538,62 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     const uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
     const int32_t *usb_input = laboratory_usb_active
         ? plat_usb_audio_in() : 0;
-    static int32_t effect_left[LAB_AUDIO_BLOCK_MAX];
-    static int32_t effect_right[LAB_AUDIO_BLOCK_MAX];
-    uint32_t offset = 0u;
 
-    while (offset < n) {
-        uint32_t count = n - offset;
-        if (count > LAB_AUDIO_BLOCK_MAX)
-            count = LAB_AUDIO_BLOCK_MAX;
+    if (laboratory_fx_enabled)
+        laboratory_fx_sync_parameters();
 
-        for (uint32_t index = 0u; index < count; ++index) {
-            uint32_t source_index = offset + index;
+    for (uint32_t index = 0u; index < n; ++index) {
+        int32_t output_left;
+        int32_t output_right;
 
-            if (usb_input) {
-                int32_t input_left = usb_input[2u * source_index];
-                int32_t input_right = usb_input[2u * source_index + 1u];
-                uint32_t input_peak = laboratory_magnitude(input_left);
-                uint32_t right_peak = laboratory_magnitude(input_right);
+        if (usb_input) {
+            int32_t input_left = usb_input[2u * index];
+            int32_t input_right = usb_input[2u * index + 1u];
+            uint32_t input_peak = laboratory_magnitude(input_left);
+            uint32_t right_peak = laboratory_magnitude(input_right);
 
-                if (right_peak > input_peak)
-                    input_peak = right_peak;
-                if (input_peak > laboratory_input_peak)
-                    laboratory_input_peak = input_peak;
-                effect_left[index] = laboratory_apply_master(
-                    input_left, master);
-                effect_right[index] = laboratory_apply_master(
-                    input_right, master);
-                fm_measurement_bank_add_stereo(
-                    &laboratory_input_measurement, input_left, input_right);
-            } else {
-                int32_t sample_q15 = laboratory_running
-                    ? laboratory_waveform_q15(
-                        laboratory_phase, laboratory_waveform) : 0;
-                /* Q15 -> Q23, with master_q12 folded in before the final
-                 * scale so the callback never multiplies two large values. */
-                effect_left[index] =
-                    (sample_q15 * (int32_t)master) / 16;
-                effect_right[index] = effect_left[index];
-                if (laboratory_running)
-                    laboratory_phase += laboratory_phase_increment;
-            }
+            if (right_peak > input_peak)
+                input_peak = right_peak;
+            if (input_peak > laboratory_input_peak)
+                laboratory_input_peak = input_peak;
+            output_left = laboratory_apply_master(input_left, master);
+            output_right = laboratory_apply_master(input_right, master);
+            fm_measurement_bank_add_stereo(
+                &laboratory_input_measurement, input_left, input_right);
+        } else {
+            int32_t sample_q15 = laboratory_running
+                ? laboratory_waveform_q15(laboratory_phase, laboratory_waveform)
+                : 0;
+            /* Q15 -> Q23, with master_q12 folded in before the final scale
+             * so the callback never multiplies two large values. */
+            output_left = (sample_q15 * (int32_t)master) / 16;
+            output_right = output_left;
+            if (laboratory_running)
+                laboratory_phase += laboratory_phase_increment;
         }
 
         if (laboratory_fx_enabled && (laboratory_running || usb_input)) {
-            laboratory_fx_sync_parameters();
             /* Keep the audio callback on the direct, target-visible effect
              * path. The descriptor remains the registry/UI contract; the
              * first Laboratory module is called directly to avoid an
              * indirect DSP call in the real-time callback. */
             foundation_library_bitcrusher_process(
-                &laboratory_bitcrusher, effect_left, effect_right, count);
+                &laboratory_bitcrusher, &output_left, &output_right, 1u);
         }
 
-        for (uint32_t index = 0u; index < count; ++index) {
-            int32_t output_left = effect_left[index];
-            int32_t output_right = effect_right[index];
-            uint32_t output_peak = laboratory_magnitude(output_left);
-            uint32_t right_peak = laboratory_magnitude(output_right);
-
-            if (right_peak > output_peak)
-                output_peak = right_peak;
-            if (output_peak > laboratory_output_peak)
-                laboratory_output_peak = output_peak;
-            lr[2u * (offset + index)] = output_left;
-            lr[2u * (offset + index) + 1u] = output_right;
-            if (laboratory_running || usb_input) {
-                laboratory_scope_add(output_left, output_right);
-                fm_measurement_bank_add_stereo(
-                    &laboratory_output_measurement, output_left,
-                    output_right);
-            }
+        uint32_t output_peak = laboratory_magnitude(output_left);
+        uint32_t right_peak = laboratory_magnitude(output_right);
+        if (right_peak > output_peak)
+            output_peak = right_peak;
+        if (output_peak > laboratory_output_peak)
+            laboratory_output_peak = output_peak;
+        lr[2u * index] = output_left;
+        lr[2u * index + 1u] = output_right;
+        if (laboratory_running || usb_input) {
+            laboratory_scope_add(output_left, output_right);
+            fm_measurement_bank_add_stereo(
+                &laboratory_output_measurement, output_left, output_right);
         }
-        offset += count;
     }
 }
 
