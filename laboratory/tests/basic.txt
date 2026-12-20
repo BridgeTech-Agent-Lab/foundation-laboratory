@@ -117,6 +117,7 @@ expect measure_ready 1
 expect measure_output_peak >0
 expect measure_output_rms >0
 expect scope_ready 1
+expect scope_gain >1
 usb_play off
 usb_recstop
 wait 30

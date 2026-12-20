@@ -43,7 +43,11 @@ The eventual scope contract provides:
 The current scope phase is deliberately smaller: it continuously retains 96
 points from the rendered Left and Right output, taking one point every eight
 audio samples. The display draws Left in blue and Right in amber/yellow in two
-compact lanes. It has no trigger, timebase, scale, or freeze controls yet.
+compact lanes. It has no trigger, timebase, or freeze controls yet. Its
+vertical display gain is automatic and display-only: one shared gain is
+calculated from the most recent completed Left/Right output peak, clamped to
+1x--16x, and shown as `AUTO Nx`. Both lanes use the same gain so their
+relative balance remains meaningful.
 
 ## Numeric measurements
 

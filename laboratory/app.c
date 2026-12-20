@@ -38,6 +38,8 @@ enum {
     LAB_MEASUREMENT_CLIPPED = 4u,
     LAB_SCOPE_POINTS = 96u,
     LAB_SCOPE_DECIMATION = 8u,
+    LAB_SCOPE_TARGET_Q15 = 24576u,
+    LAB_SCOPE_GAIN_MAX = 16u,
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_MEASURE = 1u,
@@ -668,7 +670,45 @@ static void laboratory_frequency_text(uint32_t value, char *out)
     *out = 0;
 }
 
-static void laboratory_draw_scope(void)
+/* Display-only gain: use one recent stereo peak so channel balance is kept. */
+static uint32_t laboratory_scope_display_gain(void)
+{
+    uint32_t peak_q15 = 0u;
+    uint32_t gain;
+
+    if (laboratory_output_measurement.ready) {
+        peak_q15 = laboratory_output_measurement.completed.left.peak_q15;
+        if (laboratory_output_measurement.completed.right.peak_q15 > peak_q15)
+            peak_q15 = laboratory_output_measurement.completed.right.peak_q15;
+    }
+    if (!peak_q15)
+        return 1u;
+    gain = (LAB_SCOPE_TARGET_Q15 + peak_q15 - 1u) / peak_q15;
+    if (gain < 1u)
+        gain = 1u;
+    if (gain > LAB_SCOPE_GAIN_MAX)
+        gain = LAB_SCOPE_GAIN_MAX;
+    return gain;
+}
+
+static void laboratory_scope_gain_text(uint32_t gain, char *out)
+{
+    char value[8];
+    uint32_t index = 0u;
+
+    laboratory_int_text((int32_t)gain, value);
+    *out++ = 'A';
+    *out++ = 'U';
+    *out++ = 'T';
+    *out++ = 'O';
+    *out++ = ' ';
+    while (value[index])
+        *out++ = value[index++];
+    *out++ = 'X';
+    *out = 0;
+}
+
+static void laboratory_draw_scope(uint32_t display_gain)
 {
     const int32_t left_center = 180;
     const int32_t right_center = 200;
@@ -690,9 +730,11 @@ static void laboratory_draw_scope(void)
         x = 30 + (int32_t)((point * 188u) /
                            (LAB_SCOPE_POINTS - 1u));
         left_y = left_center -
-            (laboratory_scope_left[index] * half_height) / 32768;
+            ((int32_t)laboratory_scope_left[index] *
+             (int32_t)display_gain * half_height) / 32768;
         right_y = right_center -
-            (laboratory_scope_right[index] * half_height) / 32768;
+            ((int32_t)laboratory_scope_right[index] *
+             (int32_t)display_gain * half_height) / 32768;
         if (left_y < left_center - half_height)
             left_y = left_center - half_height;
         if (left_y > left_center + half_height)
@@ -757,8 +799,11 @@ static void laboratory_draw_scope_page(void)
 {
     char page_number[8];
     char page_count[8];
+    char display_gain_text[16];
+    uint32_t display_gain = laboratory_scope_display_gain();
 
     laboratory_page_strings(page_number, page_count);
+    laboratory_scope_gain_text(display_gain, display_gain_text);
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, "SCOPE",
                    FM_RENDER_TITLE);
@@ -766,11 +811,13 @@ static void laboratory_draw_scope_page(void)
                                       page_number, page_count);
     fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
                    FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 176, 42, display_gain_text,
+                   FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 8, 42, "BLUE: LEFT CHANNEL",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 8, 62, "YELLOW: RIGHT CHANNEL",
                    FM_RENDER_LABEL);
-    laboratory_draw_scope();
+    laboratory_draw_scope(display_gain);
     fm_render_text(&laboratory_render_ops, 8, 226, "GLO: NEXT PAGE",
                    FM_RENDER_LABEL);
     fm_render_end(&laboratory_render_ops);
@@ -903,6 +950,8 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_scope_ready);
     signature = fm_display_signature_mix(
+        signature, laboratory_scope_display_gain());
+    signature = fm_display_signature_mix(
         signature, laboratory_output_measurement.ready);
     signature = fm_display_signature_mix(
         signature, laboratory_input_measurement.ready);
@@ -990,7 +1039,7 @@ static void laboratory_draw_ui(void)
     cv_text(180, 160, &FONT_XS,
             laboratory_running ? "RUN" : "STOP",
             laboratory_running ? C_HI : C_DIM);
-    laboratory_draw_scope();
+    laboratory_draw_scope(laboratory_scope_display_gain());
     cv_text(20, 220, &FONT_T, "OUT", C_GRAY);
     cv_text(44, 220, &FONT_T, measured_output, C_HI);
     cv_text(88, 220, &FONT_T, "IN", C_GRAY);
@@ -1396,6 +1445,13 @@ int app_expect(const char *what, int *got)
         && what[6] == 'r' && what[7] == 'e' && what[8] == 'a'
         && what[9] == 'd' && what[10] == 'y' && what[11] == 0) {
         *got = laboratory_scope_ready;
+        return 1;
+    }
+    if (what[0] == 's' && what[1] == 'c' && what[2] == 'o'
+        && what[3] == 'p' && what[4] == 'e' && what[5] == '_'
+        && what[6] == 'g' && what[7] == 'a' && what[8] == 'i'
+        && what[9] == 'n' && what[10] == 0) {
+        *got = (int)laboratory_scope_display_gain();
         return 1;
     }
     return 0;
