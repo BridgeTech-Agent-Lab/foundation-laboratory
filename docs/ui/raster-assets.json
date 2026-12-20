@@ -27,6 +27,22 @@
         [255, 255, 255],
         [255, 184, 70]
       ]
+    },
+    {
+      "name": "laboratory-scope-graph",
+      "source": "docs/ui/laboratory/scope-graph-only-grayscale.png",
+      "output": "laboratory/ui/laboratory_scope_graph_assets.h",
+      "symbol": "laboratory_scope_graph",
+      "width": 240,
+      "height": 240,
+      "budget_bytes": 16384,
+      "palette": [
+        [0, 0, 0],
+        [64, 64, 64],
+        [128, 128, 128],
+        [192, 192, 192],
+        [255, 255, 255]
+      ]
     }
   ]
 }

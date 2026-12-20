@@ -16,6 +16,7 @@
 #include "framework/render.h"
 #include "framework/touch.h"
 #include "foundation_library/bitcrusher.h"
+#include "ui/laboratory_scope_graph_assets.h"
 #include "ui/laboratory_splash_assets.h"
 
 enum {
@@ -42,6 +43,7 @@ enum {
     LAB_SCOPE_GAIN_Q8_ONE = 256u,
     LAB_SCOPE_GAIN_Q8_MAX = 4096u,
     LAB_SPLASH_ROW_BYTES = 120u,
+    LAB_SCOPE_GRAPH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_GEN = 1u,
     LAB_PAGE_SCOPE = 2u,
@@ -122,10 +124,91 @@ static const FmCreditsDescriptor laboratory_credits = {
     "INDEPENDENT PROJECT", B_HOME
 };
 
+static void draw_laboratory_scope_graph_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0u;
+
+    while (x < laboratory_scope_graph_width) {
+        uint32_t color_index =
+            (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+
+        while (x < laboratory_scope_graph_width
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu)
+                   == color_index))
+            ++x;
+        cv_rect((int32_t)start, (int32_t)y, (int32_t)(x - start), 1,
+                laboratory_scope_graph_colors[color_index]);
+    }
+}
+
+static void draw_laboratory_scope_graph(void)
+{
+    static uint8_t window[4096];
+    static uint8_t row[LAB_SCOPE_GRAPH_ROW_BYTES];
+    uint32_t input = 0u;
+    uint32_t output = 0u;
+    uint32_t window_position = 0u;
+    uint32_t row_bytes = 0u;
+    uint8_t control = 0u;
+    uint8_t control_bits = 0u;
+
+    cv_begin(laboratory_scope_graph_width, laboratory_scope_graph_height,
+             laboratory_scope_graph_colors[0]);
+    while (output < laboratory_scope_graph_width * laboratory_scope_graph_height
+           && input < laboratory_scope_graph_data_size) {
+        if (!control_bits) {
+            control = laboratory_scope_graph_data[input++];
+            control_bits = 8u;
+        }
+        if (control & 1u) {
+            uint8_t value = laboratory_scope_graph_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == LAB_SCOPE_GRAPH_ROW_BYTES) {
+                draw_laboratory_scope_graph_row(
+                    row, (output / LAB_SCOPE_GRAPH_ROW_BYTES) - 1u);
+                row_bytes = 0u;
+            }
+        } else {
+            uint32_t offset =
+                ((uint32_t)laboratory_scope_graph_data[input] << 4)
+                | ((uint32_t)laboratory_scope_graph_data[input + 1u] >> 4);
+            uint32_t length =
+                (laboratory_scope_graph_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t index = 0u;
+                 index < length
+                 && output < laboratory_scope_graph_width
+                    * laboratory_scope_graph_height;
+                 ++index) {
+                uint8_t value =
+                    window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == LAB_SCOPE_GRAPH_ROW_BYTES) {
+                    draw_laboratory_scope_graph_row(
+                        row, (output / LAB_SCOPE_GRAPH_ROW_BYTES) - 1u);
+                    row_bytes = 0u;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+}
+
 static void laboratory_render_begin(void *context)
 {
     (void)context;
-    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    if (laboratory_pages.active_id == LAB_PAGE_SCOPE)
+        draw_laboratory_scope_graph();
+    else
+        cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
 }
 
 static void laboratory_render_text(void *context, int32_t x, int32_t y,
@@ -772,15 +855,24 @@ static int32_t laboratory_scope_map_y(int32_t sample_q15,
 
 static void laboratory_draw_scope(uint32_t display_gain_q8)
 {
-    const int32_t left_center = 180;
-    const int32_t right_center = 200;
-    const int32_t half_height = 8;
+    const uint8_t dedicated_scope =
+        laboratory_pages.active_id == LAB_PAGE_SCOPE;
+    const int32_t left_center = dedicated_scope ? 74 : 180;
+    const int32_t right_center = dedicated_scope ? 174 : 200;
+    const int32_t half_height = dedicated_scope ? 30 : 8;
+    const int32_t trace_x = dedicated_scope ? 30 : 30;
+    const uint32_t trace_width = dedicated_scope ? 198u : 188u;
 
-    cv_rect(20, 168, 200, 42, C_LINE);
-    cv_rect(30, left_center, 188, 1, C_DIM);
-    cv_rect(30, right_center, 188, 1, C_DIM);
-    cv_text(21, 170, &FONT_T, "L", LAB_SCOPE_LEFT_COLOR);
-    cv_text(21, 190, &FONT_T, "R", LAB_SCOPE_RIGHT_COLOR);
+    if (!dedicated_scope) {
+        cv_rect(20, 168, 200, 42, C_LINE);
+        cv_rect(30, left_center, 188, 1, C_DIM);
+        cv_rect(30, right_center, 188, 1, C_DIM);
+        cv_text(21, 170, &FONT_T, "L", LAB_SCOPE_LEFT_COLOR);
+        cv_text(21, 190, &FONT_T, "R", LAB_SCOPE_RIGHT_COLOR);
+    } else {
+        cv_text(22, 54, &FONT_B, "A", LAB_SCOPE_LEFT_COLOR);
+        cv_text(22, 154, &FONT_B, "B", LAB_SCOPE_RIGHT_COLOR);
+    }
     for (uint32_t point = 0u; point < LAB_SCOPE_POINTS; ++point) {
         uint32_t index = (uint32_t)laboratory_scope_write + point;
         int32_t left_y;
@@ -789,7 +881,7 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
 
         if (index >= LAB_SCOPE_POINTS)
             index -= LAB_SCOPE_POINTS;
-        x = 30 + (int32_t)((point * 188u) /
+        x = trace_x + (int32_t)((point * trace_width) /
                            (LAB_SCOPE_POINTS - 1u));
         left_y = laboratory_scope_map_y(
             laboratory_scope_left[index], left_center, half_height,
@@ -865,11 +957,11 @@ static void laboratory_draw_product_scope_page(void)
                                       page_number, page_count);
     fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
                    FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 176, 42, display_gain_text,
+    fm_render_text(&laboratory_render_ops, 176, 34, display_gain_text,
                    FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 8, 42, "BLUE: LEFT CHANNEL",
+    fm_render_text(&laboratory_render_ops, 8, 34, "A BLUE",
                    FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 8, 62, "YELLOW: RIGHT CHANNEL",
+    fm_render_text(&laboratory_render_ops, 72, 34, "B YELLOW",
                    FM_RENDER_LABEL);
     laboratory_draw_scope(display_gain);
     fm_render_text(&laboratory_render_ops, 8, 226, "ENV: NEXT SCOPE PAGE",
