@@ -70,7 +70,9 @@ as Left/Right samples; independent A/B controls remain future scope.
 
 The generator controls are available on the GEN family. The home screen's
 effect switches remain inert until the Laboratory FX-chain interface is
-defined.
+defined. OCT- selects the active A/Left channel and OCT+ selects the active
+B/Right channel. The selection is currently a control-target and interface
+contract; the linked generator settings still produce identical lanes.
 
 ## Numeric measurements
 

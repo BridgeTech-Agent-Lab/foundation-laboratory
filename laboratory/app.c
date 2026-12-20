@@ -88,6 +88,7 @@ static uint8_t laboratory_scope_write;
 static uint8_t laboratory_scope_skip;
 static uint8_t laboratory_scope_ready;
 static uint32_t laboratory_scope_gain_q8;
+static uint8_t laboratory_active_channel;
 static FmGestureRouter laboratory_gestures;
 static FmDisplayState laboratory_display;
 static FmLedFrame laboratory_leds;
@@ -525,6 +526,7 @@ void app_init(void)
     laboratory_scope_skip = 0u;
     laboratory_scope_ready = 0u;
     laboratory_scope_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
+    laboratory_active_channel = 0u;
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_waveform = LAB_SINE;
@@ -639,6 +641,9 @@ static void laboratory_update_lights(void)
         bright_buttons = fm_page_controller_led_buttons(
             &laboratory_pages, laboratory_page_descriptors,
             LAB_PAGE_COUNT, bright_buttons);
+    if (!laboratory_credits_page && !laboratory_developer_ui)
+        bright_buttons |= 1u << (laboratory_active_channel
+            ? B_OCTUP : B_OCTDN);
     fm_led_compose(&laboratory_leds, all_buttons, all_keys,
                    bright_buttons, fm_touch_keys(), 0u, 1);
     plat_lights(laboratory_leds.bright_buttons,
@@ -997,6 +1002,9 @@ static void laboratory_draw_home_page(void)
     fm_render_text(&laboratory_render_ops, 126, 140,
                    laboratory_running ? "RUNNING" : "STOPPED",
                    laboratory_running ? FM_RENDER_VALUE : FM_RENDER_DIM);
+    fm_render_text(&laboratory_render_ops, 126, 156,
+                   laboratory_active_channel ? "ACTIVE B" : "ACTIVE A",
+                   FM_RENDER_VALUE);
     laboratory_draw_scope(laboratory_scope_display_gain_q8());
     fm_render_text(&laboratory_render_ops, 8, 226,
                    "SEL GEN / ENV SCOPE", FM_RENDER_LABEL);
@@ -1045,6 +1053,9 @@ static void laboratory_draw_product_generator_page(
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 126, 140, "A=L B=R",
                    FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 126, 156,
+                   laboratory_active_channel ? "ACTIVE B" : "ACTIVE A",
+                   FM_RENDER_VALUE);
     fm_render_text(&laboratory_render_ops, 8, 156,
                    laboratory_running ? "RUNNING" : "STOPPED",
                    laboratory_running ? FM_RENDER_VALUE : FM_RENDER_DIM);
@@ -1309,6 +1320,10 @@ void app_frame(void)
         if (events.short_press & (1u << B_HOME))
             laboratory_credits_page = 0u;
     } else {
+        if (events.pressed & (1u << B_OCTDN))
+            laboratory_active_channel = 0u;
+        if (events.pressed & (1u << B_OCTUP))
+            laboratory_active_channel = 1u;
         if (events.pressed & (1u << B_PLAY))
             laboratory_running = laboratory_running ? 0u : 1u;
         if (laboratory_pages.active_id != FM_PAGE_NONE) {
@@ -1386,6 +1401,18 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "sel_led")) {
         *got = (laboratory_leds.bright_buttons & (1u << B_SEL)) != 0u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "octdn_led")) {
+        *got = (laboratory_leds.bright_buttons & (1u << B_OCTDN)) != 0u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "octup_led")) {
+        *got = (laboratory_leds.bright_buttons & (1u << B_OCTUP)) != 0u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "active_channel")) {
+        *got = laboratory_active_channel;
         return 1;
     }
     if (laboratory_same_text(what, "page")) {

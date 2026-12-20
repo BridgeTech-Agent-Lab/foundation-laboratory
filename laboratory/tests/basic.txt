@@ -7,6 +7,19 @@ expect frequency 440
 expect frequency_centihz 44000
 expect digit 4
 expect running 0
+expect active_channel 0
+expect octdn_led 1
+expect octup_led 0
+tap OCT+
+wait 30
+expect active_channel 1
+expect octdn_led 0
+expect octup_led 1
+tap OCT-
+wait 30
+expect active_channel 0
+expect octdn_led 1
+expect octup_led 0
 press EDIT
 wait 1600
 expect credits_page 1
