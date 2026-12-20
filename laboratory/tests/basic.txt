@@ -32,6 +32,8 @@ expect page_count 2
 tap HOME
 wait 30
 expect page 0
+expect dev_ui 0
+expect dev_page 0
 turn K1 1
 expect digit 5
 turn K2 3

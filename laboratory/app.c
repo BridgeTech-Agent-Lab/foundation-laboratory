@@ -82,6 +82,9 @@ static FmDisplayState laboratory_display;
 static FmLedFrame laboratory_leds;
 static FmPageController laboratory_pages;
 static uint8_t laboratory_credits_page;
+static uint8_t laboratory_boot_sampled;
+static uint8_t laboratory_developer_ui;
+static uint8_t laboratory_developer_page;
 
 static const FmPageDescriptor laboratory_page_descriptors[] = {
     {LAB_PAGE_MEASURE, LAB_PAGE_FAMILY_GLO, B_GLO, B_HOME,
@@ -449,6 +452,9 @@ void app_init(void)
     fm_page_controller_init(&laboratory_pages);
     laboratory_leds = (FmLedFrame){0};
     laboratory_credits_page = 0u;
+    laboratory_boot_sampled = 0u;
+    laboratory_developer_ui = 0u;
+    laboratory_developer_page = 0u;
     laboratory_output_peak = 0u;
     laboratory_input_peak = 0u;
     laboratory_usb_play_frames = 0u;
@@ -554,6 +560,8 @@ static void laboratory_update_lights(void)
 
     if (laboratory_credits_page)
         bright_buttons |= (1u << B_EDIT) | (1u << B_HOME);
+    if (laboratory_developer_ui)
+        bright_buttons |= (1u << B_EDIT) | (1u << B_SEL);
     if (laboratory_pages.active_id != FM_PAGE_NONE)
         bright_buttons = fm_page_controller_led_buttons(
             &laboratory_pages, laboratory_page_descriptors,
@@ -712,6 +720,66 @@ static void laboratory_draw_scope_page(void)
     fm_render_end(&laboratory_render_ops);
 }
 
+static void laboratory_draw_developer_page(void)
+{
+    char value[16];
+
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_rect(9, 8, 222, 224, C_DIM);
+    cv_rect(11, 10, 218, 220, C_BLACK);
+    cv_text(18, 20, &FONT_B, "LABORATORY DEV", C_HI);
+    cv_text(154, 20, &FONT_XS, PRODUCT_BUILD_LABEL, C_GRAY);
+    cv_text(18, 38, &FONT_XS, "ID", C_GRAY);
+    cv_text(38, 38, &FONT_XS, PRODUCT_PACKAGE_ID, C_HI);
+    cv_text(18, 56, &FONT_XS,
+            laboratory_developer_page ? "PAGE 2/2  SEL NEXT" :
+                                         "PAGE 1/2  SEL NEXT", C_GRAY);
+
+    if (!laboratory_developer_page) {
+        cv_text(18, 84, &FONT_XS, "RUN", C_GRAY);
+        cv_text(62, 84, &FONT_B,
+                laboratory_running ? "ON" : "OFF",
+                laboratory_running ? C_HI : C_DIM);
+        cv_text(112, 84, &FONT_XS, "USB", C_GRAY);
+        cv_text(150, 84, &FONT_B,
+                laboratory_usb_active ? "IN" : "IDLE",
+                laboratory_usb_active ? C_HI : C_DIM);
+        cv_text(18, 112, &FONT_XS, "WAVE", C_GRAY);
+        cv_text(62, 112, &FONT_B,
+                laboratory_waveform_name(laboratory_waveform), C_HI);
+        cv_text(18, 140, &FONT_XS, "FREQ", C_GRAY);
+        laboratory_frequency_text(laboratory_effective_frequency_centihz,
+                                  value);
+        cv_text(62, 140, &FONT_B, value, C_HI);
+        cv_text(18, 168, &FONT_XS, "DUTY", C_GRAY);
+        laboratory_int_text(laboratory_duty_cycle, value);
+        cv_text(62, 168, &FONT_B, value, C_HI);
+        cv_text(18, 196, &FONT_XS, "METRIC", C_GRAY);
+        cv_text(62, 196, &FONT_B,
+                laboratory_measurement_name(), C_HI);
+        cv_text(18, 224, &FONT_XS, "EDIT: POWER-CYCLE TO EXIT", C_GRAY);
+    } else {
+        cv_text(18, 84, &FONT_XS, "SAMPLE RATE", C_GRAY);
+        cv_text(112, 84, &FONT_B, "44100", C_HI);
+        cv_text(168, 84, &FONT_XS, "HZ", C_GRAY);
+        cv_text(18, 112, &FONT_XS, "SCOPE", C_GRAY);
+        cv_text(112, 112, &FONT_B,
+                laboratory_scope_ready ? "READY" : "IDLE",
+                laboratory_scope_ready ? C_HI : C_DIM);
+        cv_text(18, 140, &FONT_XS, "OUT PEAK", C_GRAY);
+        laboratory_int_text((int32_t)laboratory_output_peak, value);
+        cv_text(112, 140, &FONT_B, value, C_HI);
+        cv_text(18, 168, &FONT_XS, "IN PEAK", C_GRAY);
+        laboratory_int_text((int32_t)laboratory_input_peak, value);
+        cv_text(112, 168, &FONT_B, value, C_HI);
+        cv_text(18, 196, &FONT_XS, "USB FRAMES", C_GRAY);
+        laboratory_int_text((int32_t)laboratory_usb_play_frames, value);
+        cv_text(112, 196, &FONT_B, value, C_HI);
+        cv_text(18, 224, &FONT_XS, "EDIT: POWER-CYCLE TO EXIT", C_GRAY);
+    }
+    cv_blit(0, 0);
+}
+
 static void laboratory_draw_ui(void)
 {
     char duty[16];
@@ -747,6 +815,10 @@ static void laboratory_draw_ui(void)
         signature, laboratory_pages.active_id);
     signature = fm_display_signature_mix(
         signature, laboratory_credits_page);
+    signature = fm_display_signature_mix(
+        signature, laboratory_developer_ui);
+    signature = fm_display_signature_mix(
+        signature, laboratory_developer_page);
     if (!fm_display_should_redraw(&laboratory_display, signature))
         return;
 
@@ -768,6 +840,11 @@ static void laboratory_draw_ui(void)
             .decoration = 0
         };
         fm_standard_render_credits(&laboratory_render_ops, &model);
+        return;
+    }
+
+    if (laboratory_developer_ui) {
+        laboratory_draw_developer_page();
         return;
     }
 
@@ -818,6 +895,13 @@ static void laboratory_draw_ui(void)
 
 static void laboratory_update_encoders(void)
 {
+    if (laboratory_developer_ui) {
+        for (uint32_t role = 0u; role < NE; ++role)
+            (void)fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[role],
+                plat_enc((int)role));
+        return;
+    }
     if (laboratory_pages.active_id != FM_PAGE_NONE) {
         int32_t metric_delta = fm_encoder_accelerated_delta(
             &laboratory_encoder_acceleration[EN_K3], plat_enc(EN_K3));
@@ -838,7 +922,8 @@ static void laboratory_update_encoders(void)
         &laboratory_encoder_acceleration[EN_PRESET], plat_enc(EN_PRESET));
     int32_t algorithm_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_ALGO], plat_enc(EN_ALGO));
-    int32_t digit_delta = plat_enc(EN_K1);
+    int32_t digit_delta = fm_encoder_accelerated_delta(
+        &laboratory_encoder_acceleration[EN_K1], plat_enc(EN_K1));
     int32_t value_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_K2], plat_enc(EN_K2));
     int32_t metric_delta = fm_encoder_accelerated_delta(
@@ -910,13 +995,23 @@ void app_frame(void)
     uint32_t buttons;
     FmGestureEvents events;
 
+    if (!laboratory_boot_sampled) {
+        laboratory_developer_ui = (plat_buttons() & (1u << B_EDIT))
+            ? 1u : 0u;
+        laboratory_boot_sampled = 1u;
+    }
     fm_touch_poll();
     (void)fm_touch_keys();
     laboratory_update_encoders();
     buttons = plat_buttons();
     events = fm_gesture_update(&laboratory_gestures, buttons,
                                LAB_PLAY_HOLD_FRAMES);
-    if (laboratory_credits_page) {
+    if (laboratory_developer_ui) {
+        if (events.pressed & (1u << B_SEL))
+            laboratory_developer_page ^= 1u;
+        if (events.pressed & (1u << B_PLAY))
+            laboratory_running = laboratory_running ? 0u : 1u;
+    } else if (laboratory_credits_page) {
         if (events.short_press & (1u << B_HOME))
             laboratory_credits_page = 0u;
     } else {
@@ -969,6 +1064,14 @@ int app_expect(const char *what, int *got)
         return 0;
     if (laboratory_same_text(what, "credits_page")) {
         *got = laboratory_credits_page;
+        return 1;
+    }
+    if (laboratory_same_text(what, "dev_ui")) {
+        *got = laboratory_developer_ui;
+        return 1;
+    }
+    if (laboratory_same_text(what, "dev_page")) {
+        *got = laboratory_developer_page;
         return 1;
     }
     if (laboratory_same_text(what, "led_buttons")) {
