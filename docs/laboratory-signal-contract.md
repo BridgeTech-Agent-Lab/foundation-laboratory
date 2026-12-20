@@ -34,7 +34,7 @@ future-proofing. Measurement UI must distinguish clearly between:
 The reusable signal description should reserve these fields:
 
 - sample rate;
-- frequency with fixed-point digit selection;
+- requested and effective frequency with fixed-point digit selection;
 - phase;
 - waveform and duty/shape;
 - amplitude;
@@ -42,7 +42,7 @@ The reusable signal description should reserve these fields:
 - left/right lane routing; and
 - output capability and calibration metadata.
 
-The current generator already has frequency, digit selection, waveform,
+The current generator already has requested/effective frequency, digit selection, waveform,
 duty/shape, and dual-mono routing. DC offset is a contract field first; it
 becomes a physical output feature only on a validated DC-capable target.
 

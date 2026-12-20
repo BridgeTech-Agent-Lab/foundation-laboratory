@@ -11,8 +11,10 @@ waveforms: sine, triangle, and square. `PLAY` starts and stops the generator;
 PRESETS cycles the waveform; K1 selects one of seven frequency digits; K2
 increments or decrements the selected digit; and ALGORITHM controls a shared
 duty/shape value from 1–127, defaulting to 64. The frequency display is
-fixed-width `00,000.00 Hz`, covering 10 Hz–6 kHz with 0.01 Hz resolution. On
-sine it changes positive-half-cycle timing; on triangle it moves the apex, with 127
+fixed-width `00,000.00 Hz`, covering 10 Hz–6 kHz with 0.01 Hz resolution. Sine
+can retain a requested value up to 18 kHz; triangle and square show `LIMIT` and
+use 6 kHz when the requested value exceeds their practical range. On sine it
+changes positive-half-cycle timing; on triangle it moves the apex, with 127
 approximating a rising saw; on square it controls pulse width. The host smoke
 test captures one WAV per waveform so later effect work can be compared
 against stable source material.

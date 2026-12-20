@@ -227,6 +227,8 @@ jobs:
           grep -Fq 'LAB_TRIANGLE' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'LAB_SQUARE' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'LAB_FREQUENCY_MIN_HZ' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'LAB_SINE_FREQUENCY_MAX_HZ' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'LAB_ALL_WAVE_FREQUENCY_MAX_HZ' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_update_frequency' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_phase_increment_for_frequency' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'LAB_FREQUENCY_DIGIT_COUNT' "../project/${PRODUCT_DIR}/app.c"
