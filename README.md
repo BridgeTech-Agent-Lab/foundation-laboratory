@@ -9,8 +9,8 @@ those implementations become part of a musical product.
 The first native candidate provides a fixed 440 Hz test tone with four
 waveforms: sine, triangle, and square. `PLAY` starts and stops the generator;
 PRESETS cycles the waveform; K1 controls coarse frequency in 10 Hz steps; K2
-fine-tunes it in 1 Hz steps over 20 Hz–10 kHz; and ALGORITHM controls a shared
-duty/shape value from 1–127, defaulting to 64. On sine it changes
+adds a signed fine offset from −1.000 to +1.000 Hz in 0.001 Hz steps; and
+ALGORITHM controls a shared duty/shape value from 1–127, defaulting to 64. On sine it changes
 positive-half-cycle timing; on triangle it moves the apex, with 127
 approximating a rising saw; on square it controls pulse width. The host smoke
 test captures one WAV per waveform so later effect work can be compared

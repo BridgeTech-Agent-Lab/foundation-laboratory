@@ -4,15 +4,21 @@ expect note -1
 expect waveform 0
 expect duty_cycle 64
 expect frequency 440
+expect fine 0
+expect frequency_millihz 440000
 expect running 0
 turn K1 2
 expect frequency 460
 turn K2 -3
-expect frequency 457
+expect fine -3
+expect frequency_millihz 459997
+turn K2 7
+expect fine 4
+expect frequency_millihz 460004
 turn K1 1000
 expect frequency 10000
 turn K1 -1000
-expect frequency 20
+expect frequency_millihz 20004
 turn ALGO 20
 expect duty_cycle 84
 tap PLAY

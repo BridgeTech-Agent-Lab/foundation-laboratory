@@ -15,7 +15,10 @@ enum {
     LAB_WAVEFORM_COUNT = 3u,
     LAB_FREQUENCY_MIN_HZ = 20u,
     LAB_FREQUENCY_MAX_HZ = 10000u,
-    LAB_DEFAULT_FREQUENCY_HZ = 440u
+    LAB_DEFAULT_FREQUENCY_HZ = 440u,
+    LAB_FINE_OFFSET_MIN_MILLIHZ = -1000,
+    LAB_FINE_OFFSET_MAX_MILLIHZ = 1000,
+    LAB_MILLIHZ_PER_HZ = 1000u
 };
 
 static uint32_t laboratory_phase;
@@ -31,6 +34,9 @@ static uint32_t laboratory_sine_fall_scale;
 static uint8_t laboratory_waveform;
 static uint8_t laboratory_running;
 static uint8_t laboratory_duty_cycle;
+static uint32_t laboratory_coarse_frequency_hz;
+static int32_t laboratory_fine_offset_millihz;
+static uint32_t laboratory_frequency_millihz;
 static uint32_t laboratory_frequency_hz;
 
 static const char *laboratory_waveform_name(uint8_t waveform)
@@ -47,16 +53,19 @@ static int32_t laboratory_sine_q15(uint32_t phase);
  * needs an audio-rate test oscillator, so calculate its Q0.32 increment with
  * bounded fixed-point refinement during configuration, never in the audio
  * callback. */
-static uint32_t laboratory_phase_increment_for_frequency(uint32_t frequency_hz)
+static uint32_t laboratory_phase_increment_for_frequency(
+    uint32_t frequency_millihz)
 {
-    uint32_t remainder = frequency_hz % LAB_SAMPLE_RATE_HZ;
-    uint32_t increment = frequency_hz / LAB_SAMPLE_RATE_HZ;
+    const uint32_t sample_rate_millihz =
+        LAB_SAMPLE_RATE_HZ * LAB_MILLIHZ_PER_HZ;
+    uint32_t remainder = frequency_millihz % sample_rate_millihz;
+    uint32_t increment = frequency_millihz / sample_rate_millihz;
 
     for (uint32_t bit = 0u; bit < 32u; ++bit) {
         remainder <<= 1;
         increment <<= 1;
-        if (remainder >= LAB_SAMPLE_RATE_HZ) {
-            remainder -= LAB_SAMPLE_RATE_HZ;
+        if (remainder >= sample_rate_millihz) {
+            remainder -= sample_rate_millihz;
             increment |= 1u;
         }
     }
@@ -121,8 +130,23 @@ static void laboratory_update_duty_shape(void)
 
 static void laboratory_update_frequency(void)
 {
+    int32_t frequency_millihz =
+        (int32_t)(laboratory_coarse_frequency_hz * LAB_MILLIHZ_PER_HZ) +
+        laboratory_fine_offset_millihz;
+    const int32_t minimum =
+        (int32_t)(LAB_FREQUENCY_MIN_HZ * LAB_MILLIHZ_PER_HZ);
+    const int32_t maximum =
+        (int32_t)(LAB_FREQUENCY_MAX_HZ * LAB_MILLIHZ_PER_HZ);
+
+    if (frequency_millihz < minimum)
+        frequency_millihz = minimum;
+    if (frequency_millihz > maximum)
+        frequency_millihz = maximum;
+    laboratory_frequency_millihz = (uint32_t)frequency_millihz;
+    laboratory_frequency_hz = laboratory_frequency_millihz /
+        LAB_MILLIHZ_PER_HZ;
     laboratory_phase_increment = laboratory_phase_increment_for_frequency(
-        laboratory_frequency_hz);
+        laboratory_frequency_millihz);
 }
 
 void app_init(void)
@@ -135,7 +159,8 @@ void app_init(void)
     laboratory_waveform = LAB_SINE;
     laboratory_running = 0u;
     laboratory_duty_cycle = 64u;
-    laboratory_frequency_hz = LAB_DEFAULT_FREQUENCY_HZ;
+    laboratory_coarse_frequency_hz = LAB_DEFAULT_FREQUENCY_HZ;
+    laboratory_fine_offset_millihz = 0;
     laboratory_update_duty_shape();
     laboratory_update_frequency();
 }
@@ -199,13 +224,40 @@ static void laboratory_int_text(int32_t value, char *out)
     *out = 0;
 }
 
+static void laboratory_millihz_text(uint32_t value, char *out)
+{
+    laboratory_int_text((int32_t)(value / LAB_MILLIHZ_PER_HZ), out);
+    while (*out)
+        ++out;
+    *out++ = '.';
+    *out++ = (char)('0' + (value / 100u) % 10u);
+    *out++ = (char)('0' + (value / 10u) % 10u);
+    *out++ = (char)('0' + value % 10u);
+    *out = 0;
+}
+
+static void laboratory_signed_millihz_text(int32_t value, char *out)
+{
+    if (value >= 0)
+        *out++ = '+';
+    else {
+        *out++ = '-';
+        value = -value;
+    }
+    laboratory_millihz_text((uint32_t)value, out);
+}
+
 static void laboratory_draw_ui(void)
 {
     char peak[16];
     char duty[16];
+    char frequency[16];
+    char fine[16];
 
     laboratory_int_text((int32_t)laboratory_output_peak, peak);
     laboratory_int_text((int32_t)laboratory_duty_cycle, duty);
+    laboratory_millihz_text(laboratory_frequency_millihz, frequency);
+    laboratory_signed_millihz_text(laboratory_fine_offset_millihz, fine);
 
     cv_begin(240u, 240u, C_BLACK);
     cv_rect(9, 8, 222, 224, C_DIM);
@@ -215,11 +267,12 @@ static void laboratory_draw_ui(void)
     cv_text(20, 82, &FONT_M,
             laboratory_waveform_name(laboratory_waveform), C_HI);
     cv_text(20, 126, &FONT_XS, "FREQUENCY", C_GRAY);
-    laboratory_int_text((int32_t)laboratory_frequency_hz, duty);
-    cv_text(20, 146, &FONT_B, duty, C_HI);
-    cv_text(76, 146, &FONT_XS, "Hz", C_GRAY);
-    cv_text(148, 62, &FONT_XS, "DUTY", C_GRAY);
-    cv_text(148, 82, &FONT_B, duty, C_HI);
+    cv_text(20, 146, &FONT_B, frequency, C_HI);
+    cv_text(100, 146, &FONT_XS, "Hz", C_GRAY);
+    cv_text(148, 62, &FONT_XS, "FINE", C_GRAY);
+    cv_text(148, 82, &FONT_B, fine, C_HI);
+    cv_text(148, 126, &FONT_XS, "DUTY", C_GRAY);
+    cv_text(148, 146, &FONT_B, duty, C_HI);
     cv_text(20, 180, &FONT_XS, "PEAK", C_GRAY);
     cv_text(20, 200, &FONT_B, peak, C_HI);
     cv_text(148, 180, &FONT_XS, "STATE", C_GRAY);
@@ -258,13 +311,20 @@ static void laboratory_update_encoders(void)
         laboratory_update_duty_shape();
     }
     if (coarse_delta || fine_delta) {
-        int32_t next = (int32_t)laboratory_frequency_hz +
-            coarse_delta * 10 + fine_delta;
-        if (next < (int32_t)LAB_FREQUENCY_MIN_HZ)
-            next = LAB_FREQUENCY_MIN_HZ;
-        if (next > (int32_t)LAB_FREQUENCY_MAX_HZ)
-            next = LAB_FREQUENCY_MAX_HZ;
-        laboratory_frequency_hz = (uint32_t)next;
+        int32_t coarse = (int32_t)laboratory_coarse_frequency_hz +
+            coarse_delta * 10;
+        int32_t fine = laboratory_fine_offset_millihz + fine_delta;
+
+        if (coarse < (int32_t)LAB_FREQUENCY_MIN_HZ)
+            coarse = LAB_FREQUENCY_MIN_HZ;
+        if (coarse > (int32_t)LAB_FREQUENCY_MAX_HZ)
+            coarse = LAB_FREQUENCY_MAX_HZ;
+        if (fine < LAB_FINE_OFFSET_MIN_MILLIHZ)
+            fine = LAB_FINE_OFFSET_MIN_MILLIHZ;
+        if (fine > LAB_FINE_OFFSET_MAX_MILLIHZ)
+            fine = LAB_FINE_OFFSET_MAX_MILLIHZ;
+        laboratory_coarse_frequency_hz = (uint32_t)coarse;
+        laboratory_fine_offset_millihz = fine;
         laboratory_update_frequency();
     }
 }
@@ -328,6 +388,20 @@ int app_expect(const char *what, int *got)
         && what[6] == 'n' && what[7] == 'c' && what[8] == 'y'
         && what[9] == 0) {
         *got = (int)laboratory_frequency_hz;
+        return 1;
+    }
+    if (what[0] == 'f' && what[1] == 'i' && what[2] == 'n'
+        && what[3] == 'e' && what[4] == 0) {
+        *got = laboratory_fine_offset_millihz;
+        return 1;
+    }
+    if (what[0] == 'f' && what[1] == 'r' && what[2] == 'e'
+        && what[3] == 'q' && what[4] == 'u' && what[5] == 'e'
+        && what[6] == 'n' && what[7] == 'c' && what[8] == 'y'
+        && what[9] == '_' && what[10] == 'm' && what[11] == 'i'
+        && what[12] == 'l' && what[13] == 'l' && what[14] == 'i'
+        && what[15] == 'h' && what[16] == 'z' && what[17] == 0) {
+        *got = (int)laboratory_frequency_millihz;
         return 1;
     }
     if (what[0] == 'o' && what[1] == 'u' && what[2] == 't'
