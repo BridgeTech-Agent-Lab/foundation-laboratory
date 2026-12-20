@@ -20,10 +20,6 @@ wait 30
 expect active_channel 0
 expect octdn_led 1
 expect octup_led 0
-turn PRESET 1
-expect waveform 1
-turn PRESET -1
-expect waveform 0
 press EDIT
 wait 1600
 expect credits_page 1
@@ -173,6 +169,13 @@ turn ALGO 1 16
 expect duty_cycle 118
 turn ALGO 1 16
 expect duty_cycle 120
+tap HOME
+wait 30
+expect page 0
+turn PRESET 1
+expect waveform 0
+turn PRESET -1
+expect waveform 2
 press EDIT
 reboot
 wait 30
