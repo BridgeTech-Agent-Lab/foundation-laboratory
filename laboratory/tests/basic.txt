@@ -111,10 +111,11 @@ wait 30
 expect running 0
 wav laboratory-native.wav
 spin ALGO -10
+wait 20
 expect duty_cycle 117
-turn ALGO 1 1
+turn ALGO 1 16
 expect duty_cycle 118
-turn ALGO 1 1
+turn ALGO 1 16
 expect duty_cycle 120
 press EDIT
 reboot
