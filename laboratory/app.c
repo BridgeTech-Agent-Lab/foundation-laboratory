@@ -757,7 +757,6 @@ static void laboratory_draw_developer_page(void)
         cv_text(18, 196, &FONT_XS, "METRIC", C_GRAY);
         cv_text(62, 196, &FONT_B,
                 laboratory_measurement_name(), C_HI);
-        cv_text(18, 224, &FONT_XS, "EDIT: POWER-CYCLE TO EXIT", C_GRAY);
     } else {
         cv_text(18, 84, &FONT_XS, "SAMPLE RATE", C_GRAY);
         cv_text(112, 84, &FONT_B, "44100", C_HI);
@@ -775,7 +774,6 @@ static void laboratory_draw_developer_page(void)
         cv_text(18, 196, &FONT_XS, "USB FRAMES", C_GRAY);
         laboratory_int_text((int32_t)laboratory_usb_play_frames, value);
         cv_text(112, 196, &FONT_B, value, C_HI);
-        cv_text(18, 224, &FONT_XS, "EDIT: POWER-CYCLE TO EXIT", C_GRAY);
     }
     cv_blit(0, 0);
 }
