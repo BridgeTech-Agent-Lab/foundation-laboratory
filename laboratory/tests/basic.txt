@@ -1,0 +1,25 @@
+wait 30
+expect app_name 10
+expect note -1
+expect waveform 0
+expect running 0
+tap PLAY
+wait 120
+expect running 1
+expect output_peak >0
+wav laboratory-sine.wav
+tap SEL
+wait 30
+expect waveform 1
+wav laboratory-triangle.wav
+tap SEL
+wait 30
+expect waveform 2
+wav laboratory-saw.wav
+tap SEL
+wait 30
+expect waveform 3
+wav laboratory-square.wav
+tap PLAY
+wait 30
+expect running 0
