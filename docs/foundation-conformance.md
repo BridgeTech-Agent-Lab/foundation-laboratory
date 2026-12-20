@@ -1,0 +1,75 @@
+# Foundation conformance audit
+
+Laboratory uses Foundation as its reusable FM-1 product base. This document
+records which contracts are adopted, which are intentionally omitted, and the
+verification matrix for the current product.
+
+## Adopted contracts
+
+| Contract | Laboratory implementation | Status |
+| --- | --- | --- |
+| Framework snapshot | Common helpers synchronized from Foundation commit `1ebfc2cdd263517250e5b6365d2fad80ef5f3ce8` | Verified |
+| Gesture routing | `FmGestureRouter` handles PLAY, HOME, GLO, EDIT, and SEL gestures | Verified |
+| Page controller | GLO family contains `MEASURE` and `SCOPE`; HOME exits; GLO cycles | Verified |
+| Standard Credits | Long EDIT enters; EDIT remains lit; HOME exits | Verified |
+| DEV convention | EDIT held at boot enters a power-cycle-only DEV modal; SEL changes DEV pages | Verified |
+| Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
+| LED composition | `FmLedFrame` composes transport, page, Credits, DEV, and touch-key states | Verified |
+| Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
+| Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
+
+## Product-owned behavior
+
+Laboratory retains ownership of the function-generator and measurement layer:
+
+- sine, triangle, and square waveform generation;
+- per-waveform frequency memory and practical frequency limits;
+- duty/shape control;
+- USB stereo input routing;
+- Left/Right scope trace collection;
+- numeric measurement windows and metric selection.
+
+These are not Foundation services because they are specific to Laboratory’s
+instrument role.
+
+## Intentional exclusions
+
+The following Foundation services remain available in the copied framework but
+are not consumed by Laboratory:
+
+- note ownership and the shared MIDI input pump;
+- arpeggiation;
+- effects;
+- LFO modulation;
+- deferred persistence.
+
+This is intentional. Laboratory has no playable pitch voice, no product FX
+chain, and no persistent user patch state. They can be adopted later if the
+product gains those requirements.
+
+## Verification matrix
+
+### Host/CI
+
+- framework unit tests pass;
+- native Laboratory smoke test passes;
+- waveform WAV captures are produced;
+- USB playback and recording smoke paths pass;
+- numeric measurement and scope readiness pass;
+- Credits entry/exit and page-family routing pass;
+- target arithmetic and target resource checks pass;
+- generated splash and identity assets are current.
+
+### Hardware
+
+- 240×240 splash renders correctly;
+- generator waveform, frequency, digit, duty, and PLAY controls work;
+- USB stereo input reaches both scope lanes and output;
+- MEASURE and SCOPE pages show `1/2` and `2/2` and exit with HOME;
+- PLAY starts/stops the generator from both pages;
+- Credits uses long EDIT to enter and HOME to exit;
+- DEV entry, SEL page cycling, identity display, and power-cycle exit work;
+- encoder acceleration remains responsive across main and page controls.
+
+The audit is complete for the current feature set. New Foundation adoption
+should be justified by a Laboratory requirement and added to this matrix.

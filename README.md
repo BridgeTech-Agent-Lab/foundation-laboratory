@@ -45,6 +45,12 @@ service measures independent Left and Right 1,024-sample windows for USB input
 and digital output; K3 selects peak, RMS, mean, peak-to-peak, or clipping on
 the compact display.
 
+Laboratory also adopts Foundation’s standard UI contracts. GLO cycles the
+MEASURE and SCOPE pages, HOME exits those pages, long EDIT opens Credits, and
+holding EDIT during boot opens the power-cycle-only DEV view. See the
+[Foundation conformance audit](docs/foundation-conformance.md) for the exact
+boundary between shared infrastructure and Laboratory-owned behavior.
+
 The native workflow pins both the Foundation revision and the separate
 Foundation Library revision. Library effects are not authoritative merely
 because a product once contained similarly named code; Laboratory validation
