@@ -7,6 +7,18 @@ expect frequency 440
 expect frequency_centihz 44000
 expect digit 4
 expect running 0
+press EDIT
+wait 1600
+expect credits_page 1
+release EDIT
+wait 30
+expect credits_page 1
+tap EDIT
+wait 30
+expect credits_page 1
+tap HOME
+wait 30
+expect credits_page 0
 turn K1 1
 expect digit 5
 turn K2 3

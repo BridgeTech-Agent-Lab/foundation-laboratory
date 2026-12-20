@@ -3,6 +3,8 @@
 
 #include "build_id.h"
 #include "version.h"
+#include "identity.h"
+#include "framework/credits.h"
 #include "framework/display.h"
 #include "framework/encoder.h"
 #include "framework/gesture.h"
@@ -11,6 +13,7 @@
 #include "framework/lfo.h"
 #include "framework/measurement.h"
 #include "framework/page.h"
+#include "framework/render.h"
 #include "framework/touch.h"
 #include "ui/laboratory_splash_assets.h"
 
@@ -74,6 +77,70 @@ static FmGestureRouter laboratory_gestures;
 static FmDisplayState laboratory_display;
 static FmLedFrame laboratory_leds;
 static FmPageController laboratory_pages;
+static uint8_t laboratory_credits_page;
+
+static const FmCreditsDescriptor laboratory_credits = {
+    "FM1 LABORATORY", PRODUCT_VERSION_LABEL, PRODUCT_PACKAGE_ID,
+    "CHARLES VESTAL", "FM1-BASE", "MPL-2.0",
+    "INDEPENDENT PROJECT", B_HOME
+};
+
+static void laboratory_render_begin(void *context)
+{
+    (void)context;
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+}
+
+static void laboratory_render_text(void *context, int32_t x, int32_t y,
+                                   const char *text, FmRenderStyle style)
+{
+    (void)context;
+    switch (style) {
+    case FM_RENDER_TITLE:
+    case FM_RENDER_HEADING:
+    case FM_RENDER_VALUE:
+        cv_text(x, y, &FONT_B, text, C_HI);
+        break;
+    case FM_RENDER_SMALL_VALUE:
+        cv_text(x, y, &FONT_XS, text, C_HI);
+        break;
+    case FM_RENDER_UNIT:
+        cv_text(x, y, &FONT_XS, text, C_WHITE);
+        break;
+    case FM_RENDER_DIM:
+        cv_text(x, y, &FONT_XS, text, C_DIM);
+        break;
+    case FM_RENDER_LABEL:
+    case FM_RENDER_HELP:
+    default:
+        cv_text(x, y, &FONT_XS, text, C_GRAY);
+        break;
+    }
+}
+
+static void laboratory_render_rect(void *context, int32_t x, int32_t y,
+                                   int32_t width, int32_t height,
+                                   FmRenderStyle style)
+{
+    int color = style == FM_RENDER_BAR_VALUE ? C_HI
+        : style == FM_RENDER_DIM ? C_BLACK : C_DIM;
+    (void)context;
+    cv_rect(x, y, width, height, color);
+}
+
+static void laboratory_render_end(void *context)
+{
+    (void)context;
+    cv_blit(0, 0);
+}
+
+static const FmStandardRenderOps laboratory_render_ops = {
+    laboratory_render_begin,
+    laboratory_render_text,
+    laboratory_render_rect,
+    laboratory_render_end,
+    0
+};
 
 static const char *laboratory_waveform_name(uint8_t waveform)
 {
@@ -370,6 +437,7 @@ void app_init(void)
     fm_display_invalidate(&laboratory_display);
     fm_page_controller_init(&laboratory_pages);
     laboratory_leds = (FmLedFrame){0};
+    laboratory_credits_page = 0u;
     laboratory_output_peak = 0u;
     laboratory_input_peak = 0u;
     laboratory_usb_play_frames = 0u;
@@ -470,8 +538,11 @@ static void laboratory_update_lights(void)
 {
     const uint32_t all_buttons = (1u << NB) - 1u;
     const uint32_t all_keys = (1u << NKEYS) - 1u;
-    const uint32_t bright_buttons = laboratory_running
+    uint32_t bright_buttons = laboratory_running
         ? (1u << B_PLAY) : 0u;
+
+    if (laboratory_credits_page)
+        bright_buttons |= (1u << B_EDIT) | (1u << B_HOME);
 
     fm_led_compose(&laboratory_leds, all_buttons, all_keys,
                    bright_buttons, fm_touch_keys(), 0u, 1);
@@ -589,6 +660,8 @@ static void laboratory_draw_ui(void)
         signature, laboratory_input_measurement.ready);
     signature = fm_display_signature_mix(
         signature, laboratory_pages.active_id);
+    signature = fm_display_signature_mix(
+        signature, laboratory_credits_page);
     if (!fm_display_should_redraw(&laboratory_display, signature))
         return;
 
@@ -602,6 +675,17 @@ static void laboratory_draw_ui(void)
             ? laboratory_stereo_measurement_value(
                 &laboratory_input_measurement.completed) : 0,
         measured_input);
+
+    if (laboratory_credits_page) {
+        FmCreditsRenderModel model = {
+            .credits = &laboratory_credits,
+            .authored_by = "HAZE ANDERSON & OPENAI CODEX",
+            .decoration = 0
+        };
+        fm_standard_render_credits(&laboratory_render_ops, &model);
+        return;
+    }
+
     laboratory_int_text((int32_t)laboratory_duty_cycle, duty);
     laboratory_frequency_text(laboratory_effective_frequency_centihz, frequency);
     laboratory_int_text((int32_t)laboratory_frequency_digit + 1, digit);
@@ -722,8 +806,14 @@ void app_frame(void)
     buttons = plat_buttons();
     events = fm_gesture_update(&laboratory_gestures, buttons,
                                LAB_PLAY_HOLD_FRAMES);
-    if (events.pressed & (1u << B_PLAY))
+    if (laboratory_credits_page) {
+        if (events.short_press & (1u << B_HOME))
+            laboratory_credits_page = 0u;
+    } else if (events.pressed & (1u << B_PLAY)) {
         laboratory_running = laboratory_running ? 0u : 1u;
+    } else if (events.long_press & (1u << B_EDIT)) {
+        laboratory_credits_page = 1u;
+    }
     laboratory_update_usb_state();
     laboratory_update_lights();
     laboratory_draw_ui();
@@ -732,10 +822,27 @@ void app_frame(void)
 void app_input_only(void) {}
 void app_say(const char *a, const char *b) { (void)a; (void)b; }
 
+static int laboratory_same_text(const char *a, const char *b)
+{
+    while (*a && *a == *b) {
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
+
 int app_expect(const char *what, int *got)
 {
     if (!what || !got)
         return 0;
+    if (laboratory_same_text(what, "credits_page")) {
+        *got = laboratory_credits_page;
+        return 1;
+    }
+    if (laboratory_same_text(what, "led_buttons")) {
+        *got = (int)laboratory_leds.bright_buttons;
+        return 1;
+    }
     if (what[0] == 'a' && what[1] == 'p' && what[2] == 'p'
         && what[3] == '_' && what[4] == 'n' && what[5] == 'a'
         && what[6] == 'm' && what[7] == 'e' && what[8] == 0) {
