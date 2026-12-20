@@ -15,13 +15,13 @@ turn PRESET 1
 wait 30
 expect waveform 1
 wav laboratory-triangle.wav
+turn ALGO 43
+wait 30
+expect duty_cycle 127
+wav laboratory-triangle-rising.wav
 turn PRESET 1
 wait 30
 expect waveform 2
-wav laboratory-saw.wav
-turn PRESET 1
-wait 30
-expect waveform 3
 wav laboratory-square.wav
 tap PLAY
 wait 30

@@ -11,9 +11,8 @@ enum {
     LAB_SAMPLE_RATE_HZ = 44100u,
     LAB_SINE = 0u,
     LAB_TRIANGLE = 1u,
-    LAB_SAW_RISING = 2u,
-    LAB_SQUARE = 3u,
-    LAB_WAVEFORM_COUNT = 4u,
+    LAB_SQUARE = 2u,
+    LAB_WAVEFORM_COUNT = 3u,
     LAB_DEFAULT_FREQUENCY_HZ = 440u,
     /* floor(440 * 2^32 / 44100), calculated off the audio callback */
     LAB_DEFAULT_PHASE_INCREMENT = 42852281u
@@ -24,6 +23,11 @@ static uint32_t laboratory_phase_increment;
 static uint32_t laboratory_previous_buttons;
 static uint32_t laboratory_output_peak;
 static FmEncoderAcceleration laboratory_encoder_acceleration[NE];
+static uint32_t laboratory_duty_point;
+static uint32_t laboratory_triangle_rise_scale;
+static uint32_t laboratory_triangle_fall_scale;
+static uint32_t laboratory_sine_rise_scale;
+static uint32_t laboratory_sine_fall_scale;
 static uint8_t laboratory_waveform;
 static uint8_t laboratory_running;
 static uint8_t laboratory_duty_cycle;
@@ -36,23 +40,62 @@ static const char *laboratory_waveform_name(uint8_t waveform)
     return waveform < LAB_WAVEFORM_COUNT ? names[waveform] : "?";
 }
 
+static int32_t laboratory_sine_q15(uint32_t phase);
+
 static int32_t laboratory_waveform_q15(uint32_t phase, uint8_t waveform)
 {
     switch (waveform) {
     case LAB_SINE:
-        return fm_lfo_sine_q15(phase);
+        return laboratory_sine_q15(phase);
     case LAB_TRIANGLE:
-        if (phase < 0x80000000u)
-            return (int32_t)(phase >> 15) - 32768;
-        return 98303 - (int32_t)(phase >> 15);
-    case LAB_SAW_RISING:
-        return (int32_t)(phase >> 16) - 32768;
+    {
+        uint32_t position = phase >> 16;
+        uint32_t level;
+
+        if (position < laboratory_duty_point) {
+            level = (position * laboratory_triangle_rise_scale) >> 16;
+            return (int32_t)level - 32768;
+        }
+        level = ((position - laboratory_duty_point) *
+                 laboratory_triangle_fall_scale) >> 16;
+        return 32767 - (int32_t)level;
+    }
     case LAB_SQUARE:
         return phase < ((uint32_t)laboratory_duty_cycle << 25)
             ? 32767 : -32768;
     default:
         return 0;
     }
+}
+
+static int32_t laboratory_sine_q15(uint32_t phase)
+{
+    uint32_t position = phase >> 16;
+    uint32_t shaped_phase;
+
+    if (position < laboratory_duty_point) {
+        shaped_phase = (position * laboratory_sine_rise_scale) >> 16;
+    } else {
+        shaped_phase = 32768u + ((position - laboratory_duty_point) *
+                                 laboratory_sine_fall_scale >> 16);
+    }
+    return fm_lfo_sine_q15(shaped_phase << 16);
+}
+
+static void laboratory_update_duty_shape(void)
+{
+    uint32_t rise = ((uint32_t)laboratory_duty_cycle * 65535u) / 127u;
+    uint32_t fall = 65535u - rise;
+
+    if (!rise)
+        rise = 1u;
+    if (!fall)
+        fall = 1u;
+    laboratory_duty_point = rise;
+    laboratory_triangle_rise_scale = (65535u << 16) / rise;
+    laboratory_triangle_fall_scale = (65535u << 16) / fall;
+    laboratory_sine_rise_scale = (32768u << 16) / rise;
+    laboratory_sine_fall_scale = (32768u << 16) / fall;
 }
 
 void app_init(void)
@@ -66,6 +109,7 @@ void app_init(void)
     laboratory_waveform = LAB_SINE;
     laboratory_running = 0u;
     laboratory_duty_cycle = 64u;
+    laboratory_update_duty_shape();
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -177,6 +221,7 @@ static void laboratory_update_encoders(void)
         if (next > 127)
             next = 127;
         laboratory_duty_cycle = (uint8_t)next;
+        laboratory_update_duty_shape();
     }
 }
 

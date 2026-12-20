@@ -7,11 +7,12 @@ those implementations become part of a musical product.
 ## Phase 1: function generator
 
 The first native candidate provides a fixed 440 Hz test tone with four
-waveforms: sine, triangle, rising saw, and square. `PLAY` starts and stops the
-generator; PRESETS cycles the waveform; and ALGORITHM controls square-wave
-duty cycle from 1–127, defaulting to 64. The host smoke test captures one WAV
-per waveform so later effect work can be compared against stable source
-material.
+waveforms: sine, triangle, and square. `PLAY` starts and stops the generator;
+PRESETS cycles the waveform; and ALGORITHM controls a shared duty/shape value
+from 1–127, defaulting to 64. On sine it changes positive-half-cycle timing;
+on triangle it moves the apex, with 127 approximating a rising saw; on square
+it controls pulse width. The host smoke test captures one WAV per waveform so
+later effect work can be compared against stable source material.
 
 The output is currently dual-mono and uses the FM-1's signed Q23 audio path.
 The oscilloscope display, frequency controls, effect routing, and measurement
