@@ -50,6 +50,23 @@ calculated from the most recent completed Left/Right output peak, clamped to
 target is approximately 62.5% of each lane's available height. Both lanes use
 the same gain so their relative balance remains meaningful.
 
+## Two-channel generator
+
+The main product view is a two-page product family selected with the physical
+SEL button:
+
+- `FUNCTION GEN` (page 1/2); and
+- `SCOPE` (page 2/2).
+
+The generator produces two real output lanes. Channel A feeds Left and
+Channel B feeds Right. Their initial settings are linked, so the existing
+waveform, frequency, and duty controls update both channels together. The
+channels have separate phase accumulators and are passed through the FX path
+as Left/Right samples; independent A/B controls remain future scope.
+
+The numeric `MEASURE` view remains available through GLO. FX remains its own
+page family and is not part of the product-page selector.
+
 ## Numeric measurements
 
 For each selected channel, the measurement service may report:

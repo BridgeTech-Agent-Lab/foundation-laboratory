@@ -44,11 +44,12 @@ enum {
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_MEASURE = 1u,
-    LAB_PAGE_SCOPE = 2u,
     LAB_PAGE_FX = 3u,
     LAB_PAGE_FAMILY_GLO = 1u,
     LAB_PAGE_FAMILY_FX = 2u,
-    LAB_PAGE_COUNT = 3u,
+    LAB_PAGE_COUNT = 2u,
+    LAB_PRODUCT_GEN = 0u,
+    LAB_PRODUCT_SCOPE = 1u,
     LAB_FX_PARAMETER_COUNT = 4u
 };
 
@@ -57,7 +58,7 @@ enum {
 #define LAB_SCOPE_RIGHT_COLOR \
     ((uint16_t)((((232u) >> 3) << 11) | (((136u) >> 2) << 5) | ((30u) >> 3)))
 
-static uint32_t laboratory_phase;
+static uint32_t laboratory_phase[2];
 static uint32_t laboratory_phase_increment;
 static uint32_t laboratory_output_peak;
 static uint32_t laboratory_input_peak;
@@ -85,6 +86,7 @@ static uint8_t laboratory_scope_write;
 static uint8_t laboratory_scope_skip;
 static uint8_t laboratory_scope_ready;
 static uint32_t laboratory_scope_gain_q8;
+static uint8_t laboratory_product_page;
 static FmGestureRouter laboratory_gestures;
 static FmDisplayState laboratory_display;
 static FmLedFrame laboratory_leds;
@@ -103,8 +105,6 @@ static const FoundationLibraryEffect *const laboratory_fx_effect =
 
 static const FmPageDescriptor laboratory_page_descriptors[] = {
     {LAB_PAGE_MEASURE, LAB_PAGE_FAMILY_GLO, B_GLO, B_HOME,
-     FM_PAGE_SHORT, 0u},
-    {LAB_PAGE_SCOPE, LAB_PAGE_FAMILY_GLO, B_GLO, B_HOME,
      FM_PAGE_SHORT, 0u},
     {LAB_PAGE_FX, LAB_PAGE_FAMILY_FX, B_FX, B_HOME,
      FM_PAGE_SHORT, 0u}
@@ -488,7 +488,8 @@ static int32_t laboratory_stereo_measurement_value(
 
 void app_init(void)
 {
-    laboratory_phase = 0u;
+    laboratory_phase[0] = 0u;
+    laboratory_phase[1] = 0u;
     laboratory_gestures = (FmGestureRouter){0};
     fm_display_invalidate(&laboratory_display);
     fm_page_controller_init(&laboratory_pages);
@@ -519,6 +520,7 @@ void app_init(void)
     laboratory_scope_skip = 0u;
     laboratory_scope_ready = 0u;
     laboratory_scope_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
+    laboratory_product_page = LAB_PRODUCT_GEN;
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_waveform = LAB_SINE;
@@ -566,15 +568,20 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             fm_measurement_bank_add_stereo(
                 &laboratory_input_measurement, input_left, input_right);
         } else {
-            int32_t sample_q15 = laboratory_running
-                ? laboratory_waveform_q15(laboratory_phase, laboratory_waveform)
-                : 0;
+            int32_t sample_left_q15 = laboratory_running
+                ? laboratory_waveform_q15(
+                    laboratory_phase[0], laboratory_waveform) : 0;
+            int32_t sample_right_q15 = laboratory_running
+                ? laboratory_waveform_q15(
+                    laboratory_phase[1], laboratory_waveform) : 0;
             /* Q15 -> Q23, with master_q12 folded in before the final scale
              * so the callback never multiplies two large values. */
-            output_left = (sample_q15 * (int32_t)master) / 16;
-            output_right = output_left;
-            if (laboratory_running)
-                laboratory_phase += laboratory_phase_increment;
+            output_left = (sample_left_q15 * (int32_t)master) / 16;
+            output_right = (sample_right_q15 * (int32_t)master) / 16;
+            if (laboratory_running) {
+                laboratory_phase[0] += laboratory_phase_increment;
+                laboratory_phase[1] += laboratory_phase_increment;
+            }
         }
 
         if (laboratory_fx_enabled && (laboratory_running || usb_input)) {
@@ -624,6 +631,8 @@ static void laboratory_update_lights(void)
         bright_buttons |= (1u << B_EDIT) | (1u << B_HOME);
     if (laboratory_developer_ui)
         bright_buttons |= (1u << B_EDIT) | (1u << B_SEL);
+    if (laboratory_product_page == LAB_PRODUCT_SCOPE)
+        bright_buttons |= (1u << B_SEL);
     if (laboratory_pages.active_id != FM_PAGE_NONE)
         bright_buttons = fm_page_controller_led_buttons(
             &laboratory_pages, laboratory_page_descriptors,
@@ -833,21 +842,22 @@ static void laboratory_draw_measure_page(const char *measured_output,
     fm_render_end(&laboratory_render_ops);
 }
 
-static void laboratory_draw_scope_page(void)
+static void laboratory_draw_product_scope_page(void)
 {
     char page_number[8];
     char page_count[8];
     char display_gain_text[16];
     uint32_t display_gain = laboratory_scope_display_gain_q8();
 
-    laboratory_page_strings(page_number, page_count);
+    laboratory_int_text(2, page_number);
+    laboratory_int_text(2, page_count);
     laboratory_scope_gain_text(display_gain, display_gain_text);
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, "SCOPE",
                    FM_RENDER_TITLE);
     fm_standard_render_page_indicator(&laboratory_render_ops,
                                       page_number, page_count);
-    fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
+    fm_render_text(&laboratory_render_ops, 176, 10, "SEL NEXT",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 176, 42, display_gain_text,
                    FM_RENDER_LABEL);
@@ -856,7 +866,7 @@ static void laboratory_draw_scope_page(void)
     fm_render_text(&laboratory_render_ops, 8, 62, "YELLOW: RIGHT CHANNEL",
                    FM_RENDER_LABEL);
     laboratory_draw_scope(display_gain);
-    fm_render_text(&laboratory_render_ops, 8, 226, "GLO: NEXT PAGE",
+    fm_render_text(&laboratory_render_ops, 8, 226, "SEL: FUNCTION GEN",
                    FM_RENDER_LABEL);
     fm_render_end(&laboratory_render_ops);
 }
@@ -1004,6 +1014,8 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_developer_page);
     signature = fm_display_signature_mix(
+        signature, laboratory_product_page);
+    signature = fm_display_signature_mix(
         signature, laboratory_fx_enabled);
     signature = fm_display_signature_mix(
         signature, laboratory_fx_selected);
@@ -1043,12 +1055,13 @@ static void laboratory_draw_ui(void)
         laboratory_draw_measure_page(measured_output, measured_input);
         return;
     }
-    if (laboratory_pages.active_id == LAB_PAGE_SCOPE) {
-        laboratory_draw_scope_page();
-        return;
-    }
     if (laboratory_pages.active_id == LAB_PAGE_FX) {
         laboratory_draw_fx_page();
+        return;
+    }
+
+    if (laboratory_product_page == LAB_PRODUCT_SCOPE) {
+        laboratory_draw_product_scope_page();
         return;
     }
 
@@ -1059,7 +1072,9 @@ static void laboratory_draw_ui(void)
     cv_begin(240u, 240u, C_BLACK);
     cv_rect(9, 8, 222, 224, C_DIM);
     cv_rect(11, 10, 218, 220, C_BLACK);
-    cv_text(20, 28, &FONT_B, "LABORATORY", C_HI);
+    cv_text(20, 28, &FONT_B, "FUNCTION GEN", C_HI);
+    cv_text(142, 28, &FONT_T, "A=L B=R", C_GRAY);
+    cv_text(188, 28, &FONT_T, "1/2", C_GRAY);
     cv_text(20, 62, &FONT_XS, "WAVEFORM", C_GRAY);
     cv_text(20, 82, &FONT_M,
             laboratory_waveform_name(laboratory_waveform), C_HI);
@@ -1256,6 +1271,9 @@ void app_frame(void)
             }
         } else if (events.long_press & (1u << B_EDIT)) {
             laboratory_credits_page = 1u;
+        } else if (events.pressed & (1u << B_SEL)) {
+            laboratory_product_page = laboratory_product_page == LAB_PRODUCT_GEN
+                ? LAB_PRODUCT_SCOPE : LAB_PRODUCT_GEN;
         } else {
             uint8_t entry_button = fm_page_controller_pressed_entry(
                 laboratory_page_descriptors, LAB_PAGE_COUNT,
@@ -1321,6 +1339,10 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "page")) {
         *got = laboratory_pages.active_id;
+        return 1;
+    }
+    if (laboratory_same_text(what, "product_page")) {
+        *got = laboratory_product_page;
         return 1;
     }
     if (laboratory_same_text(what, "page_number")) {

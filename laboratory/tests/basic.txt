@@ -25,19 +25,26 @@ tap GLO
 wait 30
 expect page 1
 expect page_number 1
-expect page_count 2
+expect page_count 1
 expect glo_led 1
 expect home_led 1
 tap GLO
 wait 30
-expect page 2
-expect page_number 2
-expect page_count 2
+expect page 1
+expect page_number 1
+expect page_count 1
 tap HOME
 wait 30
 expect page 0
 expect dev_ui 0
 expect dev_page 0
+tap SEL
+wait 30
+expect product_page 1
+expect sel_led 1
+tap SEL
+wait 30
+expect product_page 0
 tap FX
 wait 30
 expect fx_page 1
