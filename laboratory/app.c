@@ -35,7 +35,7 @@ static uint8_t laboratory_duty_cycle;
 static const char *laboratory_waveform_name(uint8_t waveform)
 {
     static const char *const names[LAB_WAVEFORM_COUNT] = {
-        "SINE", "TRIANGLE", "SAW RISING", "SQUARE"
+        "SINE", "TRIANGLE", "SQUARE"
     };
     return waveform < LAB_WAVEFORM_COUNT ? names[waveform] : "?";
 }
