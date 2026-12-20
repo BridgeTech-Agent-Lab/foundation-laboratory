@@ -878,7 +878,7 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
     const int32_t left_center = dedicated_scope ? 124 : 180;
     const int32_t right_center = dedicated_scope ? 124 : 200;
     const int32_t half_height = dedicated_scope ? 30 : 8;
-    const int32_t trace_x = dedicated_scope ? 30 : 30;
+    const int32_t trace_x = dedicated_scope ? 13 : 30;
     const uint32_t trace_width = dedicated_scope ? 198u : 188u;
 
     if (!dedicated_scope) {
