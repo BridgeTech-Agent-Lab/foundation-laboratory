@@ -58,6 +58,11 @@ expect scope_x_offset 0
 expect scope_y_offset 0
 expect scope_x_zoom 256
 expect scope_y_zoom 256
+expect scope_scale 256
+turn SELECT 3
+expect scope_scale 304
+turn SELECT -3
+expect scope_scale 256
 turn K1 3
 expect scope_x_offset 3
 turn K2 -4

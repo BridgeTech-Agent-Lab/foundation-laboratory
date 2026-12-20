@@ -46,6 +46,9 @@ enum {
     LAB_SCOPE_ZOOM_MIN_Q8 = 64u,
     LAB_SCOPE_ZOOM_DEFAULT_Q8 = 256u,
     LAB_SCOPE_ZOOM_MAX_Q8 = 1024u,
+    LAB_SCOPE_SCALE_MIN_Q8 = 64u,
+    LAB_SCOPE_SCALE_DEFAULT_Q8 = 256u,
+    LAB_SCOPE_SCALE_MAX_Q8 = 448u,
     LAB_SCOPE_X_OFFSET_LIMIT = 192,
     LAB_SCOPE_Y_OFFSET_LIMIT = 60,
     LAB_SCOPE_VIEW_TOP = 24,
@@ -98,6 +101,7 @@ static uint16_t laboratory_scope_write;
 static uint8_t laboratory_scope_skip;
 static uint8_t laboratory_scope_ready;
 static uint32_t laboratory_scope_gain_q8;
+static uint16_t laboratory_scope_scale_q8;
 static uint8_t laboratory_active_channel;
 static int16_t laboratory_scope_x_offset[2];
 static int16_t laboratory_scope_y_offset[2];
@@ -621,6 +625,7 @@ void app_init(void)
     laboratory_scope_skip = 0u;
     laboratory_scope_ready = 0u;
     laboratory_scope_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
+    laboratory_scope_scale_q8 = LAB_SCOPE_SCALE_DEFAULT_Q8;
     laboratory_active_channel = 0u;
     for (uint32_t channel = 0u; channel < 2u; ++channel) {
         laboratory_scope_x_offset[channel] = 0;
@@ -824,7 +829,28 @@ static void laboratory_update_scope_display_gain(void)
 
 static uint32_t laboratory_scope_display_gain_q8(void)
 {
-    return laboratory_scope_gain_q8;
+    uint32_t gain = (laboratory_scope_gain_q8 *
+                     laboratory_scope_scale_q8 + 128u) / 256u;
+
+    if (gain < LAB_SCOPE_GAIN_Q8_ONE)
+        gain = LAB_SCOPE_GAIN_Q8_ONE;
+    if (gain > LAB_SCOPE_GAIN_Q8_MAX)
+        gain = LAB_SCOPE_GAIN_Q8_MAX;
+    return gain;
+}
+
+static void laboratory_scope_scale_text(char *out)
+{
+    uint32_t whole = laboratory_scope_scale_q8 / 256u;
+    uint32_t fraction = ((laboratory_scope_scale_q8 % 256u) * 100u +
+                         128u) / 256u;
+
+    out[0] = (char)('0' + whole);
+    out[1] = '.';
+    out[2] = (char)('0' + (fraction / 10u) % 10u);
+    out[3] = (char)('0' + fraction % 10u);
+    out[4] = 'X';
+    out[5] = 0;
 }
 
 static int32_t laboratory_scope_abs(int32_t value)
@@ -1062,12 +1088,18 @@ static void laboratory_draw_product_scope_page(void)
 {
     char page_number[8];
     char page_count[8];
+    char scale[8];
     uint32_t display_gain = laboratory_scope_display_gain_q8();
 
     laboratory_page_strings(page_number, page_count);
+    laboratory_scope_scale_text(scale);
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, "SCOPE",
                    FM_RENDER_TITLE);
+    fm_render_text(&laboratory_render_ops, 126, 10, "SCALE",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 162, 10, scale,
+                   FM_RENDER_SMALL_VALUE);
     fm_render_text(&laboratory_render_ops, 204, 10, page_number,
                    FM_RENDER_SMALL_VALUE);
     fm_render_text(&laboratory_render_ops, 214, 10, "/",
@@ -1298,6 +1330,8 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_scope_display_gain_q8());
     signature = fm_display_signature_mix(
+        signature, laboratory_scope_scale_q8);
+    signature = fm_display_signature_mix(
         signature, laboratory_output_measurement.ready);
     signature = fm_display_signature_mix(
         signature, laboratory_input_measurement.ready);
@@ -1466,6 +1500,9 @@ static void laboratory_update_encoders(void)
         }
         if (laboratory_pages.active_id == LAB_PAGE_SCOPE) {
             uint32_t channel = laboratory_active_channel;
+            int32_t scale_delta = fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[EN_SELECT],
+                plat_enc(EN_SELECT));
             int32_t x_delta = fm_encoder_accelerated_delta(
                 &laboratory_encoder_acceleration[EN_K1], plat_enc(EN_K1));
             int32_t y_delta = fm_encoder_accelerated_delta(
@@ -1475,6 +1512,14 @@ static void laboratory_update_encoders(void)
             int32_t y_zoom_delta = fm_encoder_accelerated_delta(
                 &laboratory_encoder_acceleration[EN_K4], plat_enc(EN_K4));
 
+            if (scale_delta) {
+                int32_t next = laboratory_scope_scale_q8 + scale_delta * 16;
+                if (next < (int32_t)LAB_SCOPE_SCALE_MIN_Q8)
+                    next = LAB_SCOPE_SCALE_MIN_Q8;
+                if (next > (int32_t)LAB_SCOPE_SCALE_MAX_Q8)
+                    next = LAB_SCOPE_SCALE_MAX_Q8;
+                laboratory_scope_scale_q8 = (uint16_t)next;
+            }
             if (x_delta) {
                 int32_t next = laboratory_scope_x_offset[channel] + x_delta;
                 if (next < -LAB_SCOPE_X_OFFSET_LIMIT)
@@ -1699,6 +1744,10 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "scope_y_zoom")) {
         *got = laboratory_scope_y_zoom_q8[laboratory_active_channel];
+        return 1;
+    }
+    if (laboratory_same_text(what, "scope_scale")) {
+        *got = laboratory_scope_scale_q8;
         return 1;
     }
     if (laboratory_same_text(what, "page")) {
