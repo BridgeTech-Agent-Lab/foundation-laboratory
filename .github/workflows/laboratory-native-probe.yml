@@ -196,6 +196,10 @@ jobs:
                   rf'(?m)^{re.escape(key)}\s*=.*$', replacement, text, count=1)
               if count != 1:
                   raise SystemExit(f"metadata update failed for {key}")
+          title = f'title = "{os.environ["PRODUCT_DISPLAY_NAME"]}"'
+          text, count = re.subn(r'(?m)^title\s*=.*$', title, text, count=1)
+          if count == 0:
+              text += "\n" + title + "\n"
           path.write_text(text)
           PY
 
