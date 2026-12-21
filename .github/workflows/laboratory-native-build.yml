@@ -1,4 +1,4 @@
-name: laboratory-native-probe
+name: laboratory-native-build
 
 on:
   push:
@@ -16,7 +16,7 @@ on:
       - 'web/**'
       - 'resource-budget.json'
       - 'tools/**'
-      - '.github/workflows/laboratory-native-probe.yml'
+      - '.github/workflows/laboratory-native-build.yml'
       - '.github/workflows/laboratory-web-candidate.yml'
   workflow_dispatch:
 
@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           python3 tools/check_foundation_inheritance.py \
             --product-dir "${PRODUCT_DIR}" \
-            --workflow .github/workflows/laboratory-native-probe.yml \
+            --workflow .github/workflows/laboratory-native-build.yml \
             --expected-commit "$FOUNDATION_FRAMEWORK_REF"
           python3 tools/check_touch_contract.py \
             --header "${PRODUCT_DIR}/app.h" \
@@ -300,7 +300,8 @@ jobs:
           grep -Fq 'APP_USB_ROUTE' "../project/${PRODUCT_DIR}/app.h"
           grep -Fq 'plat_usb_audio_in' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'plat_usb_audio_stats' "../project/${PRODUCT_DIR}/app.c"
-          "$host_bin" "${PRODUCT_DIR}/tests/basic.txt" "${PRODUCT_DIR}/build/host"
+          "$host_bin" "${PRODUCT_DIR}/tests/basic.txt" "${PRODUCT_DIR}/build/host" \
+            2>&1 | tee "${PRODUCT_DIR}/build/host/laboratory-host-smoke.log"
           test -s "${PRODUCT_DIR}/build/host/${PRODUCT_DIR}-native.wav"
 
       - name: Verify target resource and callback budget
@@ -315,7 +316,7 @@ jobs:
       - name: Assemble verified handoff candidate
         working-directory: fm1-base
         env:
-          CANDIDATE_NAME: laboratory-native-probe-${{ github.run_number }}-candidate
+          CANDIDATE_NAME: laboratory-native-build-${{ github.run_number }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -384,7 +385,7 @@ jobs:
       - name: Run release preflight
         working-directory: fm1-base
         env:
-          CANDIDATE_DIR: handoff/laboratory-native-probe-${{ github.run_number }}-candidate
+          CANDIDATE_DIR: handoff/laboratory-native-build-${{ github.run_number }}
         run: |
           set -euo pipefail
           if [[ "$PRODUCT_RELEASE_VERSION" == "DEV" ]]; then
@@ -406,6 +407,51 @@ jobs:
       - name: Upload verified handoff candidate
         uses: actions/upload-artifact@v4
         with:
-          name: laboratory-native-probe-${{ github.run_number }}-candidate
-          path: fm1-base/handoff/laboratory-native-probe-${{ github.run_number }}-candidate
+          name: laboratory-native-build-${{ github.run_number }}-candidate
+          path: fm1-base/handoff/laboratory-native-build-${{ github.run_number }}
           if-no-files-found: error
+
+      - name: Collect native Laboratory evidence
+        if: always()
+        working-directory: fm1-base
+        env:
+          JOB_STATUS: ${{ job.status }}
+        shell: bash
+        run: |
+          set +e
+          evidence="laboratory-native-build-evidence.txt"
+          {
+            printf 'workflow_name laboratory-native-build\n'
+            printf 'workflow_run %s\n' "$GITHUB_RUN_NUMBER"
+            printf 'job_status %s\n' "$JOB_STATUS"
+            printf 'fm1_base_revision %s\n' "$FM1_BASE_REF"
+            printf 'foundation_framework_revision %s\n' "$FOUNDATION_FRAMEWORK_REF"
+            printf 'foundation_library_revision %s\n' "$FOUNDATION_LIBRARY_REF"
+            if test -f "${PRODUCT_DIR}/fm1.toml"; then
+              grep -E '^(name|id_prefix|usb_product|licence|mirror)\s*=' \
+                "${PRODUCT_DIR}/fm1.toml"
+            fi
+            if test -f "${PRODUCT_DIR}/build/host/laboratory-host-smoke.log"; then
+              printf 'host_smoke_log true\n'
+              printf 'host_smoke_log_bytes %s\n' \
+                "$(wc -c < "${PRODUCT_DIR}/build/host/laboratory-host-smoke.log")"
+            else
+              printf 'host_smoke_log false\n'
+            fi
+            printf 'build_files\n'
+            find "${PRODUCT_DIR}/build" -maxdepth 3 -type f -print 2>/dev/null | sort
+          } > "$evidence"
+          cat "$evidence"
+
+      - name: Upload native Laboratory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: laboratory-native-build-evidence-${{ github.run_number }}
+          path: |
+            fm1-base/laboratory-native-build-evidence.txt
+            fm1-base/laboratory/build/host/laboratory-host-smoke.log
+            fm1-base/laboratory/build/**/*.fwsc
+            fm1-base/laboratory/build/**/*.json
+            fm1-base/laboratory/build/**/*.sha256
+          if-no-files-found: warn
