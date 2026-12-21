@@ -8,6 +8,8 @@ The project includes a rasterized laboratory splash screen. Native CI overlays
 the development or release version label at build time, so the same source
 asset can identify development candidates and published firmware.
 
+![Laboratory splash screen](docs/ui/laboratory/laboratory-splash.png)
+
 ## Phase 1: function generator
 
 The first native candidate provides a fixed 440 Hz test tone with three
