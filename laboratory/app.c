@@ -42,7 +42,8 @@ enum {
     LAB_SCOPE_DECIMATION = 2u,
     LAB_SCOPE_TARGET_Q15 = 20480u,
     LAB_SCOPE_GAIN_Q8_ONE = 256u,
-    LAB_SCOPE_GAIN_Q8_MAX = 2048u,
+    LAB_SCOPE_GAIN_Q8_MAX = 1024u,
+    LAB_SCOPE_TRIGGER_HYSTERESIS_Q15 = 512u,
     LAB_SCOPE_ZOOM_MIN_Q8 = 64u,
     LAB_SCOPE_ZOOM_DEFAULT_Q8 = 256u,
     LAB_SCOPE_ZOOM_MAX_Q8 = 1024u,
@@ -106,6 +107,8 @@ static uint8_t laboratory_scope_ready;
 static uint32_t laboratory_scope_gain_q8;
 static volatile uint32_t laboratory_scope_sequence;
 static uint16_t laboratory_scope_scale_q8;
+static uint16_t laboratory_scope_trigger_offset[2];
+static uint8_t laboratory_scope_trigger_valid[2];
 static uint8_t laboratory_active_channel;
 static int16_t laboratory_scope_x_offset[2];
 static int16_t laboratory_scope_y_offset[2];
@@ -640,6 +643,8 @@ void app_init(void)
         laboratory_scope_y_offset[channel] = 0;
         laboratory_scope_x_zoom_q8[channel] = LAB_SCOPE_ZOOM_DEFAULT_Q8;
         laboratory_scope_y_zoom_q8[channel] = LAB_SCOPE_ZOOM_DEFAULT_Q8;
+        laboratory_scope_trigger_offset[channel] = 0u;
+        laboratory_scope_trigger_valid[channel] = 0u;
     }
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
@@ -950,25 +955,21 @@ static uint32_t laboratory_scope_window(uint8_t channel)
     return window;
 }
 
-static uint32_t laboratory_scope_trigger_index(uint8_t channel,
-                                                uint32_t window)
+static uint32_t laboratory_scope_find_trigger_offset(
+    const int16_t *samples, int32_t search_start, uint32_t window,
+    int32_t threshold)
 {
-    const int16_t *samples = channel
-        ? laboratory_scope_render_right : laboratory_scope_render_left;
-    int32_t search_start = (int32_t)laboratory_scope_render_write
-        - (int32_t)window;
     uint32_t target = window / 4u;
     uint32_t best_index = 0u;
     int32_t best_distance = (int32_t)window + 1;
 
-    while (search_start < 0)
-        search_start += (int32_t)LAB_SCOPE_HISTORY_POINTS;
     for (uint32_t offset = 0u; offset + 1u < window; ++offset) {
         uint32_t index = ((uint32_t)search_start + offset) %
             LAB_SCOPE_HISTORY_POINTS;
         uint32_t next_index = (index + 1u) % LAB_SCOPE_HISTORY_POINTS;
 
-        if (samples[index] < 0 && samples[next_index] >= 0) {
+        if (samples[index] < -threshold
+            && samples[next_index] >= threshold) {
             int32_t distance = laboratory_scope_abs(
                 (int32_t)offset - (int32_t)target);
             if (distance < best_distance) {
@@ -977,6 +978,39 @@ static uint32_t laboratory_scope_trigger_index(uint8_t channel,
             }
         }
     }
+    return best_distance <= (int32_t)window ? best_index : window;
+}
+
+static uint32_t laboratory_scope_trigger_index(uint8_t channel,
+                                                uint32_t window)
+{
+    const int16_t *samples = channel
+        ? laboratory_scope_render_right : laboratory_scope_render_left;
+    int32_t search_start = (int32_t)laboratory_scope_render_write
+        - (int32_t)window;
+    uint32_t best_index;
+    uint32_t previous_index;
+
+    while (search_start < 0)
+        search_start += (int32_t)LAB_SCOPE_HISTORY_POINTS;
+    best_index = laboratory_scope_find_trigger_offset(
+        samples, search_start, window, LAB_SCOPE_TRIGGER_HYSTERESIS_Q15);
+    if (best_index >= window)
+        best_index = laboratory_scope_find_trigger_offset(
+            samples, search_start, window, 0);
+    if (best_index >= window)
+        best_index = window / 4u;
+
+    previous_index = laboratory_scope_trigger_valid[channel]
+        ? laboratory_scope_trigger_offset[channel] : best_index;
+    if (previous_index >= window)
+        previous_index = best_index;
+    if (laboratory_scope_abs((int32_t)best_index -
+                             (int32_t)previous_index) <= 8) {
+        best_index = (previous_index * 3u + best_index + 2u) / 4u;
+    }
+    laboratory_scope_trigger_offset[channel] = (uint16_t)best_index;
+    laboratory_scope_trigger_valid[channel] = 1u;
     return ((uint32_t)search_start + best_index) %
         LAB_SCOPE_HISTORY_POINTS;
 }
