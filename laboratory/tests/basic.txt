@@ -113,33 +113,33 @@ expect page 9
 expect page_number 3
 expect page_count 5
 expect fx_selected 0
-expect fx_param0 12
+expect fx_param0 8
 turn K1 1
-expect fx_param0 13
+expect fx_param0 9
 turn K1 -1
-expect fx_param0 12
+expect fx_param0 8
 tap ENV
 wait 30
 expect page 10
 expect page_number 4
 expect page_count 5
 expect fx_selected 1
-expect fx_param0 0
+expect fx_param0 110
 turn K1 2
-expect fx_param0 2
+expect fx_param0 112
 turn K1 -2
-expect fx_param0 0
+expect fx_param0 110
 tap ENV
 wait 30
 expect page 11
 expect page_number 5
 expect page_count 5
 expect fx_selected 2
-expect fx_param0 64
+expect fx_param0 75
 turn K1 1
-expect fx_param0 65
+expect fx_param0 76
 turn K1 -1
-expect fx_param0 64
+expect fx_param0 75
 tap ENV
 wait 30
 expect page 2
@@ -196,8 +196,8 @@ expect page_number 1
 expect page_count 3
 expect fx_selected 0
 expect fx_enabled 0
-expect fx_param0 12
-expect fx_param1 1
+expect fx_param0 8
+expect fx_param1 24
 expect fx_param2 127
 expect fx_param3 127
 tap FX
@@ -215,14 +215,14 @@ expect page_number 3
 expect page_count 3
 expect fx_selected 2
 expect fx_slot2 0
-expect fx_param0 64
-expect fx_param1 0
+expect fx_param0 75
+expect fx_param1 1
 turn SELECT 1
 expect fx_slot2 1
 turn K1 5
-expect fx_param0 69
+expect fx_param0 80
 turn K2 1
-expect fx_param1 1
+expect fx_param1 2
 turn SELECT -1
 expect fx_slot2 0
 tap FX
@@ -237,17 +237,17 @@ expect page 5
 expect page_number 2
 expect page_count 3
 expect fx_selected 1
-expect fx_param0 0
-expect fx_param1 64
-expect fx_param2 127
+expect fx_param0 110
+expect fx_param1 24
+expect fx_param2 8
 turn SELECT 1
 expect fx_slot1 1
 turn K1 5
-expect fx_param0 5
+expect fx_param0 115
 turn K2 3
-expect fx_param1 67
+expect fx_param1 27
 turn K3 -1
-expect fx_param2 126
+expect fx_param2 7
 turn SELECT -1
 expect fx_slot1 0
 tap FX
@@ -263,9 +263,9 @@ expect duty_cycle 64
 turn SELECT 1
 expect fx_enabled 1
 turn K1 -1
-expect fx_param0 11
+expect fx_param0 7
 turn K2 2
-expect fx_param1 3
+expect fx_param1 26
 turn K3 -4
 expect fx_param2 123
 turn K4 -10
