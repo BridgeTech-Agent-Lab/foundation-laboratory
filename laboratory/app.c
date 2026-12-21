@@ -62,12 +62,16 @@ enum {
     LAB_PAGE_GEN = 1u,
     LAB_PAGE_SCOPE = 2u,
     LAB_PAGE_MEASURE = 3u,
-    LAB_PAGE_FX = 4u,
+    LAB_PAGE_FX_1 = 4u,
+    LAB_PAGE_FX_2 = 5u,
+    LAB_PAGE_FX_3 = 6u,
+    LAB_PAGE_FX_4 = 7u,
+    LAB_PAGE_FX = LAB_PAGE_FX_1,
     LAB_PAGE_FAMILY_GEN = 1u,
     LAB_PAGE_FAMILY_SCOPE = 2u,
     LAB_PAGE_FAMILY_GLO = 3u,
     LAB_PAGE_FAMILY_FX = 4u,
-    LAB_PAGE_COUNT = 4u,
+    LAB_PAGE_COUNT = 7u,
     LAB_FX_PARAMETER_COUNT = 4u,
     LAB_FX_SLOT_COUNT = 4u
 };
@@ -137,6 +141,18 @@ static const uint8_t laboratory_fx_slot_registered[LAB_FX_SLOT_COUNT] = {
     1u, 0u, 0u, 0u
 };
 
+static uint32_t laboratory_fx_page_slot(uint8_t page)
+{
+    if (page < LAB_PAGE_FX_1 || page > LAB_PAGE_FX_4)
+        return 0u;
+    return (uint32_t)(page - LAB_PAGE_FX_1);
+}
+
+static int laboratory_is_fx_page(uint8_t page)
+{
+    return page >= LAB_PAGE_FX_1 && page <= LAB_PAGE_FX_4;
+}
+
 static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
 {
     if (laboratory_fx_slot_enabled[0])
@@ -151,7 +167,13 @@ static const FmPageDescriptor laboratory_page_descriptors[] = {
      FM_PAGE_SHORT, 0u},
     {LAB_PAGE_MEASURE, LAB_PAGE_FAMILY_GLO, B_GLO, B_HOME,
      FM_PAGE_SHORT, 0u},
-    {LAB_PAGE_FX, LAB_PAGE_FAMILY_FX, B_FX, B_HOME,
+    {LAB_PAGE_FX_1, LAB_PAGE_FAMILY_FX, B_FX, B_HOME,
+     FM_PAGE_SHORT, 0u},
+    {LAB_PAGE_FX_2, LAB_PAGE_FAMILY_FX, B_FX, B_HOME,
+     FM_PAGE_SHORT, 0u},
+    {LAB_PAGE_FX_3, LAB_PAGE_FAMILY_FX, B_FX, B_HOME,
+     FM_PAGE_SHORT, 0u},
+    {LAB_PAGE_FX_4, LAB_PAGE_FAMILY_FX, B_FX, B_HOME,
      FM_PAGE_SHORT, 0u}
 };
 
@@ -1234,13 +1256,38 @@ static void laboratory_draw_fx_page(void)
 {
     static const int32_t parameter_x[] = {8, 126, 8, 126};
     static const int32_t parameter_y[] = {74, 74, 134, 134};
+    uint32_t slot = laboratory_fx_page_slot(laboratory_pages.active_id);
+    char page_number[8];
+    char page_count[8];
     char value[16];
 
+    laboratory_page_strings(page_number, page_count);
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, "FX",
                    FM_RENDER_TITLE);
+    fm_standard_render_page_indicator(&laboratory_render_ops,
+                                      page_number, page_count);
     fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
                    FM_RENDER_LABEL);
+
+    if (slot != 0u) {
+        char slot_text[8];
+
+        laboratory_int_text((int32_t)(slot + 1u), slot_text);
+        fm_render_text(&laboratory_render_ops, 8, 52, "FX SLOT",
+                       FM_RENDER_HEADING);
+        fm_render_text(&laboratory_render_ops, 8, 86, slot_text,
+                       FM_RENDER_VALUE);
+        fm_render_text(&laboratory_render_ops, 48, 86, "EMPTY",
+                       FM_RENDER_VALUE);
+        fm_render_text(&laboratory_render_ops, 8, 126,
+                       "RESERVED FOR LIBRARY EFFECT", FM_RENDER_LABEL);
+        fm_render_text(&laboratory_render_ops, 8, 202,
+                       "SELECT: INACTIVE SLOT", FM_RENDER_LABEL);
+        fm_render_end(&laboratory_render_ops);
+        return;
+    }
+
     fm_render_text(&laboratory_render_ops, 8, 42,
                    laboratory_fx_effect->name, FM_RENDER_HEADING);
     fm_render_text(&laboratory_render_ops, 8, 62, "SELECT",
@@ -1437,6 +1484,9 @@ static void laboratory_draw_ui(void)
     char measured_input[16];
     uint32_t signature = 2166136261u;
 
+    laboratory_fx_selected = laboratory_is_fx_page(
+        laboratory_pages.active_id)
+        ? (uint8_t)laboratory_fx_page_slot(laboratory_pages.active_id) : 0u;
     laboratory_update_scope_display_gain();
 
     for (uint32_t channel = 0u; channel < 2u; ++channel) {
@@ -1533,7 +1583,7 @@ static void laboratory_draw_ui(void)
         laboratory_draw_measure_page(measured_output, measured_input);
         return;
     }
-    if (laboratory_pages.active_id == LAB_PAGE_FX) {
+    if (laboratory_is_fx_page(laboratory_pages.active_id)) {
         laboratory_draw_fx_page();
         return;
     }
@@ -1609,7 +1659,12 @@ static void laboratory_update_encoders(void)
     }
 
     if (laboratory_pages.active_id != FM_PAGE_NONE) {
-        if (laboratory_pages.active_id == LAB_PAGE_FX) {
+        if (laboratory_is_fx_page(laboratory_pages.active_id)) {
+            uint32_t slot = laboratory_fx_page_slot(
+                laboratory_pages.active_id);
+
+            if (slot != 0u)
+                return;
             int32_t select_delta = fm_encoder_accelerated_delta(
                 &laboratory_encoder_acceleration[EN_SELECT],
                 plat_enc(EN_SELECT));
@@ -1920,7 +1975,7 @@ int app_expect(const char *what, int *got)
         return 1;
     }
     if (laboratory_same_text(what, "fx_page")) {
-        *got = laboratory_pages.active_id == LAB_PAGE_FX;
+        *got = laboratory_is_fx_page(laboratory_pages.active_id);
         return 1;
     }
     if (laboratory_same_text(what, "fx_selected")) {

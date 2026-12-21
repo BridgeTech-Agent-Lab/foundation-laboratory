@@ -27,6 +27,9 @@ Library owns the effect algorithm and its parameter definitions.
 
 - `FX` enters the FX page.
 - `HOME` exits the FX page.
+- Repeated `FX` presses cycle the four-page FX family (`1/4` through `4/4`).
+- FX pages `2/4`–`4/4` visibly identify empty reserved slots and accept no
+  effect or parameter changes until a Library module is registered there.
 - On the Home page, `K1`–`K4` represent the four ordered chain slots.
 - `K1` toggles the registered Bit Crusher; `K2`–`K4` are reserved empty slots
   until their Library effects are registered and therefore remain inactive.
@@ -38,9 +41,8 @@ Library owns the effect algorithm and its parameter definitions.
 - `K4` edits output level.
 
 All slots are bypassed at boot. The current registered effect is the pinned
-Foundation Library Bit Crusher in slot 1. Repeated `FX` presses retain the
-Foundation family-routing contract and are reserved for cycling additional
-registered effect pages when they are added.
+Foundation Library Bit Crusher in slot 1. The empty pages make the four-slot
+contract visible before additional effects are registered.
 
 ## Evidence boundary
 

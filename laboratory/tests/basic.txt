@@ -135,6 +135,32 @@ expect fx_param0 12
 expect fx_param1 1
 expect fx_param2 127
 expect fx_param3 127
+tap FX
+wait 30
+expect fx_page 1
+expect page 5
+expect page_number 2
+expect page_count 4
+expect fx_selected 1
+expect fx_slot1 0
+tap FX
+wait 30
+expect page 6
+expect page_number 3
+expect page_count 4
+expect fx_selected 2
+tap FX
+wait 30
+expect page 7
+expect page_number 4
+expect page_count 4
+expect fx_selected 3
+tap FX
+wait 30
+expect page 4
+expect page_number 1
+expect page_count 4
+expect fx_selected 0
 turn ALGO 4
 expect duty_cycle 68
 turn ALGO -4
