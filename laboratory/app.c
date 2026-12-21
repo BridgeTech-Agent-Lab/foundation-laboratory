@@ -78,7 +78,6 @@ enum {
     LAB_PAGE_COUNT = 8u,
     LAB_FX_PARAMETER_COUNT = 4u,
     LAB_FX_SLOT_COUNT = 4u,
-    LAB_BITCRUSHER_LOW_BITS = 7u,
     LAB_BITCRUSHER_MAX_GAIN_SHIFT = 3u
 };
 
@@ -216,7 +215,7 @@ static uint8_t laboratory_bitcrusher_gain_shift(void)
     uint32_t peak = laboratory_bitcrusher_range_peak;
     uint8_t shift = 0u;
 
-    if (laboratory_bitcrusher.bits > LAB_BITCRUSHER_LOW_BITS || !peak)
+    if (!peak)
         return 0u;
     if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 1))
         shift = 1u;
