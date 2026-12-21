@@ -43,8 +43,6 @@ enum {
     LAB_SCOPE_TARGET_Q15 = 20480u,
     LAB_SCOPE_GAIN_Q8_ONE = 256u,
     LAB_SCOPE_GAIN_Q8_MAX = 4096u,
-    /* Display-only expansion may exceed the automatic baseline by design. */
-    LAB_SCOPE_DISPLAY_GAIN_Q8_MAX = 12288u,
     LAB_SCOPE_ZOOM_MIN_Q8 = 64u,
     LAB_SCOPE_ZOOM_DEFAULT_Q8 = 256u,
     LAB_SCOPE_ZOOM_MAX_Q8 = 1024u,
@@ -836,8 +834,8 @@ static uint32_t laboratory_scope_display_gain_q8(void)
 
     if (gain < LAB_SCOPE_GAIN_Q8_ONE)
         gain = LAB_SCOPE_GAIN_Q8_ONE;
-    if (gain > LAB_SCOPE_DISPLAY_GAIN_Q8_MAX)
-        gain = LAB_SCOPE_DISPLAY_GAIN_Q8_MAX;
+    if (gain > LAB_SCOPE_GAIN_Q8_MAX)
+        gain = LAB_SCOPE_GAIN_Q8_MAX;
     return gain;
 }
 
