@@ -669,7 +669,7 @@ static int32_t laboratory_measurement_value(const FmMeasurement *measurement)
     }
 }
 
-static int32_t laboratory_measurement_percent(
+static int32_t laboratory_measurement_value_for_metric(
     const FmMeasurement *measurement, uint8_t metric)
 {
     int32_t value;
@@ -693,19 +693,70 @@ static int32_t laboratory_measurement_percent(
         value = fm_measurement_peak_q23(measurement);
         break;
     }
-    return (value * 100) / FOUNDATION_LIBRARY_AUDIO_MAX;
+    return value;
 }
 
-static int32_t laboratory_stereo_measurement_percent(
+static int32_t laboratory_stereo_measurement_value_for_metric(
     const FmStereoMeasurement *measurement, uint8_t metric)
 {
-    int32_t left = laboratory_measurement_percent(&measurement->left, metric);
-    int32_t right = laboratory_measurement_percent(&measurement->right, metric);
+    int32_t left = laboratory_measurement_value_for_metric(
+        &measurement->left, metric);
+    int32_t right = laboratory_measurement_value_for_metric(
+        &measurement->right, metric);
 
     if (metric == LAB_MEASUREMENT_CLIPPED)
         return left || right;
     return laboratory_magnitude(left) >= laboratory_magnitude(right)
         ? left : right;
+}
+
+static void laboratory_measurement_text(
+    const FmStereoMeasurement *measurement, uint8_t metric, char *out)
+{
+    const uint32_t full_scale = FOUNDATION_LIBRARY_AUDIO_MAX;
+    const uint32_t scale = metric == LAB_MEASUREMENT_PEAK_TO_PEAK
+        ? 1000u : 10000u;
+    int32_t value;
+    uint32_t magnitude;
+    uint32_t whole;
+    uint32_t fraction;
+    char whole_text[16];
+    char *cursor;
+
+    if (!measurement || !measurement->left.count) {
+        laboratory_int_text(0, out);
+        return;
+    }
+    if (metric == LAB_MEASUREMENT_CLIPPED) {
+        laboratory_int_text(
+            measurement->left.clipped || measurement->right.clipped,
+            out);
+        return;
+    }
+    value = laboratory_stereo_measurement_value_for_metric(measurement, metric);
+    magnitude = laboratory_magnitude(value);
+    whole = magnitude / full_scale;
+    fraction = ((magnitude % full_scale) / 1024u * scale)
+        / (full_scale / 1024u);
+    fraction += whole * scale;
+    whole = fraction / scale;
+    fraction %= scale;
+    if (value < 0)
+        *out++ = '-';
+    laboratory_int_text((int32_t)whole, whole_text);
+    cursor = whole_text;
+    while (*cursor)
+        *out++ = *cursor++;
+    *out++ = '.';
+    if (scale == 1000u) {
+        *out++ = (char)('0' + (fraction / 100u) % 10u);
+    } else {
+        *out++ = (char)('0' + (fraction / 1000u) % 10u);
+        *out++ = (char)('0' + (fraction / 100u) % 10u);
+    }
+    if (scale == 1000u)
+        *out++ = (char)('0' + (fraction / 10u) % 10u);
+    *out = 0;
 }
 
 static int32_t laboratory_stereo_measurement_value(
@@ -1287,11 +1338,12 @@ static void laboratory_draw_scope_stats(void)
     char value[16];
 
     for (uint32_t index = 0u; index < LAB_MEASUREMENT_METRIC_COUNT; ++index) {
-        int32_t measured = laboratory_output_measurement.ready
-            ? laboratory_stereo_measurement_percent(
-                &laboratory_output_measurement.completed, metrics[index]) : 0;
-
-        laboratory_int_text(measured, value);
+        if (laboratory_output_measurement.ready)
+            laboratory_measurement_text(
+                &laboratory_output_measurement.completed, metrics[index],
+                value);
+        else
+            laboratory_int_text(0, value);
         cv_text(label_x[index], 226, &FONT_T, labels[index], C_GRAY);
         cv_text(label_x[index] + 12, 226, &FONT_T, value, C_HI);
     }
