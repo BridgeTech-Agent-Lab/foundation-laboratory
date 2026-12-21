@@ -39,10 +39,11 @@ Library owns the effect algorithm and its parameter definitions.
   counterclockwise bypasses it.
 - On FX page `1/4`, `K1` edits Bit Crusher bits, `K2` edits sample-and-hold
   length in frames, `K3` edits wet/dry mix, and `K4` edits output level.
-- As an experimental Laboratory gain-stage policy, BITS 1–4 use bounded 4×
-  pre-gain and matching ÷4 post-gain around the Bit Crusher. BITS 5–24 use
-  the Library module directly. This is not yet part of the canonical Library
-  contract and exists to test amplitude-preserving low-bit behavior.
+- As an experimental Laboratory gain-stage policy, BITS 1–7 use a shared
+  stereo peak envelope to select bounded power-of-two pre-gain up to 8×,
+  followed by matching post-gain. BITS 8–24 use the Library module directly.
+  This is not yet part of the canonical Library contract and exists to test
+  amplitude-preserving low-bit behavior.
 - On FX page `2/4`, `SELECT` bypasses or enables Germanium OD.
 - Germanium OD exposes `GAIN`, `BIAS`, and `VOLTS` on `K1`–`K3`.
 - On FX page `3/4`, `SELECT` bypasses or enables Bass Balls. Bass Balls
