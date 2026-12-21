@@ -131,6 +131,24 @@ tool, but it is a future calibration task. Revisit the trace reacquisition,
 measurement-window handoff, and display smoothing together, using captured WAV
 and scope evidence before changing the audio path.
 
+### Deferred calibration: baseline trace phase anchoring
+
+Four baseline SCOPE captures made during Bit Crusher validation showed the
+same clean MODEL sine-wave shape and no clipping, but the horizontal phase of
+the displayed trace moved between captures. Captures 1 and 3 begin at a
+different phase position from captures 2 and 4, while the waveform period and
+overall measurements remain broadly consistent.
+
+This supports the observed trace-jitter report as a display-window or trigger
+alignment issue rather than evidence that the audio oscillator itself is
+jittering. The local evidence is retained as
+`../lab-tests/bitcrusher-validation/00-baseline-scope-1.png` through
+`00-baseline-scope-4.png`.
+
+Before changing the audio path, revisit this with a fixed trigger phase or
+stable ring-buffer read position, then compare the scope captures against a
+WAV recording of the same signal.
+
 ## Model versus output
 
 The same signal may have different model and rendered-output values because of
