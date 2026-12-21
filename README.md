@@ -114,6 +114,14 @@ Laboratory is an evolving development instrument rather than a finished
 standalone synthesizer. Its purpose is to make signal and effect behavior
 repeatable, visible, and easier to improve.
 
+## Required Foundation inheritance
+
+Laboratory uses the reusable FM-1 Foundation services for shared controls,
+pages, input behavior, LEDs, testing, and release infrastructure. Its exact
+Foundation snapshot is recorded in [`foundation.snapshot`](foundation.snapshot)
+and its product-specific boundaries are described in the
+[Foundation conformance record](docs/foundation-conformance.md).
+
 ## Further reading
 
 - [Effect routing](docs/laboratory-fx-routing.md)
