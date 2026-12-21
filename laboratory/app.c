@@ -44,6 +44,8 @@ enum {
     LAB_SCOPE_GAIN_Q8_ONE = 256u,
     LAB_SCOPE_GAIN_Q8_MAX = 1024u,
     LAB_SCOPE_TRIGGER_HYSTERESIS_Q15 = 512u,
+    LAB_SCOPE_TRIGGER_LOCK_RADIUS = 24u,
+    LAB_SCOPE_TRIGGER_MISS_LIMIT = 4u,
     LAB_SCOPE_ZOOM_MIN_Q8 = 64u,
     LAB_SCOPE_ZOOM_DEFAULT_Q8 = 256u,
     LAB_SCOPE_ZOOM_MAX_Q8 = 1024u,
@@ -109,6 +111,7 @@ static volatile uint32_t laboratory_scope_sequence;
 static uint16_t laboratory_scope_scale_q8;
 static uint16_t laboratory_scope_trigger_offset[2];
 static uint8_t laboratory_scope_trigger_valid[2];
+static uint8_t laboratory_scope_trigger_misses[2];
 static uint8_t laboratory_active_channel;
 static int16_t laboratory_scope_x_offset[2];
 static int16_t laboratory_scope_y_offset[2];
@@ -645,6 +648,7 @@ void app_init(void)
         laboratory_scope_y_zoom_q8[channel] = LAB_SCOPE_ZOOM_DEFAULT_Q8;
         laboratory_scope_trigger_offset[channel] = 0u;
         laboratory_scope_trigger_valid[channel] = 0u;
+        laboratory_scope_trigger_misses[channel] = 0u;
     }
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
@@ -957,13 +961,17 @@ static uint32_t laboratory_scope_window(uint8_t channel)
 
 static uint32_t laboratory_scope_find_trigger_offset(
     const int16_t *samples, int32_t search_start, uint32_t window,
+    uint32_t first_offset, uint32_t last_offset, uint32_t preferred,
     int32_t threshold)
 {
-    uint32_t target = window / 4u;
     uint32_t best_index = 0u;
     int32_t best_distance = (int32_t)window + 1;
 
-    for (uint32_t offset = 0u; offset + 1u < window; ++offset) {
+    if (window < 2u)
+        return window;
+    if (last_offset >= window - 1u)
+        last_offset = window - 2u;
+    for (uint32_t offset = first_offset; offset <= last_offset; ++offset) {
         uint32_t index = ((uint32_t)search_start + offset) %
             LAB_SCOPE_HISTORY_POINTS;
         uint32_t next_index = (index + 1u) % LAB_SCOPE_HISTORY_POINTS;
@@ -971,7 +979,7 @@ static uint32_t laboratory_scope_find_trigger_offset(
         if (samples[index] < -threshold
             && samples[next_index] >= threshold) {
             int32_t distance = laboratory_scope_abs(
-                (int32_t)offset - (int32_t)target);
+                (int32_t)offset - (int32_t)preferred);
             if (distance < best_distance) {
                 best_distance = distance;
                 best_index = offset;
@@ -990,27 +998,53 @@ static uint32_t laboratory_scope_trigger_index(uint8_t channel,
         - (int32_t)window;
     uint32_t best_index;
     uint32_t previous_index;
+    uint32_t target = window / 4u;
+    uint32_t radius = LAB_SCOPE_TRIGGER_LOCK_RADIUS;
 
     while (search_start < 0)
         search_start += (int32_t)LAB_SCOPE_HISTORY_POINTS;
+
+    if (laboratory_scope_trigger_valid[channel]) {
+        previous_index = laboratory_scope_trigger_offset[channel];
+        if (previous_index >= window)
+            laboratory_scope_trigger_valid[channel] = 0u;
+        else {
+            uint32_t first = previous_index > radius
+                ? previous_index - radius : 0u;
+            uint32_t last = previous_index + radius;
+
+            best_index = laboratory_scope_find_trigger_offset(
+                samples, search_start, window, first, last, previous_index,
+                LAB_SCOPE_TRIGGER_HYSTERESIS_Q15);
+            if (best_index < window) {
+                laboratory_scope_trigger_misses[channel] = 0u;
+                laboratory_scope_trigger_offset[channel] =
+                    (uint16_t)best_index;
+                return ((uint32_t)search_start + best_index) %
+                    LAB_SCOPE_HISTORY_POINTS;
+            }
+            if (laboratory_scope_trigger_misses[channel]
+                < LAB_SCOPE_TRIGGER_MISS_LIMIT)
+                laboratory_scope_trigger_misses[channel]++;
+            else
+                laboratory_scope_trigger_valid[channel] = 0u;
+            if (laboratory_scope_trigger_valid[channel])
+                return ((uint32_t)search_start + previous_index) %
+                    LAB_SCOPE_HISTORY_POINTS;
+        }
+    }
+
     best_index = laboratory_scope_find_trigger_offset(
-        samples, search_start, window, LAB_SCOPE_TRIGGER_HYSTERESIS_Q15);
+        samples, search_start, window, 0u, window - 1u, target,
+        LAB_SCOPE_TRIGGER_HYSTERESIS_Q15);
     if (best_index >= window)
         best_index = laboratory_scope_find_trigger_offset(
-            samples, search_start, window, 0);
+            samples, search_start, window, 0u, window - 1u, target, 0);
     if (best_index >= window)
-        best_index = window / 4u;
-
-    previous_index = laboratory_scope_trigger_valid[channel]
-        ? laboratory_scope_trigger_offset[channel] : best_index;
-    if (previous_index >= window)
-        previous_index = best_index;
-    if (laboratory_scope_abs((int32_t)best_index -
-                             (int32_t)previous_index) <= 8) {
-        best_index = (previous_index * 3u + best_index + 2u) / 4u;
-    }
+        best_index = target;
     laboratory_scope_trigger_offset[channel] = (uint16_t)best_index;
     laboratory_scope_trigger_valid[channel] = 1u;
+    laboratory_scope_trigger_misses[channel] = 0u;
     return ((uint32_t)search_start + best_index) %
         LAB_SCOPE_HISTORY_POINTS;
 }
