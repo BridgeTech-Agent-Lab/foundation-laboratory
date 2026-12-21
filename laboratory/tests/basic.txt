@@ -221,8 +221,10 @@ turn SELECT 1
 expect fx_slot2 1
 turn K1 5
 expect fx_param0 80
+turn K2 -1
+expect fx_param1 0
 turn K2 1
-expect fx_param1 2
+expect fx_param1 1
 turn SELECT -1
 expect fx_slot2 0
 tap FX
