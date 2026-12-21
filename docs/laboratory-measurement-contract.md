@@ -66,6 +66,13 @@ controls. SCOPE `2/2` keeps SELECT for scale and repurposes K1-K4 as FX slot
 bypass controls; unregistered slots remain inert and their states are shown in
 the footer.
 
+Known issue: the current SCOPE `2/2` input path returns after processing the
+K1-K4 FX bypass controls, before it applies the shared SELECT scale adjustment.
+Consequently, SELECT changes scale on SCOPE `1/2` but not on SCOPE `2/2`, even
+though both pages render the same scale value. The host fixture currently
+covers SELECT scaling only on SCOPE `1/2`; this is a deferred fix and test
+coverage item.
+
 The generator produces two real output lanes. Channel A feeds Left and
 Channel B feeds Right. Their initial settings are linked, so the existing
 waveform, frequency, and duty controls update both channels together. The
