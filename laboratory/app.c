@@ -1846,8 +1846,8 @@ static void laboratory_update_encoders(void)
                 if (!laboratory_fx_slot_registered[slot])
                     continue;
                 laboratory_fx_slot_enabled[slot] = delta > 0;
-                if (slot == 0u && !laboratory_fx_slot_enabled[slot])
-                    laboratory_fx_reset();
+                if (!laboratory_fx_slot_enabled[slot])
+                    laboratory_fx_reset_slot(slot);
             }
         }
         return;
