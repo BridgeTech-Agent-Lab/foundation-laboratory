@@ -77,8 +77,9 @@ MODEL or USB IN
 
 All effects are bypassed when Laboratory starts. On the main view, `K1`–`K4`
 toggle the corresponding slots. Press `FX` to open the effect pages; repeated
-`FX` presses select the next slot, `SELECT` enables or bypasses the selected
-effect, and `K1`–`K4` edit its parameters.
+`FX` presses select the next registered effect, `SELECT` enables or bypasses
+the selected effect, and `K1`–`K4` edit its parameters. Empty slots do not
+appear as navigable FX pages.
 
 The current effect controls are:
 
