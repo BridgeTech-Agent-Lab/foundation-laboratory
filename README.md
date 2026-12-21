@@ -33,6 +33,8 @@ readouts, and a four-slot Foundation Library FX route. Slot 1 currently
 registers Bit Crusher in slot 1 and Germanium OD in slot 2 with independent
 bypass controls; slots 3–4 are reserved for later effects. See the
 [Laboratory FX routing contract](docs/laboratory-fx-routing.md).
+The SCOPE page footer also reports recent output `P`, `R`, `M`, `PP`, and `C`
+statistics as normalized full-scale percentages, with `C` indicating clipping.
 
 ## Required Foundation inheritance
 

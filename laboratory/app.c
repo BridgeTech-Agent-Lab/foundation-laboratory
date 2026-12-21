@@ -669,6 +669,45 @@ static int32_t laboratory_measurement_value(const FmMeasurement *measurement)
     }
 }
 
+static int32_t laboratory_measurement_percent(
+    const FmMeasurement *measurement, uint8_t metric)
+{
+    int32_t value;
+
+    if (!measurement || !measurement->count)
+        return 0;
+    switch (metric) {
+    case LAB_MEASUREMENT_RMS:
+        value = fm_measurement_rms_q23(measurement);
+        break;
+    case LAB_MEASUREMENT_MEAN:
+        value = fm_measurement_mean_q23(measurement);
+        break;
+    case LAB_MEASUREMENT_PEAK_TO_PEAK:
+        value = fm_measurement_peak_to_peak_q23(measurement);
+        break;
+    case LAB_MEASUREMENT_CLIPPED:
+        return measurement->clipped;
+    case LAB_MEASUREMENT_PEAK:
+    default:
+        value = fm_measurement_peak_q23(measurement);
+        break;
+    }
+    return (value * 100) / FOUNDATION_LIBRARY_AUDIO_MAX;
+}
+
+static int32_t laboratory_stereo_measurement_percent(
+    const FmStereoMeasurement *measurement, uint8_t metric)
+{
+    int32_t left = laboratory_measurement_percent(&measurement->left, metric);
+    int32_t right = laboratory_measurement_percent(&measurement->right, metric);
+
+    if (metric == LAB_MEASUREMENT_CLIPPED)
+        return left || right;
+    return laboratory_magnitude(left) >= laboratory_magnitude(right)
+        ? left : right;
+}
+
 static int32_t laboratory_stereo_measurement_value(
     const FmStereoMeasurement *measurement)
 {
@@ -1234,6 +1273,30 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
     }
 }
 
+static void laboratory_draw_scope_stats(void)
+{
+    static const int32_t label_x[] = {8, 54, 100, 146, 202};
+    static const char *const labels[] = {"P:", "R:", "M:", "PP:", "C:"};
+    static const uint8_t metrics[] = {
+        LAB_MEASUREMENT_PEAK,
+        LAB_MEASUREMENT_RMS,
+        LAB_MEASUREMENT_MEAN,
+        LAB_MEASUREMENT_PEAK_TO_PEAK,
+        LAB_MEASUREMENT_CLIPPED
+    };
+    char value[16];
+
+    for (uint32_t index = 0u; index < LAB_MEASUREMENT_METRIC_COUNT; ++index) {
+        int32_t measured = laboratory_output_measurement.ready
+            ? laboratory_stereo_measurement_percent(
+                &laboratory_output_measurement.completed, metrics[index]) : 0;
+
+        laboratory_int_text(measured, value);
+        cv_text(label_x[index], 226, &FONT_T, labels[index], C_GRAY);
+        cv_text(label_x[index] + 12, 226, &FONT_T, value, C_HI);
+    }
+}
+
 static void laboratory_page_strings(char *number, char *count)
 {
     laboratory_int_text((int32_t)fm_page_controller_page_number(
@@ -1304,6 +1367,7 @@ static void laboratory_draw_product_scope_page(void)
     fm_render_text(&laboratory_render_ops, 220, 10, page_count,
                    FM_RENDER_SMALL_VALUE);
     laboratory_draw_scope(display_gain);
+    laboratory_draw_scope_stats();
     fm_render_end(&laboratory_render_ops);
 }
 
