@@ -85,12 +85,12 @@ tap ENV
 wait 30
 expect page 2
 expect page_number 1
-expect page_count 2
+expect page_count 5
 tap ENV
 wait 30
 expect page 8
 expect page_number 2
-expect page_count 2
+expect page_count 5
 expect fx_slot0 0
 expect fx_slot1 0
 turn K1 1
@@ -109,9 +109,42 @@ turn K4 -1
 expect fx_slot3 0
 tap ENV
 wait 30
+expect page 9
+expect page_number 3
+expect page_count 5
+expect fx_selected 0
+expect fx_param0 12
+turn K1 1
+expect fx_param0 13
+turn K1 -1
+expect fx_param0 12
+tap ENV
+wait 30
+expect page 10
+expect page_number 4
+expect page_count 5
+expect fx_selected 1
+expect fx_param0 0
+turn K1 2
+expect fx_param0 2
+turn K1 -2
+expect fx_param0 0
+tap ENV
+wait 30
+expect page 11
+expect page_number 5
+expect page_count 5
+expect fx_selected 2
+expect fx_param0 64
+turn K1 1
+expect fx_param0 65
+turn K1 -1
+expect fx_param0 64
+tap ENV
+wait 30
 expect page 2
 expect page_number 1
-expect page_count 2
+expect page_count 5
 turn ALGO 2
 expect duty_cycle 66
 turn ALGO -2

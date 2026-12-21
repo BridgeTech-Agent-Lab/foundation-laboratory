@@ -54,24 +54,28 @@ the same gain so their relative balance remains meaningful.
 
 The Laboratory home screen is a stub that shows the live two-lane scope and
 reserves K1-K4 for the effect-chain switches. The detailed controls
-are organized into two Foundation page families:
+are organized into Foundation page families:
 
 - `FUNCTION GEN`, entered and cycled with SEL; and
-- `SCOPE`, entered and cycled through two pages with ENV.
+- `SCOPE`, entered and cycled with ENV. It always contains the scope-control
+  page; when effects are registered it adds the FX bypass page and one
+  parameter page per registered effect.
 
 HOME exits either family back to the home screen. The numeric `MEASURE` view
 remains available through GLO. FX remains its own page family.
-SCOPE `1/2` retains the existing SELECT scale and K1-K4 trace offset/zoom
-controls. SCOPE `2/2` keeps SELECT for scale and repurposes K1-K4 as FX slot
-bypass controls; unregistered slots remain inert and their states are shown in
-the footer.
+The first SCOPE page retains the existing SELECT scale and K1-K4 trace
+offset/zoom controls. When effects are registered, the next page repurposes
+K1-K4 as FX slot bypass controls; unregistered slots remain inert and their
+states are shown in the footer. Each following SCOPE page edits one registered
+effect's parameters with K1-K4 while keeping the waveform and measurements
+visible.
 
-Known issue: the current SCOPE `2/2` input path returns after processing the
-K1-K4 FX bypass controls, before it applies the shared SELECT scale adjustment.
-Consequently, SELECT changes scale on SCOPE `1/2` but not on SCOPE `2/2`, even
-though both pages render the same scale value. The host fixture currently
-covers SELECT scaling only on SCOPE `1/2`; this is a deferred fix and test
-coverage item.
+Known issue: the SCOPE bypass and effect-parameter input paths return after
+processing their page-specific controls, before applying the shared SELECT
+scale adjustment. Consequently, SELECT changes scale on the first SCOPE page
+but not on the later SCOPE pages, even though they render the same scale value.
+The host fixture covers SELECT scaling on the first SCOPE page; this remains a
+deferred fix and test-coverage item.
 
 The generator produces two real output lanes. Channel A feeds Left and
 Channel B feeds Right. Their initial settings are linked, so the existing

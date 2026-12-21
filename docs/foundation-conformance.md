@@ -10,7 +10,7 @@ verification matrix for the current product.
 | --- | --- | --- |
 | Framework snapshot | Common helpers synchronized from Foundation commit `1ebfc2cdd263517250e5b6365d2fad80ef5f3ce8` | Verified |
 | Gesture routing | `FmGestureRouter` handles PLAY, HOME, GLO, EDIT, and SEL gestures | Verified |
-| Page controller | GLO enters `MEASURE`; ENV enters and cycles the two-page `SCOPE` family; HOME exits | Verified |
+| Page controller | GLO enters `MEASURE`; ENV enters and cycles the registry-driven `SCOPE` family; HOME exits | Verified |
 | Standard Credits | Long EDIT enters; EDIT remains lit; HOME exits | Verified |
 | DEV convention | EDIT held at boot enters a power-cycle-only DEV modal; SEL changes DEV pages | Verified |
 | Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
@@ -67,8 +67,9 @@ requirements.
 - 240×240 splash renders correctly;
 - generator waveform, frequency, digit, duty, and PLAY controls work;
 - USB stereo input reaches both scope lanes and output;
-- MEASURE exits with HOME; ENV cycles SCOPE `1/2` and `2/2`, with HOME exit;
-  SCOPE `2/2` provides the registered FX-slot bypass controls;
+- MEASURE exits with HOME; ENV cycles the registry-driven SCOPE family, with
+  HOME exit; its first page provides scope controls, followed by the optional
+  FX bypass page and one parameter page per registered effect;
 - PLAY starts/stops the generator from both pages;
 - Credits uses long EDIT to enter and HOME to exit;
 - DEV entry, SEL page cycling, identity display, and power-cycle exit work;

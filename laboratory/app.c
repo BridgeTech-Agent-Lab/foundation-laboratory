@@ -69,13 +69,17 @@ enum {
     LAB_PAGE_FX_3 = 6u,
     LAB_PAGE_FX_4 = 7u,
     LAB_PAGE_SCOPE_2 = 8u,
+    LAB_PAGE_SCOPE_FX_1 = 9u,
+    LAB_PAGE_SCOPE_FX_2 = 10u,
+    LAB_PAGE_SCOPE_FX_3 = 11u,
+    LAB_PAGE_SCOPE_FX_4 = 12u,
     LAB_PAGE_SCOPE = LAB_PAGE_SCOPE_1,
     LAB_PAGE_FX = LAB_PAGE_FX_1,
     LAB_PAGE_FAMILY_GEN = 1u,
     LAB_PAGE_FAMILY_SCOPE = 2u,
     LAB_PAGE_FAMILY_GLO = 3u,
     LAB_PAGE_FAMILY_FX = 4u,
-    LAB_PAGE_COUNT = 8u,
+    LAB_PAGE_COUNT = 12u,
     LAB_FX_PARAMETER_COUNT = 4u,
     LAB_FX_SLOT_COUNT = 4u
 };
@@ -137,6 +141,7 @@ static uint8_t laboratory_developer_page;
 static uint8_t laboratory_fx_slot_enabled[LAB_FX_SLOT_COUNT];
 static uint8_t laboratory_fx_selected;
 static uint32_t laboratory_page_count;
+static FmPageDescriptor laboratory_page_descriptors[LAB_PAGE_COUNT];
 static uint8_t laboratory_fx_values[LAB_FX_SLOT_COUNT]
     [LAB_FX_PARAMETER_COUNT];
 static FoundationLibraryBitCrusher laboratory_bitcrusher;
@@ -160,18 +165,45 @@ static uint32_t laboratory_fx_page_slot(uint8_t page)
 
 static int laboratory_is_fx_page(uint8_t page)
 {
-    return page >= LAB_PAGE_FX_1 && page <= LAB_PAGE_FX_4;
+    const FmPageDescriptor *descriptor = fm_page_find(
+        laboratory_page_descriptors, laboratory_page_count, page);
+
+    return descriptor && descriptor->family == LAB_PAGE_FAMILY_FX;
 }
 
 static int laboratory_is_scope_page(uint8_t page)
 {
-    return page == LAB_PAGE_SCOPE_1 || page == LAB_PAGE_SCOPE_2;
+    const FmPageDescriptor *descriptor = fm_page_find(
+        laboratory_page_descriptors, laboratory_page_count, page);
+
+    return descriptor && descriptor->family == LAB_PAGE_FAMILY_SCOPE;
 }
 
 static const FoundationLibraryEffect *laboratory_fx_effect_for_slot(
     uint32_t slot)
 {
     return slot < LAB_FX_SLOT_COUNT ? laboratory_fx_effects[slot] : 0;
+}
+
+static int laboratory_has_registered_effects(void)
+{
+    for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
+        if (laboratory_fx_effects[slot])
+            return 1;
+    return 0;
+}
+
+static uint32_t laboratory_scope_fx_page_slot(uint8_t page)
+{
+    if (page < LAB_PAGE_SCOPE_FX_1 || page > LAB_PAGE_SCOPE_FX_4)
+        return LAB_FX_SLOT_COUNT;
+    return (uint32_t)(page - LAB_PAGE_SCOPE_FX_1);
+}
+
+static int laboratory_is_scope_fx_page(uint8_t page)
+{
+    return laboratory_scope_fx_page_slot(page) < LAB_FX_SLOT_COUNT
+        && laboratory_is_scope_page(page);
 }
 
 static void *laboratory_fx_state_for_slot(uint32_t slot)
@@ -200,8 +232,6 @@ static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
             &laboratory_bassballs, left, right, 1u);
 }
 
-static FmPageDescriptor laboratory_page_descriptors[LAB_PAGE_COUNT];
-
 static void laboratory_build_page_descriptors(void)
 {
     laboratory_page_count = 0u;
@@ -211,9 +241,18 @@ static void laboratory_build_page_descriptors(void)
     laboratory_page_descriptors[laboratory_page_count++] =
         (FmPageDescriptor){LAB_PAGE_SCOPE_1, LAB_PAGE_FAMILY_SCOPE, B_ENV,
                            B_HOME, FM_PAGE_SHORT, 0u};
-    laboratory_page_descriptors[laboratory_page_count++] =
-        (FmPageDescriptor){LAB_PAGE_SCOPE_2, LAB_PAGE_FAMILY_SCOPE, B_ENV,
-                           B_HOME, FM_PAGE_SHORT, 0u};
+    if (laboratory_has_registered_effects())
+        laboratory_page_descriptors[laboratory_page_count++] =
+            (FmPageDescriptor){LAB_PAGE_SCOPE_2, LAB_PAGE_FAMILY_SCOPE,
+                               B_ENV, B_HOME, FM_PAGE_SHORT, 0u};
+    for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
+        if (!laboratory_fx_effects[slot])
+            continue;
+        laboratory_page_descriptors[laboratory_page_count++] =
+            (FmPageDescriptor){
+                (uint8_t)(LAB_PAGE_SCOPE_FX_1 + slot),
+                LAB_PAGE_FAMILY_SCOPE, B_ENV, B_HOME, FM_PAGE_SHORT, 0u};
+    }
     laboratory_page_descriptors[laboratory_page_count++] =
         (FmPageDescriptor){LAB_PAGE_MEASURE, LAB_PAGE_FAMILY_GLO, B_GLO,
                            B_HOME, FM_PAGE_SHORT, 0u};
@@ -1386,17 +1425,43 @@ static void laboratory_draw_scope_stats(void)
 
 static void laboratory_draw_scope_fx_status(void)
 {
-    static const int32_t x[] = {8, 56, 104, 152};
-    static const char *const slot_names[] = {"F1", "F2", "F3", "F4"};
+    static const int32_t x[] = {4, 64, 124, 184};
+    static const char *const control_names[] = {"K1", "K2", "K3", "K4"};
 
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
         const char *state = laboratory_fx_effects[slot]
             ? (laboratory_fx_slot_enabled[slot] ? "ON" : "OFF") : "--";
 
-        cv_text(x[slot], 214, &FONT_T, slot_names[slot], C_GRAY);
+        cv_text(x[slot], 214, &FONT_T, control_names[slot], C_GRAY);
         cv_text(x[slot] + 14, 214, &FONT_T, state,
                 laboratory_fx_effects[slot]
                     ? C_HI : C_DIM);
+    }
+}
+
+static void laboratory_draw_scope_fx_parameters(void)
+{
+    static const int32_t x[] = {4, 64, 124, 184};
+    static const char *const control_names[] = {"K1", "K2", "K3", "K4"};
+    uint32_t slot = laboratory_scope_fx_page_slot(
+        laboratory_pages.active_id);
+    const FoundationLibraryEffect *effect =
+        laboratory_fx_effect_for_slot(slot);
+    char value[16];
+
+    if (!effect)
+        return;
+    for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index) {
+        if (index < effect->parameter_count) {
+            laboratory_fx_parameter_text(slot, index, value);
+            cv_text(x[index], 202, &FONT_T,
+                    effect->parameters[index].name, C_GRAY);
+            cv_text(x[index], 214, &FONT_T, control_names[index], C_GRAY);
+            cv_text(x[index] + 14, 214, &FONT_T, value, C_HI);
+        } else {
+            cv_text(x[index], 214, &FONT_T, control_names[index], C_GRAY);
+            cv_text(x[index] + 14, 214, &FONT_T, "--", C_DIM);
+        }
     }
 }
 
@@ -1469,9 +1534,21 @@ static void laboratory_draw_product_scope_page(void)
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 220, 10, page_count,
                    FM_RENDER_SMALL_VALUE);
+    if (laboratory_is_scope_fx_page(laboratory_pages.active_id)) {
+        uint32_t slot = laboratory_scope_fx_page_slot(
+            laboratory_pages.active_id);
+        const FoundationLibraryEffect *effect =
+            laboratory_fx_effect_for_slot(slot);
+
+        if (effect)
+            fm_render_text(&laboratory_render_ops, 48, 10, effect->name,
+                           FM_RENDER_LABEL);
+    }
     laboratory_draw_scope(display_gain);
     if (laboratory_pages.active_id == LAB_PAGE_SCOPE_2)
         laboratory_draw_scope_fx_status();
+    else if (laboratory_is_scope_fx_page(laboratory_pages.active_id))
+        laboratory_draw_scope_fx_parameters();
     laboratory_draw_scope_stats();
     fm_render_end(&laboratory_render_ops);
 }
@@ -1719,9 +1796,14 @@ static void laboratory_draw_ui(void)
     char measured_input[16];
     uint32_t signature = 2166136261u;
 
-    laboratory_fx_selected = laboratory_is_fx_page(
-        laboratory_pages.active_id)
-        ? (uint8_t)laboratory_fx_page_slot(laboratory_pages.active_id) : 0u;
+    if (laboratory_is_fx_page(laboratory_pages.active_id))
+        laboratory_fx_selected = (uint8_t)laboratory_fx_page_slot(
+            laboratory_pages.active_id);
+    else if (laboratory_is_scope_fx_page(laboratory_pages.active_id))
+        laboratory_fx_selected = (uint8_t)laboratory_scope_fx_page_slot(
+            laboratory_pages.active_id);
+    else
+        laboratory_fx_selected = 0u;
     laboratory_update_scope_display_gain();
 
     for (uint32_t channel = 0u; channel < 2u; ++channel) {
@@ -1845,6 +1927,41 @@ static void laboratory_draw_ui(void)
     laboratory_draw_home_page();
 }
 
+static void laboratory_update_fx_controls(uint32_t slot)
+{
+    const FoundationLibraryEffect *effect =
+        laboratory_fx_effect_for_slot(slot);
+
+    if (!effect)
+        return;
+    int32_t select_delta = fm_encoder_accelerated_delta(
+        &laboratory_encoder_acceleration[EN_SELECT], plat_enc(EN_SELECT));
+
+    if (select_delta) {
+        laboratory_fx_slot_enabled[slot] = select_delta > 0;
+        if (!laboratory_fx_slot_enabled[slot])
+            laboratory_fx_reset_slot(slot);
+    }
+    for (uint32_t index = 0u;
+         index < effect->parameter_count; ++index) {
+        int32_t delta = fm_encoder_accelerated_delta(
+            &laboratory_encoder_acceleration[EN_K1 + index],
+            plat_enc(EN_K1 + index));
+        int32_t next;
+        const FoundationLibraryParameter *parameter =
+            &effect->parameters[index];
+
+        if (!delta)
+            continue;
+        next = (int32_t)laboratory_fx_values[slot][index] + delta;
+        if (next < parameter->minimum)
+            next = parameter->minimum;
+        if (next > parameter->maximum)
+            next = parameter->maximum;
+        laboratory_fx_values[slot][index] = (uint8_t)next;
+    }
+}
+
 static void laboratory_update_encoders(void)
 {
     if (laboratory_developer_ui) {
@@ -1896,43 +2013,17 @@ static void laboratory_update_encoders(void)
 
     if (laboratory_pages.active_id != FM_PAGE_NONE) {
         if (laboratory_is_fx_page(laboratory_pages.active_id)) {
-            uint32_t slot = laboratory_fx_page_slot(
-                laboratory_pages.active_id);
-            const FoundationLibraryEffect *effect =
-                laboratory_fx_effect_for_slot(slot);
-
-            if (!effect)
-                return;
-            int32_t select_delta = fm_encoder_accelerated_delta(
-                &laboratory_encoder_acceleration[EN_SELECT],
-                plat_enc(EN_SELECT));
-
-            if (select_delta) {
-                laboratory_fx_slot_enabled[slot] = select_delta > 0;
-                if (!laboratory_fx_slot_enabled[slot])
-                    laboratory_fx_reset_slot(slot);
-            }
-            for (uint32_t index = 0u;
-                 index < effect->parameter_count; ++index) {
-                int32_t delta = fm_encoder_accelerated_delta(
-                    &laboratory_encoder_acceleration[EN_K1 + index],
-                    plat_enc(EN_K1 + index));
-                int32_t next;
-                const FoundationLibraryParameter *parameter =
-                    &effect->parameters[index];
-
-                if (!delta)
-                    continue;
-                next = (int32_t)laboratory_fx_values[slot][index] + delta;
-                if (next < parameter->minimum)
-                    next = parameter->minimum;
-                if (next > parameter->maximum)
-                    next = parameter->maximum;
-                laboratory_fx_values[slot][index] = (uint8_t)next;
-            }
+            laboratory_update_fx_controls(laboratory_fx_page_slot(
+                laboratory_pages.active_id));
             return;
         }
         if (laboratory_is_scope_page(laboratory_pages.active_id)) {
+            if (laboratory_is_scope_fx_page(laboratory_pages.active_id)) {
+                laboratory_update_fx_controls(
+                    laboratory_scope_fx_page_slot(
+                        laboratory_pages.active_id));
+                return;
+            }
             if (laboratory_pages.active_id == LAB_PAGE_SCOPE_2) {
                 for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
                     int32_t delta = fm_encoder_accelerated_delta(

@@ -44,11 +44,13 @@ stops the generator from the main, generator, scope, and effect views. Press
 
 ## Scope and measurements
 
-Press `ENV` to open the two-page SCOPE family. The two traces are displayed
-as Left and Right channels, with fixed visual colors so they can be compared
-quickly.
+Press `ENV` to open the SCOPE family. The two traces are displayed as Left and
+Right channels, with fixed visual colors so they can be compared quickly. The
+family always includes a scope-control page. When effects are registered, it
+also includes an FX bypass page and one parameter page per effect. With the
+current three effects, the family runs from `1/5` through `5/5`.
 
-On SCOPE page `1/2`:
+On the scope-control page:
 
 - `SELECT` changes overall vertical scale;
 - `K1` changes horizontal position;
@@ -56,8 +58,10 @@ On SCOPE page `1/2`:
 - `K3` changes horizontal zoom; and
 - `K4` changes vertical zoom.
 
-On SCOPE page `2/2`, `K1`–`K4` toggle the four effect slots. Use `ENV` to
-cycle between the two scope pages and `HOME` to return to the main view.
+On the FX bypass page, `K1`–`K4` toggle the registered effect slots. The
+following pages expose the parameters for Bit Crusher, Germanium OD, and Bass
+Balls respectively. Use `ENV` to cycle through the family and `HOME` to
+return to the main view.
 
 Press `GLO` to open the measurement view. The display can show peak, RMS,
 mean, peak-to-peak, and clipping values for the current signal path.
