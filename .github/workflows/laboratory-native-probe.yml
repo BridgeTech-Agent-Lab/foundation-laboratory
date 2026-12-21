@@ -241,6 +241,12 @@ jobs:
           text, count = re.subn(r'(?m)^title\s*=.*$', title, text, count=1)
           if count == 0:
               text += "\n" + title + "\n"
+          if re.search(r'(?m)^mirror\s*=', text):
+              text, count = re.subn(r'(?m)^mirror\s*=.*$', 'mirror = true', text, count=1)
+              if count != 1:
+                  raise SystemExit("mirror metadata update failed")
+          else:
+              text += "\nmirror = true\n"
           path.write_text(text)
           PY
 
@@ -279,6 +285,10 @@ jobs:
           grep -Fq 'laboratory_frequency_initialized' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_duty_cycle' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_update_duty_shape' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'mirror = true' "${PRODUCT_DIR}/fm1.toml"
+          grep -Fq '#define APP_REDRAW' "../project/${PRODUCT_DIR}/app.h"
+          grep -Fq 'void app_redraw(void)' "../project/${PRODUCT_DIR}/app.h"
+          grep -Fq 'fm_display_invalidate(&laboratory_display)' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library/bitcrusher.h' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library/germanium_od.h' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library/bassballs.h' "../project/${PRODUCT_DIR}/app.c"
