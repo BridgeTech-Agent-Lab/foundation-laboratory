@@ -110,6 +110,20 @@ When output is stopped, the service holds the last completed measurement. The
 current compact display does not yet have a separate `HOLD` indicator, so it
 must not be interpreted as a fresh measurement while stopped.
 
+### Deferred calibration: FX bypass settling
+
+After an effect is bypassed, the scope waveform may take a short moment to
+settle into its new shape. This is an observed display/measurement-window
+transition, not a change to the intended bypass contract: the effect toggle
+responds immediately, while the retained trace, completed measurement window,
+and foreground display gain continue to update. The effect remains functionally
+bypassed during this interval.
+
+This is acceptable for the Laboratory's role as a practical effect-calibration
+tool, but it is a future calibration task. Revisit the trace reacquisition,
+measurement-window handoff, and display smoothing together, using captured WAV
+and scope evidence before changing the audio path.
+
 ## Model versus output
 
 The same signal may have different model and rendered-output values because of
