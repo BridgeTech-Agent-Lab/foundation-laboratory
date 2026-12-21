@@ -256,7 +256,7 @@ jobs:
           grep -Fq 'laboratory_update_duty_shape' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library/bitcrusher.h' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'LAB_PAGE_FX' "../project/${PRODUCT_DIR}/app.c"
-          grep -Fq 'laboratory_fx_enabled' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'laboratory_fx_slot_enabled' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'APP_USB_ROUTE' "../project/${PRODUCT_DIR}/app.h"
           grep -Fq 'plat_usb_audio_in' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'plat_usb_audio_stats' "../project/${PRODUCT_DIR}/app.c"
