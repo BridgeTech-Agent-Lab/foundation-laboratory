@@ -1621,8 +1621,11 @@ static void laboratory_draw_home_page(void)
                        ? "K2 GERM ON" : "K2 GERM OFF",
                    laboratory_fx_slot_enabled[1]
                        ? FM_RENDER_VALUE : FM_RENDER_DIM);
-    fm_render_text(&laboratory_render_ops, 126, 102, "K3 EMPTY",
-                   FM_RENDER_DIM);
+    fm_render_text(&laboratory_render_ops, 126, 102,
+                   laboratory_fx_slot_enabled[2]
+                       ? "K3 BASS ON" : "K3 BASS OFF",
+                   laboratory_fx_slot_enabled[2]
+                       ? FM_RENDER_VALUE : FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 126, 122, "K4 EMPTY",
                    FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 8, 140, "A=L B=R",
