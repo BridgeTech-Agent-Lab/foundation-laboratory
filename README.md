@@ -1,141 +1,132 @@
 # Laboratory
 
-Laboratory is a dedicated FM-1 function-generator and measurement instrument.
-It exists to make waveform, effect, and signal-path behavior measurable before
-those implementations become part of a musical product.
-
-The project includes a rasterized laboratory splash screen. Native CI overlays
-the development or release version label at build time, so the same source
-asset can identify development candidates and published firmware.
-
 ![Laboratory splash screen](docs/ui/laboratory/laboratory-splash.png)
 
-## Phase 1: function generator
+Laboratory is a function generator, two-channel oscilloscope, measurement
+tool, and effect test bench for the M-VAVE FM-1.
 
-The first native candidate provides a fixed 440 Hz test tone with three
-waveforms: sine, triangle, and square. `PLAY` starts and stops the generator;
-PRESETS cycles the waveform; K1 selects one of seven frequency digits; K2
-increments or decrements the selected digit; and ALGORITHM controls a shared
-duty/shape value from 1–127, defaulting to 64. The frequency display is
-fixed-width `00,000.00 Hz`, covering 10 Hz–6 kHz with 0.01 Hz resolution. Sine
-can retain a requested value up to 18 kHz; triangle and square show `LIMIT` and
-use 6 kHz when the requested value exceeds their practical range. On sine it
-changes positive-half-cycle timing; on triangle it moves the apex, with 127
-approximating a rising saw; on square it controls pulse width. The host smoke
-test captures one WAV per waveform so later effect work can be compared
-against stable source material.
+It is built for sound designers and curious hardware builders who want to see
+and hear what a signal or effect is doing before using it in a musical
+instrument. Generate a repeatable waveform, feed audio through the FM-1, view
+both channels, and compare the result while you work.
 
-The output is currently dual-mono and uses the FM-1's signed Q23 audio path.
-When an external USB audio playback stream is active, Laboratory automatically
-uses the stereo `USB IN` source and passes it through to the FM-1 output; when
-the stream is inactive it returns to the mathematical `MODEL` generator. The
-host smoke test exercises this path with a deterministic WAV fixture. The
-current build also provides a basic two-channel trace, numeric measurement
-readouts, and a four-slot Foundation Library FX route. Slot 1 currently
-registers Bit Crusher in slot 1, Germanium OD in slot 2, and Bass Balls in
-slot 3 with independent bypass controls; slot 4 is reserved for a later
-effect. See the
-[Laboratory FX routing contract](docs/laboratory-fx-routing.md).
-The SCOPE page footer also reports recent output `P`, `R`, `M`, `PP`, and `C`
-statistics as normalized full-scale percentages, with `C` indicating clipping.
+## What Laboratory does
 
-## Required Foundation inheritance
+- Generates sine, triangle, and square waveforms;
+- Provides independent A and B generator channels, routed as Left and Right;
+- Covers 10 Hz–6 kHz for all waveforms, with sine available up to 18 kHz;
+- Provides per-waveform frequency memory, digit-by-digit tuning, and a shared
+  duty/shape control;
+- Accepts stereo USB audio from a computer for testing external source
+  material;
+- Shows two oscilloscope traces with scale, position, and zoom controls;
+- Reports peak, RMS, mean, peak-to-peak, and clipping measurements; and
+- Routes signals through four ordered stereo effect slots.
 
-Laboratory records its exact Foundation snapshot in
-[`foundation.snapshot`](foundation.snapshot) and its adopted, omitted, and
-product-owned boundaries in
-[`docs/foundation-conformance.md`](docs/foundation-conformance.md). The
-snapshot is intentionally pinned; it changes only through a reviewed
-Foundation migration.
+The FM-1 audio output is not a calibrated oscilloscope or DC/CV generator.
+Laboratory's measurements and traces are excellent for comparative effect
+work, but they should not be treated as laboratory-grade electrical
+measurements.
 
-Laboratory's signal model is being designed with DC offset as a first-class
-quantity, but the current FM-1 build is an audio-output instrument only. It
-does not claim to provide calibrated DC or control-voltage output. See the
-[signal contract](docs/laboratory-signal-contract.md) for the boundary between
-internal signal modeling and a future DC-coupled hardware target.
+## Start here
 
-The current numeric measurement service and first two-channel Left/Right
-oscilloscope trace are defined in the
-[measurement contract](docs/laboratory-measurement-contract.md). The current
-service measures independent Left and Right 1,024-sample windows for USB input
-and digital output; K3 selects peak, RMS, mean, peak-to-peak, or clipping on
-the compact display.
+1. Turn the FM-1 volume down before connecting speakers or headphones.
+2. Press `PLAY` to start the generator.
+3. Press `SEL` to open FUNCTION GEN.
+4. Use `OCT−` and `OCT+` to select channel A or B.
+5. Turn `PRESETS` to choose the waveform.
+6. Use `K1` to select a frequency digit and `K2` to change its value.
+7. Turn `ALGORITHM` to change duty or shape.
 
-Laboratory also adopts Foundation’s standard UI contracts. GLO cycles the
-MEASURE and SCOPE pages, HOME exits those pages, long EDIT opens Credits, and
-holding EDIT during boot opens the power-cycle-only DEV view. See the
-[Foundation conformance audit](docs/foundation-conformance.md) for the exact
-boundary between shared infrastructure and Laboratory-owned behavior.
+Channel A is the Left lane and channel B is the Right lane. `PLAY` starts and
+stops the generator from the main, generator, scope, and effect views. Press
+`HOME` to leave an open page.
 
-The native workflow pins both the Foundation revision and the separate
-Foundation Library revision. Library effects are not authoritative merely
-because a product once contained similarly named code; Laboratory validation
-is the gate for promoting an effect implementation.
+## Scope and measurements
 
-This directory is a small, copyable starting point for a new native FM-1
-instrument. It is deliberately a product skeleton, not a finished voice.
+Press `ENV` to open the two-page SCOPE family. The two traces are displayed
+as Left and Right channels, with fixed visual colors so they can be compared
+quickly.
 
-The generated repository includes an MPL-2.0 `LICENSE` and a
-`THIRD_PARTY_NOTICES.md` file documenting the pinned `fm1-base` platform,
-recursive board support, and optional component obligations.
+On SCOPE page `1/2`:
 
-Use `tools/create_native_product.py` from the Foundation repository to create
-a new product repository with this starter, the shared framework headers and
-tests, the touch-contract checker, and a configured native CI workflow.
+- `SELECT` changes overall vertical scale;
+- `K1` changes horizontal position;
+- `K2` changes vertical position;
+- `K3` changes horizontal zoom; and
+- `K4` changes vertical zoom.
 
-The generated product owns:
+On SCOPE page `2/2`, `K1`–`K4` toggle the four effect slots. Use `ENV` to
+cycle between the two scope pages and `HOME` to return to the main view.
 
-- `laboratory/app.c` and `laboratory/app.h`;
-- `laboratory/version.h`, with a CI-generated `DEV` or release version;
-- `laboratory/tests/basic.txt`;
-- product metadata and any generated raster assets;
-- `tools/generate_assets.py` and the shared deterministic raster generator;
-- `tools/check_target_arithmetic.py`, which rejects target-unsafe wide
-  division before the SDK build;
-- `resource-budget.json` and `tools/check_target_budget.py`, which check the
-  generated flash/RAM report and enforce the audio-callback safety contract;
-- the copied `framework/` services, runtime sources, and tests;
-- the native workflow under `.github/workflows/`.
-- `install.html`, a browser installer page with `${version}` release
-  placeholders;
-- `web/<slug>-installer.js` and the pinned Web MIDI modules under
-  `web/vendor/fm1-base/`;
-- a release-triggered web workflow under `.github/workflows/`, which verifies
-  the tagged firmware package, renders the release version and identity,
-  validates the deployable payload, attaches a website archive to the release,
-  and uploads a deployable candidate artifact;
-- `tools/deploy-web-assets.sh`, which verifies a candidate archive and copies
-  only the release-owned website files to a remote site.
+Press `GLO` to open the measurement view. The display can show peak, RMS,
+mean, peak-to-peak, and clipping values for the current signal path.
 
-The starter app intentionally enables touch input and calls the Foundation
-touch wrappers in the required lifecycle hooks. Replace its silent audio and
-minimal host expectations with the product's voice and controls only after
-the first native package builds.
+## Effect test bench
 
-The generated workflow builds without Bluetooth (`--no-ble`). Bluetooth is an
-explicit later platform choice, not an accidental dependency of a new
-instrument.
+Laboratory uses a four-slot stereo chain:
 
-The starter includes the optional timed block-render contract from
-`framework/instrument.h`. Its implementation is overlaid and included in the
-FM-1 unity build, so a product can use `FmInstrument` and `fm_render_block()`
-without adding a second linker-specific source path.
+```text
+MODEL or USB IN
+  → Bit Crusher
+  → Germanium OD
+  → Bass Balls
+  → reserved slot
+  → digital output and Left/Right measurements
+```
 
-The generated `version.h` is replaced during every CI build. Development
-builds expose `PRODUCT_VERSION_LABEL` as `VERSION: DEV`; a tag such as
-`laboratory-v1.0.0` exposes `VERSION: 1.0.0`. Use that label anywhere
-the product displays its version.
+All effects are bypassed when Laboratory starts. On the main view, `K1`–`K4`
+toggle the corresponding slots. Press `FX` to open the effect pages; repeated
+`FX` presses select the next slot, `SELECT` enables or bypasses the selected
+effect, and `K1`–`K4` edit its parameters.
 
-To add raster assets, create `docs/ui/raster-assets.json` and place source
-images under `docs/ui/<product>/`. Run `tools/generate_assets.py` locally and
-commit the generated headers. CI reruns the generator and fails if the
-checked-in headers are stale or exceed their declared byte budgets.
+The current effect controls are:
 
-When a product release is published with a tag such as
-`laboratory-v1.0.0`, the generated web workflow creates
-`laboratory-web-v1.0.0.tar.gz` as a release asset and uploads a
-`laboratory-web-<run>-candidate` artifact. Validate the artifact before
-deploying it with `tools/deploy-web-assets.sh --check`; then pass the same
-archive and an `scp` destination to deploy the installer page, package,
-checksum, and JavaScript assets without touching a separately maintained
-manual page.
+- Bit Crusher: bits, sample-and-hold, mix, and level;
+- Germanium OD: gain, bias, and volts; and
+- Bass Balls: response and distortion.
+
+The fourth slot is reserved for a future Library effect. Effects are
+validated in Laboratory before they are promoted for use in musical products.
+
+## USB audio
+
+When a stereo USB playback stream is active, Laboratory uses `USB IN` as its
+source and sends it through the effect chain and FM-1 output. When playback
+stops, it returns to the mathematical `MODEL` generator automatically.
+
+This makes Laboratory useful with tools such as Audacity or GarageBand: play
+a known signal into the FM-1, inspect both scope lanes, and record the output
+for later comparison.
+
+## Safety and current limits
+
+Laboratory can produce unexpectedly loud signals, especially with coarse Bit
+Crusher settings or heavily driven effects. Keep the FM-1 volume very low
+before starting any test. For extra protection, consider plugging a
+non-terminating plug into the headphone jack so the internal speaker is not
+driven while you work. Raise the level gradually only when you have confirmed
+the signal is safe. Do not connect the current FM-1 output to equipment that
+requires calibrated DC or control voltage.
+
+Laboratory is an evolving development instrument rather than a finished
+standalone synthesizer. Its purpose is to make signal and effect behavior
+repeatable, visible, and easier to improve.
+
+## Further reading
+
+- [Effect routing](docs/laboratory-fx-routing.md)
+- [Measurement contract](docs/laboratory-measurement-contract.md)
+- [Signal and DC/CV boundary](docs/laboratory-signal-contract.md)
+- [Foundation conformance](docs/foundation-conformance.md)
+
+## Project and licensing
+
+Laboratory was created by Haze Anderson with OpenAI Codex assistance and is
+built on the open-source [fm1-base project](https://github.com/charlesvestal/fm1-base),
+created and maintained by Charles Vestal, and the reusable FM-1 Foundation
+services.
+
+Project-owned source is released under the Mozilla Public License 2.0. See
+[`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for
+the complete licensing boundaries.
