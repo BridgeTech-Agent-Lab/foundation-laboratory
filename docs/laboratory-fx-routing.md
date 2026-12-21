@@ -40,7 +40,7 @@ Library owns the effect algorithm and its parameter definitions.
 - On FX page `1/4`, `K1` edits Bit Crusher bits, `K2` edits sample-and-hold
   length in frames, `K3` edits wet/dry mix, and `K4` edits output level.
 - As an experimental Laboratory gain-stage policy, BITS 1–24 use a shared
-  stereo peak envelope to select bounded power-of-two pre-gain up to 8×,
+  stereo peak envelope to select bounded power-of-two pre-gain up to 64×,
   followed by matching post-gain. This is not yet part of the canonical
   Library contract and exists to test amplitude-preserving behavior without a
   BITS-dependent gain discontinuity.

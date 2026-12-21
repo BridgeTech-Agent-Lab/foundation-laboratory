@@ -78,7 +78,7 @@ enum {
     LAB_PAGE_COUNT = 8u,
     LAB_FX_PARAMETER_COUNT = 4u,
     LAB_FX_SLOT_COUNT = 4u,
-    LAB_BITCRUSHER_MAX_GAIN_SHIFT = 3u
+    LAB_BITCRUSHER_MAX_GAIN_SHIFT = 6u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -222,6 +222,12 @@ static uint8_t laboratory_bitcrusher_gain_shift(void)
     if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 2))
         shift = 2u;
     if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 3))
+        shift = 3u;
+    if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 4))
+        shift = 4u;
+    if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 5))
+        shift = 5u;
+    if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 6))
         shift = LAB_BITCRUSHER_MAX_GAIN_SHIFT;
     return shift;
 }
