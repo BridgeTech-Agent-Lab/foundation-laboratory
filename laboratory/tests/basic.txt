@@ -56,6 +56,10 @@ turn K2 1
 expect fx_slot1 1
 turn K2 -1
 expect fx_slot1 0
+turn K3 1
+expect fx_slot2 1
+turn K3 -1
+expect fx_slot2 0
 press EDIT
 wait 1600
 expect credits_page 1
@@ -98,6 +102,8 @@ expect fx_slot1 1
 turn K2 -1
 expect fx_slot1 0
 turn K3 1
+expect fx_slot2 1
+turn K3 -1
 expect fx_slot2 0
 turn K4 -1
 expect fx_slot3 0
@@ -175,6 +181,17 @@ expect page 6
 expect page_number 3
 expect page_count 4
 expect fx_selected 2
+expect fx_slot2 0
+expect fx_param0 64
+expect fx_param1 0
+turn SELECT 1
+expect fx_slot2 1
+turn K1 5
+expect fx_param0 69
+turn K2 1
+expect fx_param1 1
+turn SELECT -1
+expect fx_slot2 0
 tap FX
 wait 30
 expect page 7

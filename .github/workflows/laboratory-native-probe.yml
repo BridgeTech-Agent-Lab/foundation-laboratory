@@ -182,6 +182,7 @@ jobs:
           test -s "fm1-base/${PRODUCT_DIR}/foundation_library/effect.h"
           test -s "fm1-base/${PRODUCT_DIR}/foundation_library/bitcrusher.h"
           test -s "fm1-base/${PRODUCT_DIR}/foundation_library/germanium_od.h"
+          test -s "fm1-base/${PRODUCT_DIR}/foundation_library/bassballs.h"
           mkdir -p "fm1-base/${PRODUCT_DIR}/ui"
           cp project/${PRODUCT_DIR}/ui/*.h "fm1-base/${PRODUCT_DIR}/ui/"
           cp "$RUNNER_TEMP/product_build_id.h" \
@@ -257,7 +258,10 @@ jobs:
           grep -Fq 'laboratory_update_duty_shape' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library/bitcrusher.h' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library/germanium_od.h' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'foundation_library/bassballs.h' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'foundation_library_bassballs_effect' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library_germanium_od_process' "../project/${PRODUCT_DIR}/app.c"
+          grep -Fq 'foundation_library_bassballs_process' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'LAB_PAGE_FX' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'laboratory_fx_slot_enabled' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'APP_USB_ROUTE' "../project/${PRODUCT_DIR}/app.h"

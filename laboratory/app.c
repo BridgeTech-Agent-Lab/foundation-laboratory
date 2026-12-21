@@ -15,6 +15,7 @@
 #include "framework/page.h"
 #include "framework/render.h"
 #include "framework/touch.h"
+#include "foundation_library/bassballs.h"
 #include "foundation_library/bitcrusher.h"
 #include "foundation_library/germanium_od.h"
 #include "ui/laboratory_scope_graph_assets.h"
@@ -139,11 +140,13 @@ static uint8_t laboratory_fx_values[LAB_FX_SLOT_COUNT]
     [LAB_FX_PARAMETER_COUNT];
 static FoundationLibraryBitCrusher laboratory_bitcrusher;
 static FoundationLibraryGermaniumOd laboratory_germanium_od;
+static FoundationLibraryBassBalls laboratory_bassballs;
 
 static const FoundationLibraryEffect *const laboratory_fx_effects[
     LAB_FX_SLOT_COUNT] = {
     &foundation_library_bitcrusher_effect,
     &foundation_library_germanium_od_effect,
+    &foundation_library_bassballs_effect,
     0,
     0
 };
@@ -180,6 +183,8 @@ static void *laboratory_fx_state_for_slot(uint32_t slot)
         return &laboratory_bitcrusher;
     if (slot == 1u)
         return &laboratory_germanium_od;
+    if (slot == 2u)
+        return &laboratory_bassballs;
     return 0;
 }
 
@@ -191,6 +196,9 @@ static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
     if (laboratory_fx_slot_enabled[1])
         foundation_library_germanium_od_process(
             &laboratory_germanium_od, left, right, 1u);
+    if (laboratory_fx_slot_enabled[2])
+        foundation_library_bassballs_process(
+            &laboratory_bassballs, left, right, 1u);
 }
 
 static const FmPageDescriptor laboratory_page_descriptors[] = {
@@ -377,6 +385,9 @@ static void laboratory_fx_sync_slot(uint32_t slot)
         laboratory_germanium_od.gain = laboratory_fx_values[slot][0];
         laboratory_germanium_od.bias = laboratory_fx_values[slot][1];
         laboratory_germanium_od.volts = laboratory_fx_values[slot][2];
+    } else if (slot == 2u) {
+        laboratory_bassballs.response = laboratory_fx_values[slot][0];
+        laboratory_bassballs.distortion = laboratory_fx_values[slot][1];
     }
 }
 
@@ -869,6 +880,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         laboratory_fx_sync_slot(0u);
     if (laboratory_fx_slot_enabled[1])
         laboratory_fx_sync_slot(1u);
+    if (laboratory_fx_slot_enabled[2])
+        laboratory_fx_sync_slot(2u);
 
     laboratory_scope_sequence++;
     for (uint32_t index = 0u; index < n; ++index) {
