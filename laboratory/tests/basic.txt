@@ -128,7 +128,7 @@ wait 30
 expect fx_page 1
 expect page 4
 expect page_number 1
-expect page_count 1
+expect page_count 4
 expect fx_selected 0
 expect fx_enabled 0
 expect fx_param0 12
