@@ -46,21 +46,24 @@ audio samples. The display draws Left in blue and Right in amber/yellow in two
 compact lanes. It has no trigger, timebase, or freeze controls yet. Its
 vertical display gain is automatic and display-only: one shared gain is
 calculated from the most recent completed Left/Right output peak, clamped to
-1x--16x, gently smoothed in the foreground, and shown as `AUTO Nx`. The
+1x--4x, gently smoothed in the foreground, and shown as `AUTO Nx`. The
 target is approximately 62.5% of each lane's available height. Both lanes use
 the same gain so their relative balance remains meaningful.
 
 ## Two-channel generator
 
 The Laboratory home screen is a stub that shows the live two-lane scope and
-reserves K1-K4 for the future effect-chain switches. The detailed controls
+reserves K1-K4 for the effect-chain switches. The detailed controls
 are organized into two Foundation page families:
 
 - `FUNCTION GEN`, entered and cycled with SEL; and
-- `SCOPE`, entered and cycled with ENV.
+- `SCOPE`, entered and cycled through two pages with ENV.
 
 HOME exits either family back to the home screen. The numeric `MEASURE` view
 remains available through GLO. FX remains its own page family.
+For now, SCOPE pages `1/2` and `2/2` are intentionally identical; both retain
+the existing SELECT scale and K1-K4 trace offset/zoom controls. The second page
+is reserved for a later FX-bypass control layout.
 
 The generator produces two real output lanes. Channel A feeds Left and
 Channel B feeds Right. Their initial settings are linked, so the existing
@@ -69,8 +72,8 @@ channels have separate phase accumulators and are passed through the FX path
 as Left/Right samples; independent A/B controls remain future scope.
 
 The generator controls are available on the GEN family. The home screen's
-effect switches remain inert until the Laboratory FX-chain interface is
-defined. OCT- selects the active A/Left channel and OCT+ selects the active
+effect switches are the registered FX bypass controls. OCT- selects the active
+A/Left channel and OCT+ selects the active
 B/Right channel. The selection is currently a control-target and interface
 contract; the linked generator settings still produce identical lanes.
 

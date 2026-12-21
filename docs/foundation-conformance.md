@@ -10,13 +10,13 @@ verification matrix for the current product.
 | --- | --- | --- |
 | Framework snapshot | Common helpers synchronized from Foundation commit `1ebfc2cdd263517250e5b6365d2fad80ef5f3ce8` | Verified |
 | Gesture routing | `FmGestureRouter` handles PLAY, HOME, GLO, EDIT, and SEL gestures | Verified |
-| Page controller | GLO family contains `MEASURE` and `SCOPE`; HOME exits; GLO cycles | Verified |
+| Page controller | GLO enters `MEASURE`; ENV enters and cycles the two-page `SCOPE` family; HOME exits | Verified |
 | Standard Credits | Long EDIT enters; EDIT remains lit; HOME exits | Verified |
 | DEV convention | EDIT held at boot enters a power-cycle-only DEV modal; SEL changes DEV pages | Verified |
 | Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
 | LED composition | `FmLedFrame` composes transport, page, Credits, DEV, and touch-key states | Verified |
 | Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
-| Foundation Library FX route | One pinned dual-lane Bit Crusher with Foundation-style FX page, bypass, and parameter controls | Initial slice verified |
+| Foundation Library FX route | Pinned dual-lane Bit Crusher and Germanium OD with Foundation-style FX pages, bypass, and parameter controls | Verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
 
 ## Product-owned extensions
@@ -42,7 +42,7 @@ are not consumed by Laboratory:
 
 - note ownership and the shared MIDI input pump;
 - arpeggiation;
-- Germanium OD and Bass Balls effects, and multi-effect chaining;
+- Bass Balls and future effects;
 - LFO modulation;
 - deferred persistence.
 
@@ -68,7 +68,7 @@ product gains those requirements.
 - 240×240 splash renders correctly;
 - generator waveform, frequency, digit, duty, and PLAY controls work;
 - USB stereo input reaches both scope lanes and output;
-- MEASURE and SCOPE pages show `1/2` and `2/2` and exit with HOME;
+- MEASURE exits with HOME; ENV cycles SCOPE `1/2` and `2/2`, and HOME exits;
 - PLAY starts/stops the generator from both pages;
 - Credits uses long EDIT to enter and HOME to exit;
 - DEV entry, SEL page cycling, identity display, and power-cycle exit work;

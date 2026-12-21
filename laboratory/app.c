@@ -61,18 +61,20 @@ enum {
     LAB_SCOPE_GRAPH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_GEN = 1u,
-    LAB_PAGE_SCOPE = 2u,
+    LAB_PAGE_SCOPE_1 = 2u,
     LAB_PAGE_MEASURE = 3u,
     LAB_PAGE_FX_1 = 4u,
     LAB_PAGE_FX_2 = 5u,
     LAB_PAGE_FX_3 = 6u,
     LAB_PAGE_FX_4 = 7u,
+    LAB_PAGE_SCOPE_2 = 8u,
+    LAB_PAGE_SCOPE = LAB_PAGE_SCOPE_1,
     LAB_PAGE_FX = LAB_PAGE_FX_1,
     LAB_PAGE_FAMILY_GEN = 1u,
     LAB_PAGE_FAMILY_SCOPE = 2u,
     LAB_PAGE_FAMILY_GLO = 3u,
     LAB_PAGE_FAMILY_FX = 4u,
-    LAB_PAGE_COUNT = 7u,
+    LAB_PAGE_COUNT = 8u,
     LAB_FX_PARAMETER_COUNT = 4u,
     LAB_FX_SLOT_COUNT = 4u
 };
@@ -161,6 +163,11 @@ static int laboratory_is_fx_page(uint8_t page)
     return page >= LAB_PAGE_FX_1 && page <= LAB_PAGE_FX_4;
 }
 
+static int laboratory_is_scope_page(uint8_t page)
+{
+    return page == LAB_PAGE_SCOPE_1 || page == LAB_PAGE_SCOPE_2;
+}
+
 static const FoundationLibraryEffect *laboratory_fx_effect_for_slot(
     uint32_t slot)
 {
@@ -189,7 +196,9 @@ static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
 static const FmPageDescriptor laboratory_page_descriptors[] = {
     {LAB_PAGE_GEN, LAB_PAGE_FAMILY_GEN, B_SEL, B_HOME,
      FM_PAGE_SHORT, 0u},
-    {LAB_PAGE_SCOPE, LAB_PAGE_FAMILY_SCOPE, B_ENV, B_HOME,
+    {LAB_PAGE_SCOPE_1, LAB_PAGE_FAMILY_SCOPE, B_ENV, B_HOME,
+     FM_PAGE_SHORT, 0u},
+    {LAB_PAGE_SCOPE_2, LAB_PAGE_FAMILY_SCOPE, B_ENV, B_HOME,
      FM_PAGE_SHORT, 0u},
     {LAB_PAGE_MEASURE, LAB_PAGE_FAMILY_GLO, B_GLO, B_HOME,
      FM_PAGE_SHORT, 0u},
@@ -290,7 +299,7 @@ static void draw_laboratory_scope_graph(void)
 static void laboratory_render_begin(void *context)
 {
     (void)context;
-    if (laboratory_pages.active_id == LAB_PAGE_SCOPE)
+    if (laboratory_is_scope_page(laboratory_pages.active_id))
         draw_laboratory_scope_graph();
     else
         cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
@@ -1261,7 +1270,7 @@ static void laboratory_scope_draw_segment(int32_t x0, int32_t y0,
 static void laboratory_draw_scope(uint32_t display_gain_q8)
 {
     const uint8_t dedicated_scope =
-        laboratory_pages.active_id == LAB_PAGE_SCOPE;
+        laboratory_is_scope_page(laboratory_pages.active_id);
     const int32_t left_center = dedicated_scope ? 124 : 180;
     const int32_t right_center = dedicated_scope ? 124 : 200;
     const int32_t half_height = dedicated_scope ? 82 : 8;
@@ -1768,7 +1777,7 @@ static void laboratory_draw_ui(void)
         return;
     }
 
-    if (laboratory_pages.active_id == LAB_PAGE_SCOPE) {
+    if (laboratory_is_scope_page(laboratory_pages.active_id)) {
         laboratory_draw_product_scope_page();
         return;
     }
@@ -1876,7 +1885,7 @@ static void laboratory_update_encoders(void)
             }
             return;
         }
-        if (laboratory_pages.active_id == LAB_PAGE_SCOPE) {
+        if (laboratory_is_scope_page(laboratory_pages.active_id)) {
             uint32_t channel = laboratory_active_channel;
             int32_t scale_delta = fm_encoder_accelerated_delta(
                 &laboratory_encoder_acceleration[EN_SELECT],
