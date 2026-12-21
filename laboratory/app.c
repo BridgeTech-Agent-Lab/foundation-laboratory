@@ -77,7 +77,9 @@ enum {
     LAB_PAGE_FAMILY_FX = 4u,
     LAB_PAGE_COUNT = 8u,
     LAB_FX_PARAMETER_COUNT = 4u,
-    LAB_FX_SLOT_COUNT = 4u
+    LAB_FX_SLOT_COUNT = 4u,
+    LAB_BITCRUSHER_LOW_BITS = 4u,
+    LAB_BITCRUSHER_GAIN_SHIFT = 2u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -187,11 +189,49 @@ static void *laboratory_fx_state_for_slot(uint32_t slot)
     return 0;
 }
 
+static uint8_t laboratory_bitcrusher_gain_shift(void)
+{
+    return laboratory_bitcrusher.bits <= LAB_BITCRUSHER_LOW_BITS
+        ? LAB_BITCRUSHER_GAIN_SHIFT : 0u;
+}
+
+static int32_t laboratory_bitcrusher_gain_in(
+    int32_t sample, uint8_t shift)
+{
+    const int32_t positive_limit =
+        FOUNDATION_LIBRARY_AUDIO_MAX >> shift;
+    const int32_t negative_limit =
+        (FOUNDATION_LIBRARY_AUDIO_MAX + 1) >> shift;
+
+    if (sample > positive_limit)
+        return FOUNDATION_LIBRARY_AUDIO_MAX;
+    if (sample < -negative_limit)
+        return -((int32_t)FOUNDATION_LIBRARY_AUDIO_MAX) - 1;
+    return sample << shift;
+}
+
+static int32_t laboratory_bitcrusher_gain_out(
+    int32_t sample, uint8_t shift)
+{
+    return shift ? sample / (int32_t)(1u << shift) : sample;
+}
+
 static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
 {
-    if (laboratory_fx_slot_enabled[0])
+    if (laboratory_fx_slot_enabled[0]) {
+        const uint8_t gain_shift = laboratory_bitcrusher_gain_shift();
+
+        if (gain_shift) {
+            *left = laboratory_bitcrusher_gain_in(*left, gain_shift);
+            *right = laboratory_bitcrusher_gain_in(*right, gain_shift);
+        }
         foundation_library_bitcrusher_process(
             &laboratory_bitcrusher, left, right, 1u);
+        if (gain_shift) {
+            *left = laboratory_bitcrusher_gain_out(*left, gain_shift);
+            *right = laboratory_bitcrusher_gain_out(*right, gain_shift);
+        }
+    }
     if (laboratory_fx_slot_enabled[1])
         foundation_library_germanium_od_process(
             &laboratory_germanium_od, left, right, 1u);
