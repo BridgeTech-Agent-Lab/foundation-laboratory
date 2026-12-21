@@ -1726,8 +1726,10 @@ static void laboratory_update_encoders(void)
         if (laboratory_is_fx_page(laboratory_pages.active_id)) {
             uint32_t slot = laboratory_fx_page_slot(
                 laboratory_pages.active_id);
+            const FoundationLibraryEffect *effect =
+                laboratory_fx_effect_for_slot(slot);
 
-            if (slot != 0u)
+            if (!effect)
                 return;
             int32_t select_delta = fm_encoder_accelerated_delta(
                 &laboratory_encoder_acceleration[EN_SELECT],
@@ -1738,10 +1740,6 @@ static void laboratory_update_encoders(void)
                 if (!laboratory_fx_slot_enabled[slot])
                     laboratory_fx_reset_slot(slot);
             }
-            const FoundationLibraryEffect *effect =
-                laboratory_fx_effect_for_slot(slot);
-            if (!effect)
-                return;
             for (uint32_t index = 0u;
                  index < effect->parameter_count; ++index) {
                 int32_t delta = fm_encoder_accelerated_delta(
