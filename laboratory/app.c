@@ -1358,6 +1358,22 @@ static void laboratory_draw_scope_stats(void)
     }
 }
 
+static void laboratory_draw_scope_fx_status(void)
+{
+    static const int32_t x[] = {8, 56, 104, 152};
+    static const char *const slot_names[] = {"F1", "F2", "F3", "F4"};
+
+    for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
+        const char *state = laboratory_fx_slot_registered[slot]
+            ? (laboratory_fx_slot_enabled[slot] ? "ON" : "OFF") : "--";
+
+        cv_text(x[slot], 214, &FONT_T, slot_names[slot], C_GRAY);
+        cv_text(x[slot] + 14, 214, &FONT_T, state,
+                laboratory_fx_slot_registered[slot]
+                    ? C_HI : C_DIM);
+    }
+}
+
 static void laboratory_page_strings(char *number, char *count)
 {
     laboratory_int_text((int32_t)fm_page_controller_page_number(
@@ -1428,6 +1444,8 @@ static void laboratory_draw_product_scope_page(void)
     fm_render_text(&laboratory_render_ops, 220, 10, page_count,
                    FM_RENDER_SMALL_VALUE);
     laboratory_draw_scope(display_gain);
+    if (laboratory_pages.active_id == LAB_PAGE_SCOPE_2)
+        laboratory_draw_scope_fx_status();
     laboratory_draw_scope_stats();
     fm_render_end(&laboratory_render_ops);
 }
@@ -1886,6 +1904,20 @@ static void laboratory_update_encoders(void)
             return;
         }
         if (laboratory_is_scope_page(laboratory_pages.active_id)) {
+            if (laboratory_pages.active_id == LAB_PAGE_SCOPE_2) {
+                for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
+                    int32_t delta = fm_encoder_accelerated_delta(
+                        &laboratory_encoder_acceleration[EN_K1 + slot],
+                        plat_enc(EN_K1 + slot));
+
+                    if (!delta || !laboratory_fx_slot_registered[slot])
+                        continue;
+                    laboratory_fx_slot_enabled[slot] = delta > 0;
+                    if (!laboratory_fx_slot_enabled[slot])
+                        laboratory_fx_reset_slot(slot);
+                }
+                return;
+            }
             uint32_t channel = laboratory_active_channel;
             int32_t scale_delta = fm_encoder_accelerated_delta(
                 &laboratory_encoder_acceleration[EN_SELECT],

@@ -87,6 +87,20 @@ wait 30
 expect page 8
 expect page_number 2
 expect page_count 2
+expect fx_slot0 0
+expect fx_slot1 0
+turn K1 1
+expect fx_slot0 1
+turn K1 -1
+expect fx_slot0 0
+turn K2 1
+expect fx_slot1 1
+turn K2 -1
+expect fx_slot1 0
+turn K3 1
+expect fx_slot2 0
+turn K4 -1
+expect fx_slot3 0
 tap ENV
 wait 30
 expect page 2

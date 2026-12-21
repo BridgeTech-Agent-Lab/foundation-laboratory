@@ -61,9 +61,10 @@ are organized into two Foundation page families:
 
 HOME exits either family back to the home screen. The numeric `MEASURE` view
 remains available through GLO. FX remains its own page family.
-For now, SCOPE pages `1/2` and `2/2` are intentionally identical; both retain
-the existing SELECT scale and K1-K4 trace offset/zoom controls. The second page
-is reserved for a later FX-bypass control layout.
+SCOPE `1/2` retains the existing SELECT scale and K1-K4 trace offset/zoom
+controls. SCOPE `2/2` keeps SELECT for scale and repurposes K1-K4 as FX slot
+bypass controls; unregistered slots remain inert and their states are shown in
+the footer.
 
 The generator produces two real output lanes. Channel A feeds Left and
 Channel B feeds Right. Their initial settings are linked, so the existing

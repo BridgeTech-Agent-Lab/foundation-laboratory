@@ -68,7 +68,8 @@ product gains those requirements.
 - 240×240 splash renders correctly;
 - generator waveform, frequency, digit, duty, and PLAY controls work;
 - USB stereo input reaches both scope lanes and output;
-- MEASURE exits with HOME; ENV cycles SCOPE `1/2` and `2/2`, and HOME exits;
+- MEASURE exits with HOME; ENV cycles SCOPE `1/2` and `2/2`, with HOME exit;
+  SCOPE `2/2` provides the registered FX-slot bypass controls;
 - PLAY starts/stops the generator from both pages;
 - Credits uses long EDIT to enter and HOME to exit;
 - DEV entry, SEL page cycling, identity display, and power-cycle exit work;
