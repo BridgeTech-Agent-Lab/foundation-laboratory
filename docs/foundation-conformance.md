@@ -29,6 +29,7 @@ Laboratory retains ownership of the function-generator and measurement layer:
 - USB stereo input routing;
 - Left/Right scope trace collection;
 - numeric measurement windows and metric selection.
+- the final post-chain `MAIN` output trim and its safe boot default.
 - Foundation Library source selection, effect bypass, and parameter mapping.
 
 These are not Foundation services because they are specific to Laboratory’s

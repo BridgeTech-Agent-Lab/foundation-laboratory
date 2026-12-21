@@ -65,6 +65,9 @@ return to the main view.
 
 Press `GLO` to open the measurement view. The display can show peak, RMS,
 mean, peak-to-peak, and clipping values for the current signal path.
+`K1` adjusts the final `MAIN` output trim from approximately −24 dB to 0 dB;
+Laboratory starts at approximately −18 dB. This control is after the complete
+effect chain, so it changes delivered level without changing effect drive.
 
 ## Effect test bench
 
@@ -129,6 +132,7 @@ and its product-specific boundaries are described in the
 ## Further reading
 
 - [Effect routing](docs/laboratory-fx-routing.md)
+- [Output level](docs/laboratory-output-level.md)
 - [Measurement contract](docs/laboratory-measurement-contract.md)
 - [Signal and DC/CV boundary](docs/laboratory-signal-contract.md)
 - [Foundation conformance](docs/foundation-conformance.md)

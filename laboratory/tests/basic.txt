@@ -81,6 +81,14 @@ expect page_number 1
 expect page_count 1
 expect glo_led 1
 expect home_led 1
+expect main_db -18
+expect main_gain_q12 516
+turn K1 2
+expect main_db -16
+expect main_gain_q12 649
+turn K1 -2
+expect main_db -18
+expect main_gain_q12 516
 tap ENV
 wait 30
 expect page 2

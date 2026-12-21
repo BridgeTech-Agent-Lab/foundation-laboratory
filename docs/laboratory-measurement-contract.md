@@ -12,7 +12,7 @@ Measurements are reported from one of two current domains:
 - `MODEL`: the mathematical signal requested by Laboratory; and
 - `USB IN`: the stereo audio stream received from the computer over USB; and
 - `DIGITAL OUT`: the rendered signed Q23 samples delivered to the FM-1 audio
-  path.
+  path after the Laboratory `MAIN` output trim.
 
 `PHYSICAL OUT` is only a capability placeholder. The current project does not
 define voltage units, calibration storage, voltage feedback, or a CV API. A
@@ -104,6 +104,12 @@ For each selected channel, the measurement service may report:
 The initial units are signed Q23 and normalized dBFS where useful. The service
 must not present volts or imply calibrated physical voltage on the current
 target.
+
+Laboratory's `MAIN` output trim is applied after the generator and complete FX
+chain. Scope capture and numeric output measurements observe that post-trim
+signal, while the trim itself does not alter the generator or effect
+parameters. The trim is a Laboratory safety/output feature, not part of the
+Foundation Library effect contract.
 
 ## Sampling and update rules
 
