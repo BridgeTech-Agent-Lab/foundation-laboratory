@@ -42,7 +42,7 @@ enum {
     LAB_SCOPE_DECIMATION = 2u,
     LAB_SCOPE_TARGET_Q15 = 20480u,
     LAB_SCOPE_GAIN_Q8_ONE = 256u,
-    LAB_SCOPE_GAIN_Q8_MAX = 4096u,
+    LAB_SCOPE_GAIN_Q8_MAX = 2048u,
     LAB_SCOPE_ZOOM_MIN_Q8 = 64u,
     LAB_SCOPE_ZOOM_DEFAULT_Q8 = 256u,
     LAB_SCOPE_ZOOM_MAX_Q8 = 1024u,
@@ -97,10 +97,14 @@ static FmMeasurementBank laboratory_input_measurement;
 static FmMeasurementBank laboratory_output_measurement;
 static int16_t laboratory_scope_left[LAB_SCOPE_HISTORY_POINTS];
 static int16_t laboratory_scope_right[LAB_SCOPE_HISTORY_POINTS];
+static int16_t laboratory_scope_render_left[LAB_SCOPE_HISTORY_POINTS];
+static int16_t laboratory_scope_render_right[LAB_SCOPE_HISTORY_POINTS];
 static uint16_t laboratory_scope_write;
+static uint16_t laboratory_scope_render_write;
 static uint8_t laboratory_scope_skip;
 static uint8_t laboratory_scope_ready;
 static uint32_t laboratory_scope_gain_q8;
+static volatile uint32_t laboratory_scope_sequence;
 static uint16_t laboratory_scope_scale_q8;
 static uint8_t laboratory_active_channel;
 static int16_t laboratory_scope_x_offset[2];
@@ -620,11 +624,15 @@ void app_init(void)
     for (uint32_t index = 0u; index < LAB_SCOPE_HISTORY_POINTS; ++index) {
         laboratory_scope_left[index] = 0;
         laboratory_scope_right[index] = 0;
+        laboratory_scope_render_left[index] = 0;
+        laboratory_scope_render_right[index] = 0;
     }
     laboratory_scope_write = 0u;
+    laboratory_scope_render_write = 0u;
     laboratory_scope_skip = 0u;
     laboratory_scope_ready = 0u;
     laboratory_scope_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
+    laboratory_scope_sequence = 0u;
     laboratory_scope_scale_q8 = LAB_SCOPE_SCALE_DEFAULT_Q8;
     laboratory_active_channel = 0u;
     for (uint32_t channel = 0u; channel < 2u; ++channel) {
@@ -661,6 +669,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     if (laboratory_fx_enabled)
         laboratory_fx_sync_parameters();
 
+    laboratory_scope_sequence++;
     for (uint32_t index = 0u; index < n; ++index) {
         int32_t output_left;
         int32_t output_right;
@@ -719,6 +728,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 &laboratory_output_measurement, output_left, output_right);
         }
     }
+    laboratory_scope_sequence++;
 }
 
 void app_panic(void)
@@ -858,6 +868,30 @@ static int32_t laboratory_scope_abs(int32_t value)
     return value < 0 ? -value : value;
 }
 
+/* Copy a coherent render window so the audio callback cannot tear the newest
+ * part of the waveform while the foreground renderer is reading it. */
+static void laboratory_scope_snapshot(void)
+{
+    for (uint32_t attempt = 0u; attempt < 3u; ++attempt) {
+        uint32_t before = laboratory_scope_sequence;
+        uint16_t write;
+
+        if (before & 1u)
+            continue;
+        write = laboratory_scope_write;
+        for (uint32_t index = 0u; index < LAB_SCOPE_HISTORY_POINTS;
+             ++index) {
+            laboratory_scope_render_left[index] = laboratory_scope_left[index];
+            laboratory_scope_render_right[index] = laboratory_scope_right[index];
+        }
+        if (before == laboratory_scope_sequence
+            && !(laboratory_scope_sequence & 1u)) {
+            laboratory_scope_render_write = write;
+            return;
+        }
+    }
+}
+
 /* Map bipolar Q15 data into a centered vertical viewport at any origin. */
 static int32_t laboratory_scope_map_y(int32_t sample_q15,
                                       int32_t center_y,
@@ -920,8 +954,8 @@ static uint32_t laboratory_scope_trigger_index(uint8_t channel,
                                                 uint32_t window)
 {
     const int16_t *samples = channel
-        ? laboratory_scope_right : laboratory_scope_left;
-    int32_t search_start = (int32_t)laboratory_scope_write
+        ? laboratory_scope_render_right : laboratory_scope_render_left;
+    int32_t search_start = (int32_t)laboratory_scope_render_write
         - (int32_t)window;
     uint32_t target = window / 4u;
     uint32_t best_index = 0u;
@@ -993,6 +1027,8 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
     int32_t previous_right_x = 0;
     int32_t previous_right_y = 0;
 
+    laboratory_scope_snapshot();
+
     if (!dedicated_scope) {
         cv_rect(20, 168, 200, 42, C_LINE);
         cv_rect(30, left_center, 188, 1, C_DIM);
@@ -1012,11 +1048,11 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
         x = trace_x + (int32_t)((point * trace_width) /
                            (LAB_SCOPE_DISPLAY_POINTS - 1u));
         left_y = laboratory_scope_map_y(
-            laboratory_scope_left[left_index], left_center, half_height,
+            laboratory_scope_render_left[left_index], left_center, half_height,
             display_gain_q8, laboratory_scope_y_offset[0],
             laboratory_scope_y_zoom_q8[0]);
         right_y = laboratory_scope_map_y(
-            laboratory_scope_right[right_index], right_center, half_height,
+            laboratory_scope_render_right[right_index], right_center, half_height,
             display_gain_q8, laboratory_scope_y_offset[1],
             laboratory_scope_y_zoom_q8[1]);
         if (point) {
