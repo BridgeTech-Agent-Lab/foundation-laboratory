@@ -48,6 +48,12 @@ expect duty_cycle 69
 expect frequency_centihz 44010
 tap OCT-
 wait 30
+turn K1 1
+expect fx_slot0 1
+turn K1 -1
+expect fx_slot0 0
+turn K2 1
+expect fx_slot1 0
 press EDIT
 wait 1600
 expect credits_page 1

@@ -1,15 +1,19 @@
 # Laboratory FX routing
 
 Laboratory uses the Foundation Library as the controlled test path for
-reusable effects. The first implementation deliberately contains one
-registered effect so the routing, bypass, measurement, and scope behavior can
-be validated before a larger effect catalog or chain is added.
+reusable effects. The first chain implementation provides four ordered stereo
+slots. Bit Crusher is registered in slot 1; slots 2–4 are explicit empty
+reservations for later Foundation Library modules. This lets the routing and
+bypass contract be tested before the larger effect catalog is complete.
 
 ## Current path
 
 ```text
 MODEL or USB IN
-      -> Bit Crusher (optional)
+      -> FX slot 1: Bit Crusher (optional)
+      -> FX slot 2: empty
+      -> FX slot 3: empty
+      -> FX slot 4: empty
       -> DIGITAL OUT
       -> measurement and Left/Right scope capture
 ```
@@ -23,6 +27,9 @@ Library owns the effect algorithm and its parameter definitions.
 
 - `FX` enters the FX page.
 - `HOME` exits the FX page.
+- On the Home page, `K1`–`K4` represent the four ordered chain slots.
+- `K1` toggles the registered Bit Crusher; `K2`–`K4` are reserved empty slots
+  until their Library effects are registered and therefore remain inactive.
 - Turning `SELECT` clockwise enables the registered effect; turning it
   counterclockwise bypasses it.
 - `K1` edits Bit Crusher bits.
@@ -30,10 +37,10 @@ Library owns the effect algorithm and its parameter definitions.
 - `K3` edits wet/dry mix.
 - `K4` edits output level.
 
-The effect is bypassed at boot. The current registered effect is the pinned
-Foundation Library Bit Crusher. Repeated `FX` presses retain the Foundation
-family-routing contract and are reserved for cycling additional registered
-effects when they are added.
+All slots are bypassed at boot. The current registered effect is the pinned
+Foundation Library Bit Crusher in slot 1. Repeated `FX` presses retain the
+Foundation family-routing contract and are reserved for cycling additional
+registered effect pages when they are added.
 
 ## Evidence boundary
 

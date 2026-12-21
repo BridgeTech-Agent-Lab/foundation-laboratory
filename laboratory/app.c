@@ -68,7 +68,8 @@ enum {
     LAB_PAGE_FAMILY_GLO = 3u,
     LAB_PAGE_FAMILY_FX = 4u,
     LAB_PAGE_COUNT = 4u,
-    LAB_FX_PARAMETER_COUNT = 4u
+    LAB_FX_PARAMETER_COUNT = 4u,
+    LAB_FX_SLOT_COUNT = 4u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -125,13 +126,23 @@ static uint8_t laboratory_credits_page;
 static uint8_t laboratory_boot_sampled;
 static uint8_t laboratory_developer_ui;
 static uint8_t laboratory_developer_page;
-static uint8_t laboratory_fx_enabled;
+static uint8_t laboratory_fx_slot_enabled[LAB_FX_SLOT_COUNT];
 static uint8_t laboratory_fx_selected;
 static uint8_t laboratory_fx_values[LAB_FX_PARAMETER_COUNT];
 static FoundationLibraryBitCrusher laboratory_bitcrusher;
 
 static const FoundationLibraryEffect *const laboratory_fx_effect =
     &foundation_library_bitcrusher_effect;
+static const uint8_t laboratory_fx_slot_registered[LAB_FX_SLOT_COUNT] = {
+    1u, 0u, 0u, 0u
+};
+
+static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
+{
+    if (laboratory_fx_slot_enabled[0])
+        foundation_library_bitcrusher_process(
+            &laboratory_bitcrusher, left, right, 1u);
+}
 
 static const FmPageDescriptor laboratory_page_descriptors[] = {
     {LAB_PAGE_GEN, LAB_PAGE_FAMILY_GEN, B_SEL, B_HOME,
@@ -618,8 +629,9 @@ void app_init(void)
     laboratory_boot_sampled = 0u;
     laboratory_developer_ui = 0u;
     laboratory_developer_page = 0u;
-    laboratory_fx_enabled = 0u;
     laboratory_fx_selected = 0u;
+    for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
+        laboratory_fx_slot_enabled[slot] = 0u;
     for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index)
         laboratory_fx_values[index] = (uint8_t)
             laboratory_fx_effect->parameters[index].initial;
@@ -680,7 +692,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     const int32_t *usb_input = laboratory_usb_active
         ? plat_usb_audio_in() : 0;
 
-    if (laboratory_fx_enabled)
+    if (laboratory_fx_slot_enabled[0])
         laboratory_fx_sync_parameters();
 
     laboratory_scope_sequence++;
@@ -717,13 +729,14 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
         }
 
-        if (laboratory_fx_enabled && (laboratory_running || usb_input)) {
+        if (laboratory_fx_slot_enabled[0]
+            && (laboratory_running || usb_input)) {
             /* Keep the audio callback on the direct, target-visible effect
              * path. The descriptor remains the registry/UI contract; the
              * first Laboratory module is called directly to avoid an
              * indirect DSP call in the real-time callback. */
-            foundation_library_bitcrusher_process(
-                &laboratory_bitcrusher, &output_left, &output_right, 1u);
+            laboratory_fx_chain_process(
+                &output_left, &output_right);
         }
 
         uint32_t output_peak = laboratory_magnitude(output_left);
@@ -1233,8 +1246,9 @@ static void laboratory_draw_fx_page(void)
     fm_render_text(&laboratory_render_ops, 8, 62, "SELECT",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 62, 62,
-                   laboratory_fx_enabled ? "ON" : "OFF",
-                   laboratory_fx_enabled ? FM_RENDER_VALUE : FM_RENDER_DIM);
+                   laboratory_fx_slot_enabled[0] ? "ON" : "OFF",
+                   laboratory_fx_slot_enabled[0]
+                       ? FM_RENDER_VALUE : FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 126, 62,
                    "BIT CRUSHER", FM_RENDER_SMALL_VALUE);
 
@@ -1334,10 +1348,17 @@ static void laboratory_draw_home_page(void)
                    FM_RENDER_VALUE);
     fm_render_text(&laboratory_render_ops, 126, 42, "FX CHAIN",
                    FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 126, 62, "K1 K2 K3 K4",
-                   FM_RENDER_VALUE);
-    fm_render_text(&laboratory_render_ops, 126, 94,
-                   "OFF / OFF / OFF / OFF", FM_RENDER_DIM);
+    fm_render_text(&laboratory_render_ops, 126, 62,
+                   laboratory_fx_slot_enabled[0]
+                       ? "K1 BIT ON" : "K1 BIT OFF",
+                   laboratory_fx_slot_enabled[0]
+                       ? FM_RENDER_VALUE : FM_RENDER_DIM);
+    fm_render_text(&laboratory_render_ops, 126, 82, "K2 EMPTY",
+                   FM_RENDER_DIM);
+    fm_render_text(&laboratory_render_ops, 126, 102, "K3 EMPTY",
+                   FM_RENDER_DIM);
+    fm_render_text(&laboratory_render_ops, 126, 122, "K4 EMPTY",
+                   FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 8, 140, "A=L B=R",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 126, 140,
@@ -1471,8 +1492,9 @@ static void laboratory_draw_ui(void)
         signature, laboratory_developer_ui);
     signature = fm_display_signature_mix(
         signature, laboratory_developer_page);
-    signature = fm_display_signature_mix(
-        signature, laboratory_fx_enabled);
+    for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
+        signature = fm_display_signature_mix(
+            signature, laboratory_fx_slot_enabled[slot]);
     signature = fm_display_signature_mix(
         signature, laboratory_fx_selected);
     for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index)
@@ -1593,8 +1615,8 @@ static void laboratory_update_encoders(void)
                 plat_enc(EN_SELECT));
 
             if (select_delta) {
-                laboratory_fx_enabled = select_delta > 0;
-                if (!laboratory_fx_enabled)
+                laboratory_fx_slot_enabled[0] = select_delta > 0;
+                if (!laboratory_fx_slot_enabled[0])
                     laboratory_fx_reset();
             }
             for (uint32_t index = 0u;
@@ -1692,7 +1714,19 @@ static void laboratory_update_encoders(void)
         if (laboratory_pages.active_id != LAB_PAGE_GEN)
             return;
     } else {
-        /* The home stub reserves K1-K4 for the future effect chain. */
+        for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
+            int32_t delta = fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[EN_K1 + slot],
+                plat_enc(EN_K1 + slot));
+
+            if (delta) {
+                if (!laboratory_fx_slot_registered[slot])
+                    continue;
+                laboratory_fx_slot_enabled[slot] = delta > 0;
+                if (slot == 0u && !laboratory_fx_slot_enabled[slot])
+                    laboratory_fx_reset();
+            }
+        }
         return;
     }
 
@@ -1894,7 +1928,14 @@ int app_expect(const char *what, int *got)
         return 1;
     }
     if (laboratory_same_text(what, "fx_enabled")) {
-        *got = laboratory_fx_enabled;
+        *got = laboratory_fx_slot_enabled[0];
+        return 1;
+    }
+    if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
+        && what[3] == 's' && what[4] == 'l' && what[5] == 'o'
+        && what[6] == 't' && what[7] >= '0'
+        && what[7] < '0' + LAB_FX_SLOT_COUNT && what[8] == 0) {
+        *got = laboratory_fx_slot_enabled[what[7] - '0'];
         return 1;
     }
     if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
