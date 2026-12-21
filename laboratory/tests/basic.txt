@@ -24,6 +24,30 @@ wait 30
 expect active_channel 0
 expect octdn_led 1
 expect octup_led 0
+tap OCT+
+turn PRESET 1
+expect waveform 1
+turn ALGO 5
+expect duty_cycle 69
+tap SEL
+wait 30
+turn K1 1
+turn K2 1
+expect frequency_centihz 44010
+tap HOME
+wait 30
+tap OCT-
+wait 30
+expect waveform 0
+expect duty_cycle 64
+expect frequency_centihz 44000
+tap OCT+
+wait 30
+expect waveform 1
+expect duty_cycle 69
+expect frequency_centihz 44010
+tap OCT-
+wait 30
 press EDIT
 wait 1600
 expect credits_page 1

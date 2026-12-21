@@ -77,23 +77,23 @@ enum {
     ((uint16_t)((((232u) >> 3) << 11) | (((136u) >> 2) << 5) | ((30u) >> 3)))
 
 static uint32_t laboratory_phase[2];
-static uint32_t laboratory_phase_increment;
+static uint32_t laboratory_phase_increment[2];
 static uint32_t laboratory_output_peak;
 static uint32_t laboratory_input_peak;
 static uint32_t laboratory_usb_play_frames;
 static FmEncoderAcceleration laboratory_encoder_acceleration[NE];
-static uint32_t laboratory_duty_point;
-static uint32_t laboratory_triangle_rise_scale;
-static uint32_t laboratory_triangle_fall_scale;
-static uint32_t laboratory_sine_rise_scale;
-static uint32_t laboratory_sine_fall_scale;
-static uint8_t laboratory_waveform;
+static uint32_t laboratory_duty_point[2];
+static uint32_t laboratory_triangle_rise_scale[2];
+static uint32_t laboratory_triangle_fall_scale[2];
+static uint32_t laboratory_sine_rise_scale[2];
+static uint32_t laboratory_sine_fall_scale[2];
+static uint8_t laboratory_waveform[2];
 static uint8_t laboratory_running;
-static uint8_t laboratory_duty_cycle;
-static uint32_t laboratory_frequency_centihz[LAB_WAVEFORM_COUNT];
-static uint32_t laboratory_effective_frequency_centihz;
-static uint8_t laboratory_frequency_initialized[LAB_WAVEFORM_COUNT];
-static uint8_t laboratory_frequency_digit;
+static uint8_t laboratory_duty_cycle[2];
+static uint32_t laboratory_frequency_centihz[2][LAB_WAVEFORM_COUNT];
+static uint32_t laboratory_effective_frequency_centihz[2];
+static uint8_t laboratory_frequency_initialized[2][LAB_WAVEFORM_COUNT];
+static uint8_t laboratory_frequency_digit[2];
 static uint8_t laboratory_usb_active;
 static uint8_t laboratory_measurement_metric;
 static FmMeasurementBank laboratory_input_measurement;
@@ -321,7 +321,7 @@ static void laboratory_fx_parameter_text(uint32_t index, char *out)
     laboratory_int_text(laboratory_fx_values[index], out);
 }
 
-static int32_t laboratory_sine_q15(uint32_t phase);
+static int32_t laboratory_sine_q15(uint32_t phase, uint8_t channel);
 
 static void draw_laboratory_splash_row(const uint8_t *row, uint32_t y)
 {
@@ -433,60 +433,63 @@ void app_splash(void)
 #endif
 }
 
-static int32_t laboratory_waveform_q15(uint32_t phase, uint8_t waveform)
+static int32_t laboratory_waveform_q15(uint32_t phase, uint8_t channel)
 {
+    uint8_t waveform = laboratory_waveform[channel];
+
     switch (waveform) {
     case LAB_SINE:
-        return laboratory_sine_q15(phase);
+        return laboratory_sine_q15(phase, channel);
     case LAB_TRIANGLE:
     {
         uint32_t position = phase >> 16;
         uint32_t level;
 
-        if (position < laboratory_duty_point) {
-            level = (position * laboratory_triangle_rise_scale) >> 16;
+        if (position < laboratory_duty_point[channel]) {
+            level = (position * laboratory_triangle_rise_scale[channel]) >> 16;
             return (int32_t)level - 32768;
         }
-        level = ((position - laboratory_duty_point) *
-                 laboratory_triangle_fall_scale) >> 16;
+        level = ((position - laboratory_duty_point[channel]) *
+                 laboratory_triangle_fall_scale[channel]) >> 16;
         return 32767 - (int32_t)level;
     }
     case LAB_SQUARE:
-        return phase < ((uint32_t)laboratory_duty_cycle << 25)
+        return phase < ((uint32_t)laboratory_duty_cycle[channel] << 25)
             ? 32767 : -32768;
     default:
         return 0;
     }
 }
 
-static int32_t laboratory_sine_q15(uint32_t phase)
+static int32_t laboratory_sine_q15(uint32_t phase, uint8_t channel)
 {
     uint32_t position = phase >> 16;
     uint32_t shaped_phase;
 
-    if (position < laboratory_duty_point) {
-        shaped_phase = (position * laboratory_sine_rise_scale) >> 16;
+    if (position < laboratory_duty_point[channel]) {
+        shaped_phase = (position * laboratory_sine_rise_scale[channel]) >> 16;
     } else {
-        shaped_phase = 32768u + ((position - laboratory_duty_point) *
-                                 laboratory_sine_fall_scale >> 16);
+        shaped_phase = 32768u + ((position - laboratory_duty_point[channel]) *
+                                 laboratory_sine_fall_scale[channel] >> 16);
     }
     return fm_lfo_sine_q15(shaped_phase << 16);
 }
 
-static void laboratory_update_duty_shape(void)
+static void laboratory_update_duty_shape(uint8_t channel)
 {
-    uint32_t rise = ((uint32_t)laboratory_duty_cycle * 65535u) / 127u;
+    uint32_t rise = ((uint32_t)laboratory_duty_cycle[channel] * 65535u) /
+        127u;
     uint32_t fall = 65535u - rise;
 
     if (!rise)
         rise = 1u;
     if (!fall)
         fall = 1u;
-    laboratory_duty_point = rise;
-    laboratory_triangle_rise_scale = (65535u << 16) / rise;
-    laboratory_triangle_fall_scale = (65535u << 16) / fall;
-    laboratory_sine_rise_scale = (32768u << 16) / rise;
-    laboratory_sine_fall_scale = (32768u << 16) / fall;
+    laboratory_duty_point[channel] = rise;
+    laboratory_triangle_rise_scale[channel] = (65535u << 16) / rise;
+    laboratory_triangle_fall_scale[channel] = (65535u << 16) / fall;
+    laboratory_sine_rise_scale[channel] = (32768u << 16) / rise;
+    laboratory_sine_fall_scale[channel] = (32768u << 16) / fall;
 }
 
 static uint32_t laboratory_frequency_max_centihz(uint8_t waveform)
@@ -496,22 +499,24 @@ static uint32_t laboratory_frequency_max_centihz(uint8_t waveform)
         : LAB_ALL_WAVE_FREQUENCY_MAX_HZ) * LAB_CENTIHZ_PER_HZ;
 }
 
-static void laboratory_update_frequency(void)
+static void laboratory_update_frequency(uint8_t channel)
 {
     const int32_t minimum =
         (int32_t)(LAB_FREQUENCY_MIN_HZ * LAB_CENTIHZ_PER_HZ);
     const int32_t maximum =
-        (int32_t)laboratory_frequency_max_centihz(laboratory_waveform);
+        (int32_t)laboratory_frequency_max_centihz(
+            laboratory_waveform[channel]);
     int32_t effective = (int32_t)
-        laboratory_frequency_centihz[laboratory_waveform];
+        laboratory_frequency_centihz[channel][laboratory_waveform[channel]];
 
     if (effective < minimum)
         effective = minimum;
     if (effective > maximum)
         effective = maximum;
-    laboratory_effective_frequency_centihz = (uint32_t)effective;
-    laboratory_phase_increment = laboratory_phase_increment_for_frequency(
-        laboratory_effective_frequency_centihz);
+    laboratory_effective_frequency_centihz[channel] = (uint32_t)effective;
+    laboratory_phase_increment[channel] =
+        laboratory_phase_increment_for_frequency(
+            laboratory_effective_frequency_centihz[channel]);
 }
 
 static uint32_t laboratory_magnitude(int32_t sample)
@@ -652,20 +657,20 @@ void app_init(void)
     }
     for (uint32_t index = 0u; index < NE; ++index)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
-    laboratory_waveform = LAB_SINE;
     laboratory_running = 0u;
-    laboratory_duty_cycle = 64u;
-    for (uint32_t index = 0u; index < LAB_WAVEFORM_COUNT; ++index) {
-        laboratory_frequency_centihz[index] =
-            LAB_DEFAULT_FREQUENCY_HZ * LAB_CENTIHZ_PER_HZ;
-        laboratory_frequency_initialized[index] = 0u;
+    for (uint32_t channel = 0u; channel < 2u; ++channel) {
+        laboratory_waveform[channel] = LAB_SINE;
+        laboratory_duty_cycle[channel] = 64u;
+        laboratory_frequency_digit[channel] = 4u;
+        for (uint32_t index = 0u; index < LAB_WAVEFORM_COUNT; ++index) {
+            laboratory_frequency_centihz[channel][index] =
+                LAB_DEFAULT_FREQUENCY_HZ * LAB_CENTIHZ_PER_HZ;
+            laboratory_frequency_initialized[channel][index] = 0u;
+        }
+        laboratory_frequency_initialized[channel][LAB_SINE] = 1u;
+        laboratory_update_duty_shape((uint8_t)channel);
+        laboratory_update_frequency((uint8_t)channel);
     }
-    laboratory_frequency_initialized[LAB_SINE] = 1u;
-    laboratory_effective_frequency_centihz =
-        laboratory_frequency_centihz[LAB_SINE];
-    laboratory_frequency_digit = 4u;
-    laboratory_update_duty_shape();
-    laboratory_update_frequency();
     plat_usb_audio_route(1);
 }
 
@@ -699,18 +704,16 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 &laboratory_input_measurement, input_left, input_right);
         } else {
             int32_t sample_left_q15 = laboratory_running
-                ? laboratory_waveform_q15(
-                    laboratory_phase[0], laboratory_waveform) : 0;
+                ? laboratory_waveform_q15(laboratory_phase[0], 0u) : 0;
             int32_t sample_right_q15 = laboratory_running
-                ? laboratory_waveform_q15(
-                    laboratory_phase[1], laboratory_waveform) : 0;
+                ? laboratory_waveform_q15(laboratory_phase[1], 1u) : 0;
             /* Q15 -> Q23, with master_q12 folded in before the final scale
              * so the callback never multiplies two large values. */
             output_left = (sample_left_q15 * (int32_t)master) / 16;
             output_right = (sample_right_q15 * (int32_t)master) / 16;
             if (laboratory_running) {
-                laboratory_phase[0] += laboratory_phase_increment;
-                laboratory_phase[1] += laboratory_phase_increment;
+                laboratory_phase[0] += laboratory_phase_increment[0];
+                laboratory_phase[1] += laboratory_phase_increment[1];
             }
         }
 
@@ -1258,6 +1261,7 @@ static void laboratory_draw_fx_page(void)
 static void laboratory_draw_developer_page(void)
 {
     char value[16];
+    uint32_t channel = laboratory_active_channel;
 
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_rect(9, 8, 222, 224, C_DIM);
@@ -1281,13 +1285,13 @@ static void laboratory_draw_developer_page(void)
                 laboratory_usb_active ? C_HI : C_DIM);
         cv_text(18, 112, &FONT_XS, "WAVE", C_GRAY);
         cv_text(62, 112, &FONT_B,
-                laboratory_waveform_name(laboratory_waveform), C_HI);
+                laboratory_waveform_name(laboratory_waveform[channel]), C_HI);
         cv_text(18, 140, &FONT_XS, "FREQ", C_GRAY);
-        laboratory_frequency_text(laboratory_effective_frequency_centihz,
-                                  value);
+        laboratory_frequency_text(
+            laboratory_effective_frequency_centihz[channel], value);
         cv_text(62, 140, &FONT_B, value, C_HI);
         cv_text(18, 168, &FONT_XS, "DUTY", C_GRAY);
-        laboratory_int_text(laboratory_duty_cycle, value);
+        laboratory_int_text(laboratory_duty_cycle[channel], value);
         cv_text(62, 168, &FONT_B, value, C_HI);
         cv_text(18, 196, &FONT_XS, "METRIC", C_GRAY);
         cv_text(62, 196, &FONT_B,
@@ -1353,6 +1357,7 @@ static void laboratory_draw_product_generator_page(
 {
     char page_number[8];
     char page_count[8];
+    uint32_t channel = laboratory_active_channel;
 
     laboratory_page_strings(page_number, page_count);
     fm_render_begin(&laboratory_render_ops);
@@ -1365,7 +1370,7 @@ static void laboratory_draw_product_generator_page(
     fm_render_text(&laboratory_render_ops, 8, 42, "WAVEFORM",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 8, 62,
-                   laboratory_waveform_name(laboratory_waveform),
+                   laboratory_waveform_name(laboratory_waveform[channel]),
                    FM_RENDER_VALUE);
     fm_render_text(&laboratory_render_ops, 126, 42, "DIGIT",
                    FM_RENDER_LABEL);
@@ -1377,8 +1382,8 @@ static void laboratory_draw_product_generator_page(
                    FM_RENDER_VALUE);
     fm_render_text(&laboratory_render_ops, 100, 110, "HZ",
                    FM_RENDER_UNIT);
-    if (laboratory_effective_frequency_centihz !=
-        laboratory_frequency_centihz[laboratory_waveform])
+    if (laboratory_effective_frequency_centihz[channel] !=
+        laboratory_frequency_centihz[channel][laboratory_waveform[channel]])
         fm_render_text(&laboratory_render_ops, 100, 94, "LIMIT",
                        FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 126, 94, "DUTY",
@@ -1413,14 +1418,19 @@ static void laboratory_draw_ui(void)
 
     laboratory_update_scope_display_gain();
 
-    signature = fm_display_signature_mix(
-        signature, laboratory_waveform);
-    signature = fm_display_signature_mix(
-        signature, laboratory_duty_cycle);
-    signature = fm_display_signature_mix(
-        signature, laboratory_effective_frequency_centihz);
-    signature = fm_display_signature_mix(
-        signature, laboratory_frequency_digit);
+    for (uint32_t channel = 0u; channel < 2u; ++channel) {
+        signature = fm_display_signature_mix(
+            signature, laboratory_waveform[channel]);
+        signature = fm_display_signature_mix(
+            signature, laboratory_duty_cycle[channel]);
+        signature = fm_display_signature_mix(
+            signature, laboratory_effective_frequency_centihz[channel]);
+        signature = fm_display_signature_mix(
+            signature, laboratory_frequency_digit[channel]);
+        for (uint32_t index = 0u; index < LAB_WAVEFORM_COUNT; ++index)
+            signature = fm_display_signature_mix(
+                signature, laboratory_frequency_centihz[channel][index]);
+    }
     signature = fm_display_signature_mix(
         signature, laboratory_measurement_metric);
     signature = fm_display_signature_mix(
@@ -1512,10 +1522,13 @@ static void laboratory_draw_ui(void)
     }
 
     if (laboratory_pages.active_id == LAB_PAGE_GEN) {
-        laboratory_int_text((int32_t)laboratory_duty_cycle, duty);
+        uint32_t channel = laboratory_active_channel;
+
+        laboratory_int_text((int32_t)laboratory_duty_cycle[channel], duty);
         laboratory_frequency_text(
-            laboratory_effective_frequency_centihz, frequency);
-        laboratory_int_text((int32_t)laboratory_frequency_digit + 1, digit);
+            laboratory_effective_frequency_centihz[channel], frequency);
+        laboratory_int_text(
+            (int32_t)laboratory_frequency_digit[channel] + 1, digit);
         laboratory_draw_product_generator_page(
             duty, frequency, digit);
         return;
@@ -1537,38 +1550,40 @@ static void laboratory_update_encoders(void)
     if (laboratory_credits_page)
         return;
 
+    uint32_t channel = laboratory_active_channel;
     int32_t preset_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_PRESET], plat_enc(EN_PRESET));
 
     if (preset_delta) {
-        int32_t next = ((int32_t)laboratory_waveform + preset_delta) %
+        int32_t next = ((int32_t)laboratory_waveform[channel] + preset_delta) %
             (int32_t)LAB_WAVEFORM_COUNT;
         if (next < 0)
             next += (int32_t)LAB_WAVEFORM_COUNT;
-        if (!laboratory_frequency_initialized[next]) {
-            uint32_t seed = laboratory_effective_frequency_centihz;
+        if (!laboratory_frequency_initialized[channel][next]) {
+            uint32_t seed = laboratory_effective_frequency_centihz[channel];
             uint32_t maximum = laboratory_frequency_max_centihz(
                 (uint8_t)next);
             if (seed > maximum)
                 seed = maximum;
-            laboratory_frequency_centihz[next] = seed;
-            laboratory_frequency_initialized[next] = 1u;
+            laboratory_frequency_centihz[channel][next] = seed;
+            laboratory_frequency_initialized[channel][next] = 1u;
         }
-        laboratory_waveform = (uint8_t)next;
-        laboratory_update_frequency();
+        laboratory_waveform[channel] = (uint8_t)next;
+        laboratory_update_frequency((uint8_t)channel);
     }
 
     int32_t algorithm_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_ALGO], plat_enc(EN_ALGO));
 
     if (algorithm_delta) {
-        int32_t next = (int32_t)laboratory_duty_cycle + algorithm_delta;
+        int32_t next = (int32_t)laboratory_duty_cycle[channel] +
+            algorithm_delta;
         if (next < 1)
             next = 1;
         if (next > 127)
             next = 127;
-        laboratory_duty_cycle = (uint8_t)next;
-        laboratory_update_duty_shape();
+        laboratory_duty_cycle[channel] = (uint8_t)next;
+        laboratory_update_duty_shape((uint8_t)channel);
     }
 
     if (laboratory_pages.active_id != FM_PAGE_NONE) {
@@ -1687,30 +1702,32 @@ static void laboratory_update_encoders(void)
         &laboratory_encoder_acceleration[EN_K2], plat_enc(EN_K2));
 
     if (digit_delta) {
-        int32_t next = (int32_t)laboratory_frequency_digit + digit_delta;
+        int32_t next = (int32_t)laboratory_frequency_digit[channel] +
+            digit_delta;
         next %= LAB_FREQUENCY_DIGIT_COUNT;
         if (next < 0)
             next += LAB_FREQUENCY_DIGIT_COUNT;
-        laboratory_frequency_digit = (uint8_t)next;
+        laboratory_frequency_digit[channel] = (uint8_t)next;
     }
     if (value_delta) {
         static const uint32_t place[] = {
             1000000u, 100000u, 10000u, 1000u, 100u, 10u, 1u
         };
-        int32_t next = (int32_t)laboratory_frequency_centihz[
-            laboratory_waveform] +
-            value_delta * (int32_t)place[laboratory_frequency_digit];
+        int32_t next = (int32_t)laboratory_frequency_centihz[channel][
+            laboratory_waveform[channel]] +
+            value_delta * (int32_t)place[laboratory_frequency_digit[channel]];
         const int32_t minimum =
             LAB_FREQUENCY_MIN_HZ * LAB_CENTIHZ_PER_HZ;
         const int32_t maximum = (int32_t)
-            laboratory_frequency_max_centihz(laboratory_waveform);
+            laboratory_frequency_max_centihz(laboratory_waveform[channel]);
 
         if (next < minimum)
             next = minimum;
         if (next > maximum)
             next = maximum;
-        laboratory_frequency_centihz[laboratory_waveform] = (uint32_t)next;
-        laboratory_update_frequency();
+        laboratory_frequency_centihz[channel][laboratory_waveform[channel]] =
+            (uint32_t)next;
+        laboratory_update_frequency((uint8_t)channel);
     }
 }
 
@@ -1907,21 +1924,22 @@ int app_expect(const char *what, int *got)
     if (what[0] == 'w' && what[1] == 'a' && what[2] == 'v'
         && what[3] == 'e' && what[4] == 'f' && what[5] == 'o'
         && what[6] == 'r' && what[7] == 'm' && what[8] == 0) {
-        *got = laboratory_waveform;
+        *got = laboratory_waveform[laboratory_active_channel];
         return 1;
     }
     if (what[0] == 'd' && what[1] == 'u' && what[2] == 't'
         && what[3] == 'y' && what[4] == '_' && what[5] == 'c'
         && what[6] == 'y' && what[7] == 'c' && what[8] == 'l'
         && what[9] == 'e' && what[10] == 0) {
-        *got = laboratory_duty_cycle;
+        *got = laboratory_duty_cycle[laboratory_active_channel];
         return 1;
     }
     if (what[0] == 'f' && what[1] == 'r' && what[2] == 'e'
         && what[3] == 'q' && what[4] == 'u' && what[5] == 'e'
         && what[6] == 'n' && what[7] == 'c' && what[8] == 'y'
         && what[9] == 0) {
-        *got = (int)(laboratory_effective_frequency_centihz /
+        *got = (int)(laboratory_effective_frequency_centihz[
+            laboratory_active_channel] /
             LAB_CENTIHZ_PER_HZ);
         return 1;
     }
@@ -1931,7 +1949,8 @@ int app_expect(const char *what, int *got)
         && what[9] == '_' && what[10] == 'c' && what[11] == 'e'
         && what[12] == 'n' && what[13] == 't' && what[14] == 'i'
         && what[15] == 'h' && what[16] == 'z' && what[17] == 0) {
-        *got = (int)laboratory_effective_frequency_centihz;
+        *got = (int)laboratory_effective_frequency_centihz[
+            laboratory_active_channel];
         return 1;
     }
     if (what[0] == 'r' && what[1] == 'e' && what[2] == 'q'
@@ -1944,12 +1963,13 @@ int app_expect(const char *what, int *got)
         && what[21] == 'e' && what[22] == 'n' && what[23] == 't'
         && what[24] == 'i' && what[25] == 'h' && what[26] == 'z'
         && what[27] == 0) {
-        *got = (int)laboratory_frequency_centihz[laboratory_waveform];
+        *got = (int)laboratory_frequency_centihz[laboratory_active_channel][
+            laboratory_waveform[laboratory_active_channel]];
         return 1;
     }
     if (what[0] == 'd' && what[1] == 'i' && what[2] == 'g'
         && what[3] == 'i' && what[4] == 't' && what[5] == 0) {
-        *got = laboratory_frequency_digit;
+        *got = laboratory_frequency_digit[laboratory_active_channel];
         return 1;
     }
     if (what[0] == 'o' && what[1] == 'u' && what[2] == 't'
