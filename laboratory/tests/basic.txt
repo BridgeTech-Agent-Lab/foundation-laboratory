@@ -53,6 +53,8 @@ expect fx_slot0 1
 turn K1 -1
 expect fx_slot0 0
 turn K2 1
+expect fx_slot1 1
+turn K2 -1
 expect fx_slot1 0
 press EDIT
 wait 1600
@@ -160,6 +162,33 @@ wait 30
 expect page 4
 expect page_number 1
 expect page_count 4
+expect fx_selected 0
+tap FX
+wait 30
+expect page 5
+expect page_number 2
+expect page_count 4
+expect fx_selected 1
+expect fx_param0 0
+expect fx_param1 64
+expect fx_param2 127
+turn SELECT 1
+expect fx_slot1 1
+turn K1 5
+expect fx_param0 5
+turn K2 3
+expect fx_param1 67
+turn K3 -1
+expect fx_param2 126
+turn SELECT -1
+expect fx_slot1 0
+tap FX
+wait 30
+tap FX
+wait 30
+tap FX
+wait 30
+expect page 4
 expect fx_selected 0
 turn ALGO 4
 expect duty_cycle 68

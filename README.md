@@ -30,8 +30,8 @@ the stream is inactive it returns to the mathematical `MODEL` generator. The
 host smoke test exercises this path with a deterministic WAV fixture. The
 current build also provides a basic two-channel trace, numeric measurement
 readouts, and a four-slot Foundation Library FX route. Slot 1 currently
-registers one Bit Crusher with bypass and four parameter controls; slots 2–4
-are reserved for later effects. See the
+registers Bit Crusher in slot 1 and Germanium OD in slot 2 with independent
+bypass controls; slots 3–4 are reserved for later effects. See the
 [Laboratory FX routing contract](docs/laboratory-fx-routing.md).
 
 ## Required Foundation inheritance
