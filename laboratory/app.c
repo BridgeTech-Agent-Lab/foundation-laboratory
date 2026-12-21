@@ -77,8 +77,7 @@ enum {
     LAB_PAGE_FAMILY_FX = 4u,
     LAB_PAGE_COUNT = 8u,
     LAB_FX_PARAMETER_COUNT = 4u,
-    LAB_FX_SLOT_COUNT = 4u,
-    LAB_BITCRUSHER_MAX_GAIN_SHIFT = 6u
+    LAB_FX_SLOT_COUNT = 4u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -142,7 +141,6 @@ static uint8_t laboratory_fx_values[LAB_FX_SLOT_COUNT]
 static FoundationLibraryBitCrusher laboratory_bitcrusher;
 static FoundationLibraryGermaniumOd laboratory_germanium_od;
 static FoundationLibraryBassBalls laboratory_bassballs;
-static uint32_t laboratory_bitcrusher_range_peak;
 
 static const FoundationLibraryEffect *const laboratory_fx_effects[
     LAB_FX_SLOT_COUNT] = {
@@ -191,85 +189,11 @@ static void *laboratory_fx_state_for_slot(uint32_t slot)
 
 static uint32_t laboratory_magnitude(int32_t sample);
 
-static void laboratory_bitcrusher_update_range_peak(
-    int32_t left, int32_t right)
-{
-    uint32_t peak = laboratory_magnitude(left);
-    uint32_t right_peak = laboratory_magnitude(right);
-    uint32_t decay;
-
-    if (right_peak > peak)
-        peak = right_peak;
-    if (peak >= laboratory_bitcrusher_range_peak) {
-        laboratory_bitcrusher_range_peak = peak;
-        return;
-    }
-    decay = (laboratory_bitcrusher_range_peak - peak) >> 6;
-    if (!decay)
-        decay = 1u;
-    laboratory_bitcrusher_range_peak -= decay;
-}
-
-static uint8_t laboratory_bitcrusher_gain_shift(void)
-{
-    uint32_t peak = laboratory_bitcrusher_range_peak;
-    uint8_t shift = 0u;
-
-    if (!peak)
-        return 0u;
-    if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 1))
-        shift = 1u;
-    if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 2))
-        shift = 2u;
-    if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 3))
-        shift = 3u;
-    if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 4))
-        shift = 4u;
-    if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 5))
-        shift = 5u;
-    if (peak <= ((uint32_t)FOUNDATION_LIBRARY_AUDIO_MAX >> 6))
-        shift = LAB_BITCRUSHER_MAX_GAIN_SHIFT;
-    return shift;
-}
-
-static int32_t laboratory_bitcrusher_gain_in(
-    int32_t sample, uint8_t shift)
-{
-    const int32_t positive_limit =
-        FOUNDATION_LIBRARY_AUDIO_MAX >> shift;
-    const int32_t negative_limit =
-        (FOUNDATION_LIBRARY_AUDIO_MAX + 1) >> shift;
-
-    if (sample > positive_limit)
-        return FOUNDATION_LIBRARY_AUDIO_MAX;
-    if (sample < -negative_limit)
-        return -((int32_t)FOUNDATION_LIBRARY_AUDIO_MAX) - 1;
-    return sample << shift;
-}
-
-static int32_t laboratory_bitcrusher_gain_out(
-    int32_t sample, uint8_t shift)
-{
-    return shift ? sample / (int32_t)(1u << shift) : sample;
-}
-
 static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
 {
-    if (laboratory_fx_slot_enabled[0]) {
-        laboratory_bitcrusher_update_range_peak(*left, *right);
-        const uint8_t gain_shift = laboratory_bitcrusher_gain_shift();
-
-        if (gain_shift) {
-            *left = laboratory_bitcrusher_gain_in(*left, gain_shift);
-            *right = laboratory_bitcrusher_gain_in(*right, gain_shift);
-        }
+    if (laboratory_fx_slot_enabled[0])
         foundation_library_bitcrusher_process(
             &laboratory_bitcrusher, left, right, 1u);
-        if (gain_shift) {
-            *left = laboratory_bitcrusher_gain_out(*left, gain_shift);
-            *right = laboratory_bitcrusher_gain_out(*right, gain_shift);
-        }
-    }
     if (laboratory_fx_slot_enabled[1])
         foundation_library_germanium_od_process(
             &laboratory_germanium_od, left, right, 1u);
@@ -881,7 +805,6 @@ void app_init(void)
     laboratory_developer_ui = 0u;
     laboratory_developer_page = 0u;
     laboratory_fx_selected = 0u;
-    laboratory_bitcrusher_range_peak = 0u;
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
         laboratory_fx_slot_enabled[slot] = 0u;
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
