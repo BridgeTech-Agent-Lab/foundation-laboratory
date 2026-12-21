@@ -147,11 +147,10 @@ static const FoundationLibraryEffect *const laboratory_fx_effects[
     &foundation_library_bitcrusher_effect,
     &foundation_library_germanium_od_effect,
     &foundation_library_bassballs_effect,
-    0,
     0
 };
 static const uint8_t laboratory_fx_slot_registered[LAB_FX_SLOT_COUNT] = {
-    1u, 1u, 0u, 0u
+    1u, 1u, 1u, 0u
 };
 
 static uint32_t laboratory_fx_page_slot(uint8_t page)
