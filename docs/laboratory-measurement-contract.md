@@ -78,7 +78,6 @@ visible.
 
 The host fixture covers keybed scaling and timebase selection and verifies that
 SELECT remains inert on the current SCOPE pages. The timebase ladder is
-50us/div, 100us/div, 200us/div, 500us/div, 1ms/div, 2ms/div, 5ms/div,
 10ms/div, 20ms/div, 50ms/div, 100ms/div, 200ms/div, 500ms/div, and 1s/div.
 Short windows retain individual samples; longer windows use bounded extrema
 per capture bucket so the display remains useful without changing audio or

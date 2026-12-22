@@ -41,8 +41,8 @@ enum {
     LAB_MEASUREMENT_CLIPPED = 4u,
     LAB_SCOPE_DISPLAY_POINTS = 96u,
     LAB_SCOPE_HISTORY_POINTS = 384u,
-    LAB_SCOPE_TIME_DIV_COUNT = 14u,
-    LAB_SCOPE_TIME_DIV_DEFAULT = 4u,
+    LAB_SCOPE_TIME_DIV_COUNT = 7u,
+    LAB_SCOPE_TIME_DIV_DEFAULT = 0u,
     LAB_SCOPE_TARGET_Q15 = 20480u,
     LAB_SCOPE_GAIN_Q8_ONE = 256u,
     LAB_SCOPE_GAIN_Q8_MAX = 1024u,
@@ -730,10 +730,8 @@ static int16_t laboratory_scope_sample(int32_t sample_q23)
 
 static const uint32_t laboratory_scope_time_div_us[
     LAB_SCOPE_TIME_DIV_COUNT] = {
-    50u, 100u, 200u, 500u,
-    1000u, 2000u, 5000u, 10000u,
-    20000u, 50000u, 100000u, 200000u,
-    500000u, 1000000u
+    10000u, 20000u, 50000u, 100000u,
+    200000u, 500000u, 1000000u
 };
 
 static uint32_t laboratory_scope_time_div_samples(void)
@@ -772,10 +770,8 @@ static void laboratory_scope_reset_capture(void)
 static const char *laboratory_scope_time_div_name(void)
 {
     static const char *const names[LAB_SCOPE_TIME_DIV_COUNT] = {
-        "50us", "100us", "200us", "500us",
-        "1ms", "2ms", "5ms", "10ms",
-        "20ms", "50ms", "100ms", "200ms",
-        "500ms", "1s"
+        "10ms", "20ms", "50ms", "100ms",
+        "200ms", "500ms", "1s"
     };
 
     return names[laboratory_scope_time_div];
