@@ -19,7 +19,7 @@ both channels, and compare the result while you work.
   duty/shape control;
 - Accepts stereo USB audio from a computer for testing external source
   material;
-- Shows two oscilloscope traces with scale, position, and zoom controls;
+- Shows two oscilloscope traces with scale, timebase, position, and zoom controls;
 - Reports peak, RMS, mean, peak-to-peak, and clipping measurements; and
 - Routes signals through four ordered stereo effect slots.
 
@@ -55,6 +55,8 @@ On the scope-control page:
 
 - the leftmost `C♯` key decreases overall vertical scale;
 - the leftmost `D♯` key increases overall vertical scale;
+- the rightmost `C♯` key decreases `TIME/DIV`;
+- the rightmost `D♯` key increases `TIME/DIV`;
 - `K1` changes horizontal position;
 - `K2` changes vertical position;
 - `K3` changes horizontal zoom; and

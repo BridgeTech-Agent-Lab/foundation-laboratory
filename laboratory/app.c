@@ -41,7 +41,8 @@ enum {
     LAB_MEASUREMENT_CLIPPED = 4u,
     LAB_SCOPE_DISPLAY_POINTS = 96u,
     LAB_SCOPE_HISTORY_POINTS = 384u,
-    LAB_SCOPE_DECIMATION = 2u,
+    LAB_SCOPE_TIME_DIV_COUNT = 14u,
+    LAB_SCOPE_TIME_DIV_DEFAULT = 4u,
     LAB_SCOPE_TARGET_Q15 = 20480u,
     LAB_SCOPE_GAIN_Q8_ONE = 256u,
     LAB_SCOPE_GAIN_Q8_MAX = 1024u,
@@ -67,6 +68,8 @@ enum {
     LAB_SCOPE_VIEW_BOTTOM = 218,
     LAB_SCOPE_SCALE_DOWN_KEY = 8u,
     LAB_SCOPE_SCALE_UP_KEY = 10u,
+    LAB_SCOPE_TIME_DOWN_KEY = 20u,
+    LAB_SCOPE_TIME_UP_KEY = 22u,
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_SCOPE_GRAPH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
@@ -129,11 +132,17 @@ static int16_t laboratory_scope_render_left[LAB_SCOPE_HISTORY_POINTS];
 static int16_t laboratory_scope_render_right[LAB_SCOPE_HISTORY_POINTS];
 static uint16_t laboratory_scope_write;
 static uint16_t laboratory_scope_render_write;
-static uint8_t laboratory_scope_skip;
+static uint32_t laboratory_scope_capture_stride;
+static uint32_t laboratory_scope_capture_count;
+static int16_t laboratory_scope_bucket_left_min;
+static int16_t laboratory_scope_bucket_left_max;
+static int16_t laboratory_scope_bucket_right_min;
+static int16_t laboratory_scope_bucket_right_max;
 static uint8_t laboratory_scope_ready;
 static uint32_t laboratory_scope_gain_q8;
 static volatile uint32_t laboratory_scope_sequence;
 static uint16_t laboratory_scope_scale_q8;
+static uint8_t laboratory_scope_time_div;
 static uint32_t laboratory_touch_keys_previous;
 static uint16_t laboratory_scope_trigger_offset[2];
 static uint8_t laboratory_scope_trigger_valid[2];
@@ -719,20 +728,94 @@ static int16_t laboratory_scope_sample(int32_t sample_q23)
     return (int16_t)sample_q15;
 }
 
+static const uint32_t laboratory_scope_time_div_us[
+    LAB_SCOPE_TIME_DIV_COUNT] = {
+    50u, 100u, 200u, 500u,
+    1000u, 2000u, 5000u, 10000u,
+    20000u, 50000u, 100000u, 200000u,
+    500000u, 1000000u
+};
+
+static uint32_t laboratory_scope_time_div_samples(void)
+{
+    uint32_t microseconds = laboratory_scope_time_div_us[
+        laboratory_scope_time_div];
+    uint32_t total = microseconds * 10u * LAB_SAMPLE_RATE_HZ;
+
+    return (total + 999999u) / 1000000u;
+}
+
+static uint32_t laboratory_scope_capture_stride_for_time_div(void)
+{
+    uint32_t samples = laboratory_scope_time_div_samples();
+    uint32_t stride = (samples + LAB_SCOPE_HISTORY_POINTS - 1u) /
+        LAB_SCOPE_HISTORY_POINTS;
+
+    return stride ? stride : 1u;
+}
+
+static void laboratory_scope_reset_capture(void)
+{
+    laboratory_scope_sequence++;
+    laboratory_scope_capture_stride =
+        laboratory_scope_capture_stride_for_time_div();
+    laboratory_scope_capture_count = 0u;
+    laboratory_scope_write = 0u;
+    laboratory_scope_ready = 0u;
+    laboratory_scope_trigger_valid[0] = 0u;
+    laboratory_scope_trigger_valid[1] = 0u;
+    laboratory_scope_trigger_misses[0] = 0u;
+    laboratory_scope_trigger_misses[1] = 0u;
+    laboratory_scope_sequence++;
+}
+
+static const char *laboratory_scope_time_div_name(void)
+{
+    static const char *const names[LAB_SCOPE_TIME_DIV_COUNT] = {
+        "50us", "100us", "200us", "500us",
+        "1ms", "2ms", "5ms", "10ms",
+        "20ms", "50ms", "100ms", "200ms",
+        "500ms", "1s"
+    };
+
+    return names[laboratory_scope_time_div];
+}
+
 static void laboratory_scope_add(int32_t left_q23, int32_t right_q23)
 {
-    if (laboratory_scope_skip) {
-        laboratory_scope_skip--;
-        return;
+    int16_t left = laboratory_scope_sample(left_q23);
+    int16_t right = laboratory_scope_sample(right_q23);
+
+    if (!laboratory_scope_capture_count) {
+        laboratory_scope_bucket_left_min = left;
+        laboratory_scope_bucket_left_max = left;
+        laboratory_scope_bucket_right_min = right;
+        laboratory_scope_bucket_right_max = right;
+    } else {
+        if (left < laboratory_scope_bucket_left_min)
+            laboratory_scope_bucket_left_min = left;
+        if (left > laboratory_scope_bucket_left_max)
+            laboratory_scope_bucket_left_max = left;
+        if (right < laboratory_scope_bucket_right_min)
+            laboratory_scope_bucket_right_min = right;
+        if (right > laboratory_scope_bucket_right_max)
+            laboratory_scope_bucket_right_max = right;
     }
+    laboratory_scope_capture_count++;
+    if (laboratory_scope_capture_count < laboratory_scope_capture_stride)
+        return;
     laboratory_scope_left[laboratory_scope_write] =
-        laboratory_scope_sample(left_q23);
+        laboratory_magnitude(laboratory_scope_bucket_left_max)
+            >= laboratory_magnitude(laboratory_scope_bucket_left_min)
+        ? laboratory_scope_bucket_left_max : laboratory_scope_bucket_left_min;
     laboratory_scope_right[laboratory_scope_write] =
-        laboratory_scope_sample(right_q23);
+        laboratory_magnitude(laboratory_scope_bucket_right_max)
+            >= laboratory_magnitude(laboratory_scope_bucket_right_min)
+        ? laboratory_scope_bucket_right_max : laboratory_scope_bucket_right_min;
     laboratory_scope_write++;
     if (laboratory_scope_write >= LAB_SCOPE_HISTORY_POINTS)
         laboratory_scope_write = 0u;
-    laboratory_scope_skip = LAB_SCOPE_DECIMATION - 1u;
+    laboratory_scope_capture_count = 0u;
     laboratory_scope_ready = 1u;
 }
 
@@ -920,7 +1003,14 @@ void app_init(void)
     }
     laboratory_scope_write = 0u;
     laboratory_scope_render_write = 0u;
-    laboratory_scope_skip = 0u;
+    laboratory_scope_time_div = LAB_SCOPE_TIME_DIV_DEFAULT;
+    laboratory_scope_capture_stride =
+        laboratory_scope_capture_stride_for_time_div();
+    laboratory_scope_capture_count = 0u;
+    laboratory_scope_bucket_left_min = 0;
+    laboratory_scope_bucket_left_max = 0;
+    laboratory_scope_bucket_right_min = 0;
+    laboratory_scope_bucket_right_max = 0;
     laboratory_scope_ready = 0u;
     laboratory_scope_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
     laboratory_scope_sequence = 0u;
@@ -1266,8 +1356,11 @@ static uint32_t laboratory_scope_sample_index(uint32_t point,
 static uint32_t laboratory_scope_window(uint8_t channel)
 {
     uint32_t zoom_q8 = laboratory_scope_x_zoom_q8[channel];
-    uint32_t window =
-        (LAB_SCOPE_DISPLAY_POINTS * LAB_SCOPE_GAIN_Q8_ONE + zoom_q8 / 2u) /
+    uint32_t samples = laboratory_scope_time_div_samples();
+    uint32_t window = (samples + laboratory_scope_capture_stride - 1u) /
+        laboratory_scope_capture_stride;
+
+    window = (window * LAB_SCOPE_GAIN_Q8_ONE + zoom_q8 / 2u) /
         zoom_q8;
 
     if (window < 1u)
@@ -1595,6 +1688,11 @@ static void laboratory_draw_product_scope_page(void)
     fm_render_text(&laboratory_render_ops, 126, 10, "SCALE",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 162, 10, scale,
+                   FM_RENDER_SMALL_VALUE);
+    fm_render_text(&laboratory_render_ops, 8, 22, "TIME",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 38, 22,
+                   laboratory_scope_time_div_name(),
                    FM_RENDER_SMALL_VALUE);
     fm_render_text(&laboratory_render_ops, 126, 22, "C#-/D#+",
                    FM_RENDER_DIM);
@@ -2059,6 +2157,7 @@ static void laboratory_adjust_scope_scale(int32_t delta)
 static void laboratory_update_scope_keys(uint32_t keys)
 {
     uint32_t pressed = keys & ~laboratory_touch_keys_previous;
+    int32_t next;
 
     laboratory_touch_keys_previous = keys;
     if (!laboratory_is_scope_page(laboratory_pages.active_id))
@@ -2067,6 +2166,24 @@ static void laboratory_update_scope_keys(uint32_t keys)
         laboratory_adjust_scope_scale(-1);
     if (pressed & (1u << LAB_SCOPE_SCALE_UP_KEY))
         laboratory_adjust_scope_scale(1);
+    if (pressed & (1u << LAB_SCOPE_TIME_DOWN_KEY)) {
+        next = (int32_t)laboratory_scope_time_div - 1;
+        if (next < 0)
+            next = 0;
+        if ((uint8_t)next != laboratory_scope_time_div) {
+            laboratory_scope_time_div = (uint8_t)next;
+            laboratory_scope_reset_capture();
+        }
+    }
+    if (pressed & (1u << LAB_SCOPE_TIME_UP_KEY)) {
+        next = (int32_t)laboratory_scope_time_div + 1;
+        if (next >= (int32_t)LAB_SCOPE_TIME_DIV_COUNT)
+            next = LAB_SCOPE_TIME_DIV_COUNT - 1;
+        if ((uint8_t)next != laboratory_scope_time_div) {
+            laboratory_scope_time_div = (uint8_t)next;
+            laboratory_scope_reset_capture();
+        }
+    }
 }
 
 static void laboratory_update_encoders(void)
@@ -2422,6 +2539,11 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "scope_scale")) {
         *got = laboratory_scope_scale_q8;
+        return 1;
+    }
+    if (laboratory_same_text(what, "scope_time_div_us")) {
+        *got = (int)laboratory_scope_time_div_us[
+            laboratory_scope_time_div];
         return 1;
     }
     if (laboratory_same_text(what, "main_db")) {

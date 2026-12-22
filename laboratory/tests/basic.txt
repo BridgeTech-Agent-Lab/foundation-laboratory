@@ -89,6 +89,7 @@ wait 30
 expect page 2
 expect page_number 1
 expect page_count 1
+expect scope_time_div_us 1000
 key 8 down
 wait 30
 key 8 up
@@ -97,6 +98,14 @@ key 10 down
 wait 30
 key 10 up
 expect scope_scale 256
+key 20 down
+wait 30
+key 20 up
+expect scope_time_div_us 500
+key 22 down
+wait 30
+key 22 up
+expect scope_time_div_us 1000
 turn SELECT 3
 expect scope_scale 256
 turn ALGO 2
@@ -117,6 +126,14 @@ wait 30
 key 10 up
 turn SELECT -3
 expect scope_scale 256
+key 20 down
+wait 30
+key 20 up
+expect scope_time_div_us 500
+key 22 down
+wait 30
+key 22 up
+expect scope_time_div_us 1000
 turn K1 3
 expect scope_x_offset 3
 turn K2 -4

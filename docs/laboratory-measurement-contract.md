@@ -68,14 +68,21 @@ HOME exits either family back to the home screen. The numeric `MEASURE` view
 remains available through GLO. FX remains its own page family.
 Every SCOPE page accepts the leftmost C♯/D♯ key pair as the display-only
 `SCALE` control: C♯ decreases it and D♯ increases it. SELECT is intentionally
-free. The first SCOPE page retains K1-K4 trace offset/zoom controls. When effects are registered, the next page repurposes
+free. The rightmost C♯/D♯ key pair controls the shared display-only
+`TIME/DIV`: C♯ decreases it and D♯ increases it. The first SCOPE page retains
+K1-K4 trace offset/zoom controls. When effects are registered, the next page repurposes
 K1-K4 as FX slot bypass controls; unregistered slots remain inert and their
 states are shown in the footer. Each following SCOPE page edits one registered
 effect's parameters with K1-K4 while keeping the waveform and measurements
 visible.
 
-The host fixture covers keybed scaling and verifies that SELECT remains inert
-on the current SCOPE pages.
+The host fixture covers keybed scaling and timebase selection and verifies that
+SELECT remains inert on the current SCOPE pages. The timebase ladder is
+50us/div, 100us/div, 200us/div, 500us/div, 1ms/div, 2ms/div, 5ms/div,
+10ms/div, 20ms/div, 50ms/div, 100ms/div, 200ms/div, 500ms/div, and 1s/div.
+Short windows retain individual samples; longer windows use bounded extrema
+per capture bucket so the display remains useful without changing audio or
+measurements.
 
 The generator produces two real output lanes. Channel A feeds Left and
 Channel B feeds Right. Their initial settings are linked, so the existing
