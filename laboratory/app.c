@@ -19,6 +19,7 @@
 #include "foundation_library/bitcrusher.h"
 #include "foundation_library/germanium_od.h"
 #include "foundation_library/tremolo.h"
+#include "ui/laboratory_microscope_assets.h"
 #include "ui/laboratory_scope_graph_assets.h"
 #include "ui/laboratory_splash_assets.h"
 
@@ -73,6 +74,7 @@ enum {
     LAB_SCOPE_TIME_UP_KEY = 22u,
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_SCOPE_GRAPH_ROW_BYTES = 120u,
+    LAB_MICROSCOPE_ROW_BYTES = 24u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_GEN = 1u,
     LAB_PAGE_SCOPE_1 = 2u,
@@ -398,6 +400,89 @@ static void draw_laboratory_scope_graph(void)
         control >>= 1;
         --control_bits;
     }
+}
+
+static void draw_laboratory_microscope_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0u;
+
+    while (x < laboratory_microscope_width) {
+        uint32_t color_index =
+            (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+
+        while (x < laboratory_microscope_width
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu)
+                   == color_index))
+            ++x;
+        cv_rect(176 + (int32_t)start, 62 + (int32_t)y,
+                (int32_t)(x - start), 1,
+                laboratory_microscope_colors[color_index]);
+    }
+}
+
+static void draw_laboratory_microscope(void)
+{
+    static uint8_t window[4096];
+    static uint8_t row[LAB_MICROSCOPE_ROW_BYTES];
+    uint32_t input = 0u;
+    uint32_t output = 0u;
+    uint32_t window_position = 0u;
+    uint32_t row_bytes = 0u;
+    uint8_t control = 0u;
+    uint8_t control_bits = 0u;
+
+    while (output < laboratory_microscope_width * laboratory_microscope_height
+           && input < laboratory_microscope_data_size) {
+        if (!control_bits) {
+            control = laboratory_microscope_data[input++];
+            control_bits = 8u;
+        }
+        if (control & 1u) {
+            uint8_t value = laboratory_microscope_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == LAB_MICROSCOPE_ROW_BYTES) {
+                draw_laboratory_microscope_row(
+                    row, (output / LAB_MICROSCOPE_ROW_BYTES) - 1u);
+                row_bytes = 0u;
+            }
+        } else {
+            uint32_t offset =
+                ((uint32_t)laboratory_microscope_data[input] << 4)
+                | ((uint32_t)laboratory_microscope_data[input + 1u] >> 4);
+            uint32_t length =
+                (laboratory_microscope_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t index = 0u;
+                 index < length
+                 && output < laboratory_microscope_width
+                    * laboratory_microscope_height;
+                 ++index) {
+                uint8_t value =
+                    window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == LAB_MICROSCOPE_ROW_BYTES) {
+                    draw_laboratory_microscope_row(
+                        row, (output / LAB_MICROSCOPE_ROW_BYTES) - 1u);
+                    row_bytes = 0u;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+}
+
+static void laboratory_draw_credits_decoration(void *context)
+{
+    (void)context;
+    draw_laboratory_microscope();
 }
 
 static void laboratory_render_begin(void *context)
@@ -2078,7 +2163,7 @@ static void laboratory_draw_ui(void)
         FmCreditsRenderModel model = {
             .credits = &laboratory_credits,
             .authored_by = "HAZE ANDERSON & OPENAI CODEX",
-            .decoration = 0
+            .decoration = laboratory_draw_credits_decoration
         };
         fm_standard_render_credits(&laboratory_render_ops, &model);
         return;
