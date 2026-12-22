@@ -52,7 +52,7 @@ stops the generator from the main, generator, scope, and effect views. Press
 Press `ENV` to open the SCOPE family. The two traces are displayed as Left and
 Right channels, with fixed visual colors so they can be compared quickly. The
 family always includes one scope-control page. The current bench registers
-Bit Crusher, Germanium OD, Bass Balls, and Stereo Tremolo, so it also includes
+Stereo Tremolo, Bit Crusher, Germanium OD, and Bass Balls, so it also includes
 an FX bypass page and one parameter page for each registered effect.
 
 On the scope-control page:
@@ -86,9 +86,11 @@ MODEL or USB IN
   → digital output and Left/Right measurements
 ```
 
-Bit Crusher, Germanium OD, Bass Balls, and Stereo Tremolo are registered in
-slots 1–4 and bypassed at boot. The effect plumbing allows a candidate to be
-measured, revised, and replaced without redesigning the interface.
+Stereo Tremolo, Bit Crusher, Germanium OD, and Bass Balls are registered in
+slots 1–4 and bypassed at boot. The stereo tremolo runs first, so its Left and
+Right modulation can be examined through each later effect individually or in
+combination. The effect plumbing allows a candidate to be measured, revised,
+and replaced without redesigning the interface.
 
 The generator amplitude is normalized from 0–100% and is applied before the
 effect chain. It is not a calibrated voltage control. `MAIN` remains the

@@ -176,10 +176,10 @@ static FoundationLibraryTremolo laboratory_tremolo;
 
 static const FoundationLibraryEffect *const laboratory_fx_effects[
     LAB_FX_SLOT_COUNT] = {
+    &foundation_library_tremolo_effect,
     &foundation_library_bitcrusher_effect,
     &foundation_library_germanium_od_effect,
-    &foundation_library_bassballs_effect,
-    &foundation_library_tremolo_effect
+    &foundation_library_bassballs_effect
 };
 
 static uint32_t laboratory_fx_page_slot(uint8_t page)
@@ -235,13 +235,13 @@ static int laboratory_is_scope_fx_page(uint8_t page)
 static void *laboratory_fx_state_for_slot(uint32_t slot)
 {
     if (slot == 0u)
-        return &laboratory_bitcrusher;
-    if (slot == 1u)
-        return &laboratory_germanium_od;
-    if (slot == 2u)
-        return &laboratory_bassballs;
-    if (slot == 3u)
         return &laboratory_tremolo;
+    if (slot == 1u)
+        return &laboratory_bitcrusher;
+    if (slot == 2u)
+        return &laboratory_germanium_od;
+    if (slot == 3u)
+        return &laboratory_bassballs;
     return 0;
 }
 
@@ -271,17 +271,17 @@ static void laboratory_update_main_gain(void)
 static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
 {
     if (laboratory_fx_slot_enabled[0])
-        foundation_library_bitcrusher_process(
-            &laboratory_bitcrusher, left, right, 1u);
-    if (laboratory_fx_slot_enabled[1])
-        foundation_library_germanium_od_process(
-            &laboratory_germanium_od, left, right, 1u);
-    if (laboratory_fx_slot_enabled[2])
-        foundation_library_bassballs_process(
-            &laboratory_bassballs, left, right, 1u);
-    if (laboratory_fx_slot_enabled[3])
         foundation_library_tremolo_process(
             &laboratory_tremolo, left, right, 1u);
+    if (laboratory_fx_slot_enabled[1])
+        foundation_library_bitcrusher_process(
+            &laboratory_bitcrusher, left, right, 1u);
+    if (laboratory_fx_slot_enabled[2])
+        foundation_library_germanium_od_process(
+            &laboratory_germanium_od, left, right, 1u);
+    if (laboratory_fx_slot_enabled[3])
+        foundation_library_bassballs_process(
+            &laboratory_bassballs, left, right, 1u);
 }
 
 static void laboratory_build_page_descriptors(void)
@@ -558,24 +558,24 @@ static void laboratory_int_text(int32_t value, char *out);
 static void laboratory_fx_sync_slot(uint32_t slot)
 {
     if (slot == 0u) {
-        laboratory_bitcrusher.bits = laboratory_fx_values[slot][0];
-        laboratory_bitcrusher.sample_hold = laboratory_fx_values[slot][1];
-        laboratory_bitcrusher.mix = laboratory_fx_values[slot][2];
-        laboratory_bitcrusher.level = laboratory_fx_values[slot][3];
-    } else if (slot == 1u) {
-        laboratory_germanium_od.gain = laboratory_fx_values[slot][0];
-        laboratory_germanium_od.bias = laboratory_fx_values[slot][1];
-        laboratory_germanium_od.volts = laboratory_fx_values[slot][2];
-    } else if (slot == 2u) {
-        laboratory_bassballs.response = laboratory_fx_values[slot][0];
-        laboratory_bassballs.distortion = laboratory_fx_values[slot][1];
-    } else if (slot == 3u) {
         laboratory_tremolo.rate = laboratory_fx_values[slot][0];
         laboratory_tremolo.depth = laboratory_fx_values[slot][1];
         laboratory_tremolo.mix = laboratory_fx_values[slot][2];
         laboratory_tremolo.mode = laboratory_fx_values[slot][3]
             ? FOUNDATION_LIBRARY_TREMOLO_MODE_STEREO
             : FOUNDATION_LIBRARY_TREMOLO_MODE_MONO;
+    } else if (slot == 1u) {
+        laboratory_bitcrusher.bits = laboratory_fx_values[slot][0];
+        laboratory_bitcrusher.sample_hold = laboratory_fx_values[slot][1];
+        laboratory_bitcrusher.mix = laboratory_fx_values[slot][2];
+        laboratory_bitcrusher.level = laboratory_fx_values[slot][3];
+    } else if (slot == 2u) {
+        laboratory_germanium_od.gain = laboratory_fx_values[slot][0];
+        laboratory_germanium_od.bias = laboratory_fx_values[slot][1];
+        laboratory_germanium_od.volts = laboratory_fx_values[slot][2];
+    } else if (slot == 3u) {
+        laboratory_bassballs.response = laboratory_fx_values[slot][0];
+        laboratory_bassballs.distortion = laboratory_fx_values[slot][1];
     }
 }
 

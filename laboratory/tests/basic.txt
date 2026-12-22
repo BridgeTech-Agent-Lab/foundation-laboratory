@@ -171,37 +171,37 @@ expect page 9
 expect page_number 3
 expect page_count 6
 expect fx_selected 0
-expect fx_param0 8
-expect fx_param1 24
+expect fx_param0 32
+expect fx_param1 64
 expect fx_param2 127
-expect fx_param3 127
+expect fx_param3 0
 tap ENV
 wait 30
 expect page 10
 expect page_number 4
 expect page_count 6
 expect fx_selected 1
-expect fx_param0 110
+expect fx_param0 8
 expect fx_param1 24
-expect fx_param2 8
+expect fx_param2 127
+expect fx_param3 127
 tap ENV
 wait 30
 expect page 11
 expect page_number 5
 expect page_count 6
 expect fx_selected 2
-expect fx_param0 75
-expect fx_param1 1
+expect fx_param0 110
+expect fx_param1 24
+expect fx_param2 8
 tap ENV
 wait 30
 expect page 12
 expect page_number 6
 expect page_count 6
 expect fx_selected 3
-expect fx_param0 32
-expect fx_param1 64
-expect fx_param2 127
-expect fx_param3 0
+expect fx_param0 75
+expect fx_param1 1
 tap HOME
 wait 30
 expect page 0

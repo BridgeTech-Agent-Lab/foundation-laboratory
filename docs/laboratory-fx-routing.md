@@ -1,8 +1,8 @@
 # Laboratory FX routing
 
 Laboratory uses the Foundation Library as the controlled test path for
-reusable effects. The chain provides four ordered stereo slots. Bit Crusher,
-Germanium OD, Bass Balls, and Stereo Tremolo are registered in slots 1–4.
+reusable effects. The chain provides four ordered stereo slots. Stereo Tremolo,
+Bit Crusher, Germanium OD, and Bass Balls are registered in slots 1–4.
 
 ## Current path
 
@@ -53,7 +53,6 @@ the routed output path. Hardware testing must additionally compare the
 generated signal and USB input through the effect using the numeric
 measurements, Left/Right scope, and WAV capture.
 
-The former Laboratory registrations remain documented here as completed
-validation history. Their Library contracts remain the source of truth; their
-former presence in Laboratory does not make any product implementation
-authoritative.
+Stereo Tremolo is deliberately first so its stereo modulation can be tested
+through each later effect individually or in combination. The remaining three
+effects are deliberately after it to exercise the shared dual-lane path.
