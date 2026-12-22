@@ -55,18 +55,6 @@ expect duty_cycle 69
 expect frequency_centihz 44010
 tap OCT-
 wait 30
-turn K1 1
-expect fx_slot0 1
-turn K1 -1
-expect fx_slot0 0
-turn K2 1
-expect fx_slot1 1
-turn K2 -1
-expect fx_slot1 0
-turn K3 1
-expect fx_slot2 1
-turn K3 -1
-expect fx_slot2 0
 press EDIT
 wait 1600
 expect credits_page 1
@@ -100,74 +88,11 @@ tap ENV
 wait 30
 expect page 2
 expect page_number 1
-expect page_count 5
-tap ENV
-wait 30
-expect page 8
-expect page_number 2
-expect page_count 5
-expect fx_slot0 0
-expect fx_slot1 0
-turn K1 1
-expect fx_slot0 1
-turn K1 -1
-expect fx_slot0 0
-turn K2 1
-expect fx_slot1 1
-turn K2 -1
-expect fx_slot1 0
-turn K3 1
-expect fx_slot2 1
-turn K3 -1
-expect fx_slot2 0
-turn K4 -1
-expect fx_slot3 0
+expect page_count 1
 turn SELECT 3
 expect scope_scale 304
 turn SELECT -3
 expect scope_scale 256
-tap ENV
-wait 30
-expect page 9
-expect page_number 3
-expect page_count 5
-expect fx_selected 0
-expect fx_param0 8
-turn SELECT 3
-expect scope_scale 304
-turn SELECT -3
-expect scope_scale 256
-turn K1 1
-expect fx_param0 9
-turn K1 -1
-expect fx_param0 8
-tap ENV
-wait 30
-expect page 10
-expect page_number 4
-expect page_count 5
-expect fx_selected 1
-expect fx_param0 110
-turn K1 2
-expect fx_param0 112
-turn K1 -2
-expect fx_param0 110
-tap ENV
-wait 30
-expect page 11
-expect page_number 5
-expect page_count 5
-expect fx_selected 2
-expect fx_param0 75
-turn K1 1
-expect fx_param0 76
-turn K1 -1
-expect fx_param0 75
-tap ENV
-wait 30
-expect page 2
-expect page_number 1
-expect page_count 5
 turn ALGO 2
 expect duty_cycle 66
 turn ALGO -2
@@ -211,95 +136,11 @@ expect page_count 1
 tap HOME
 wait 30
 expect page 0
-tap FX
-wait 30
-expect fx_page 1
-expect page 4
-expect page_number 1
-expect page_count 3
-expect fx_selected 0
-expect fx_enabled 0
-expect fx_param0 8
-expect fx_param1 24
-expect fx_param2 127
-expect fx_param3 127
-tap FX
-wait 30
-expect fx_page 1
-expect page 5
-expect page_number 2
-expect page_count 3
-expect fx_selected 1
-expect fx_slot1 0
-tap FX
-wait 30
-expect page 6
-expect page_number 3
-expect page_count 3
-expect fx_selected 2
-expect fx_slot2 0
-expect fx_param0 75
-expect fx_param1 1
-turn SELECT 1
-expect fx_slot2 1
-turn K1 5
-expect fx_param0 80
-turn K2 -1
-expect fx_param1 0
-turn K2 1
-expect fx_param1 1
-turn SELECT -1
-expect fx_slot2 0
-tap FX
-wait 30
-expect page 4
-expect page_number 1
-expect page_count 3
-expect fx_selected 0
-tap FX
-wait 30
-expect page 5
-expect page_number 2
-expect page_count 3
-expect fx_selected 1
-expect fx_param0 110
-expect fx_param1 24
-expect fx_param2 8
-turn SELECT 1
-expect fx_slot1 1
-turn K1 5
-expect fx_param0 115
-turn K2 3
-expect fx_param1 27
-turn K3 -1
-expect fx_param2 7
-turn SELECT -1
-expect fx_slot1 0
-tap FX
-wait 30
-tap FX
-wait 30
-expect page 4
-expect fx_selected 0
 turn ALGO 4
 expect duty_cycle 68
 turn ALGO -4
 expect duty_cycle 64
-turn SELECT 1
-expect fx_enabled 1
-turn K1 -1
-expect fx_param0 7
-turn K2 2
-expect fx_param1 26
-turn K3 -4
-expect fx_param2 123
-turn K4 -10
-expect fx_param3 117
-turn SELECT -1
-expect fx_enabled 0
-tap HOME
 wait 30
-expect fx_page 0
 tap SEL
 wait 30
 expect page 1

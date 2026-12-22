@@ -47,9 +47,9 @@ stops the generator from the main, generator, scope, and effect views. Press
 
 Press `ENV` to open the SCOPE family. The two traces are displayed as Left and
 Right channels, with fixed visual colors so they can be compared quickly. The
-family always includes a scope-control page. When effects are registered, it
-also includes an FX bypass page and one parameter page per effect. With the
-current three effects, the family runs from `1/5` through `5/5`.
+family always includes one scope-control page. Effects can add an FX bypass
+page and one parameter page per registered effect when a new bench candidate
+is under evaluation.
 
 On the scope-control page:
 
@@ -59,10 +59,9 @@ On the scope-control page:
 - `K3` changes horizontal zoom; and
 - `K4` changes vertical zoom.
 
-On the FX bypass page, `K1`–`K4` toggle the registered effect slots. The
-following pages expose the parameters for Bit Crusher, Germanium OD, and Bass
-Balls respectively. Use `ENV` to cycle through the family and `HOME` to
-return to the main view.
+When effects are registered, the FX bypass page uses `K1`–`K4` to toggle the
+registered slots and the following pages expose their parameters. Use `ENV` to
+cycle through the family and `HOME` to return to the main view.
 
 Press `GLO` to open the measurement view. The display can show peak, RMS,
 mean, peak-to-peak, and clipping values for the current signal path.
@@ -72,35 +71,26 @@ effect chain, so it changes delivered level without changing effect drive.
 
 ## Effect test bench
 
-Laboratory uses a four-slot stereo chain:
+Laboratory provides a four-slot stereo effect-chain bench:
 
 ```text
 MODEL or USB IN
-  → Bit Crusher
-  → Germanium OD
-  → Bass Balls
-  → reserved slot
+  → four available Library effect slots
   → digital output and Left/Right measurements
 ```
 
-All effects are bypassed when Laboratory starts. On the main view, `K1`–`K4`
-toggle the corresponding slots. Press `FX` to open the effect pages; repeated
-`FX` presses select the next registered effect, `SELECT` enables or bypasses
-the selected effect, and `K1`–`K4` edit its parameters. Empty slots do not
-appear as navigable FX pages.
+No effects are currently registered in the public Laboratory build; all four
+slots are intentionally free for the next validated Library candidate. The
+effect plumbing remains in place so a candidate can be registered, measured,
+and removed without redesigning the interface.
 
 The generator amplitude is normalized from 0–100% and is applied before the
 effect chain. It is not a calibrated voltage control. `MAIN` remains the
 post-chain output trim.
 
-The current effect controls are:
-
-- Bit Crusher: bits, sample-and-hold, mix, and level;
-- Germanium OD: gain, bias, and volts; and
-- Bass Balls: response and distortion.
-
-The fourth slot is reserved for a future Library effect. Effects are
-validated in Laboratory before they are promoted for use in musical products.
+Validated effects are maintained in Foundation Library and promoted to musical
+products after Laboratory testing. They are not permanently consumed by the
+Laboratory slot layout.
 
 ## USB audio
 

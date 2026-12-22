@@ -16,7 +16,7 @@ verification matrix for the current product.
 | Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
 | LED composition | `FmLedFrame` composes transport, page, Credits, DEV, and touch-key states | Verified |
 | Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
-| Foundation Library FX route | Pinned dual-lane Bit Crusher, Germanium OD, and Bass Balls with Foundation-style FX pages, bypass, and parameter controls | Verified |
+| Foundation Library FX route | Four-slot dual-lane registration and routing contract; no effects are currently registered | Verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
 
 ## Product-owned extensions
@@ -68,9 +68,9 @@ requirements.
 - 240×240 splash renders correctly;
 - generator waveform, frequency, digit, duty, and PLAY controls work;
 - USB stereo input reaches both scope lanes and output;
-- MEASURE exits with HOME; ENV cycles the registry-driven SCOPE family, with
-  HOME exit; its first page provides scope controls, followed by the optional
-  FX bypass page and one parameter page per registered effect;
+- MEASURE exits with HOME; ENV enters the registry-driven SCOPE family, with
+  HOME exit; its current single page provides scope controls, while the
+  optional FX bypass page and effect pages appear when effects are registered;
 - PLAY starts/stops the generator from both pages;
 - Credits uses long EDIT to enter and HOME to exit;
 - DEV entry, SEL page cycling, identity display, and power-cycle exit work;

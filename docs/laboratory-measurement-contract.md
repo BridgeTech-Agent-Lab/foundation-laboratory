@@ -56,12 +56,12 @@ measurements.
 ## Two-channel generator
 
 The Laboratory home screen is a stub that shows the live two-lane scope and
-reserves K1-K4 for the effect-chain switches. The detailed controls
+reserves K1-K4 for effect-chain switches when effects are registered. The detailed controls
 are organized into Foundation page families:
 
 - `FUNCTION GEN`, entered and cycled with SEL; and
-- `SCOPE`, entered and cycled with ENV. It always contains the scope-control
-  page; when effects are registered it adds the FX bypass page and one
+- `SCOPE`, entered and cycled with ENV. It currently contains only the
+  scope-control page; registering effects adds the FX bypass page and one
   parameter page per registered effect.
 
 HOME exits either family back to the home screen. The numeric `MEASURE` view
@@ -73,8 +73,7 @@ states are shown in the footer. Each following SCOPE page edits one registered
 effect's parameters with K1-K4 while keeping the waveform and measurements
 visible.
 
-The host fixture covers SELECT scaling on both the first SCOPE page and the
-SCOPE bypass page.
+The host fixture covers SELECT scaling on the current first SCOPE page.
 
 The generator produces two real output lanes. Channel A feeds Left and
 Channel B feeds Right. Their initial settings are linked, so the existing
@@ -82,8 +81,9 @@ waveform, frequency, and duty controls update both channels together. The
 channels have separate phase accumulators and are passed through the FX path
 as Left/Right samples; independent A/B controls remain future scope.
 
-The generator controls are available on the GEN family. The home screen's
-effect switches are the registered FX bypass controls. OCT- selects the active
+The generator controls are available on the GEN family. When effects are
+registered, the home screen's effect switches are the registered FX bypass
+controls. OCT- selects the active
 A/Left channel and OCT+ selects the active
 B/Right channel. The selection is currently a control-target and interface
 contract; the linked generator settings still produce identical lanes.

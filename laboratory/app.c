@@ -160,9 +160,10 @@ static FoundationLibraryBassBalls laboratory_bassballs;
 
 static const FoundationLibraryEffect *const laboratory_fx_effects[
     LAB_FX_SLOT_COUNT] = {
-    &foundation_library_bitcrusher_effect,
-    &foundation_library_germanium_od_effect,
-    &foundation_library_bassballs_effect,
+    /* Validated effects are promoted to products; all bench slots are free. */
+    0,
+    0,
+    0,
     0
 };
 

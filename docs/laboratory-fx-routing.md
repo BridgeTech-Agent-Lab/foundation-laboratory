@@ -1,20 +1,16 @@
 # Laboratory FX routing
 
 Laboratory uses the Foundation Library as the controlled test path for
-reusable effects. The chain provides four ordered stereo slots. Bit Crusher
-is registered in slot 1, Germanium OD in slot 2, and Bass Balls in slot 3;
-slot 4 remains an explicit empty reservation for a later Foundation Library
-module. Only registered effects receive navigable FX pages, so the current FX
-family contains three pages rather than an empty placeholder page.
+reusable effects. The chain provides four ordered stereo slots. The validated
+Bit Crusher, Germanium OD, and Bass Balls candidates have been promoted to
+products and are no longer registered in the public Laboratory build, leaving
+all four slots available for the next candidate.
 
 ## Current path
 
 ```text
 MODEL or USB IN
-      -> FX slot 1: Bit Crusher (optional)
-      -> FX slot 2: Germanium OD (optional)
-      -> FX slot 3: Bass Balls (optional)
-      -> FX slot 4: empty
+      -> four optional Library effect slots
       -> DIGITAL OUT
       -> measurement and Left/Right scope capture
 ```
@@ -26,30 +22,23 @@ Library owns the effect algorithm and its parameter definitions.
 
 ## Current controls
 
-- `FX` enters the FX page.
+- `FX` enters the FX page when at least one effect is registered.
 - `HOME` exits the FX page.
-- Repeated `FX` presses cycle the registered FX family (`1/3` through `3/3`).
-- The empty fourth slot is not included in FX-page navigation.
+- Repeated `FX` presses cycle the registered FX family.
+- Empty slots are not included in FX-page navigation.
 - On the Home page, `K1`–`K4` represent the four ordered chain slots.
-- `K1` toggles Bit Crusher; `K2` toggles Germanium OD; `K3` toggles Bass
-  Balls; `K4` is the reserved empty slot.
+- Each `K1`–`K4` toggles its registered effect when that slot is populated.
 - Turning `SELECT` clockwise enables the registered effect; turning it
   counterclockwise bypasses it.
-- On FX page `1/3`, `K1` edits Bit Crusher bits, `K2` edits sample-and-hold
-  length in frames, `K3` edits wet/dry mix, and `K4` edits output level.
+- A registered effect's FX page exposes its Library-defined parameters on
+  `K1`–`K4`.
 - The canonical Foundation Library Bit Crusher uses a shared stereo peak
   envelope to select bounded power-of-two pre-gain up to 64×, followed by
   matching post-gain. This amplitude-preserving range staging applies across
   BITS 1–24 without a BITS-dependent gain discontinuity.
-- On FX page `2/3`, `SELECT` bypasses or enables Germanium OD.
-- Germanium OD exposes `GAIN`, `BIAS`, and `VOLTS` on `K1`–`K3`.
-- On FX page `3/3`, `SELECT` bypasses or enables Bass Balls. Bass Balls
-  exposes `RESPONSE` and `DIST` on `K1`–`K2`.
-
-All slots are bypassed at boot. The current registered effects are the pinned
-Foundation Library Bit Crusher in slot 1, Germanium OD in slot 2, and Bass
-Balls in slot 3. The remaining empty slot preserves the four-slot chain
-contract without adding a dead page to the player's navigation.
+All registered slots are bypassed at boot. With no current registrations, the
+FX family contributes no navigable pages and the four slots remain available
+for future Library candidates.
 
 ## Evidence boundary
 
@@ -58,6 +47,7 @@ the routed output path. Hardware testing must additionally compare the
 generated signal and USB input through the effect using the numeric
 measurements, Left/Right scope, and WAV capture.
 
-Bass Balls is now registered for Laboratory characterization. Its Library
-contract remains the source of truth; its former presence in a product does
-not make the product implementation authoritative.
+The former Laboratory registrations remain documented here as completed
+validation history. Their Library contracts remain the source of truth; their
+former presence in Laboratory does not make any product implementation
+authoritative.
