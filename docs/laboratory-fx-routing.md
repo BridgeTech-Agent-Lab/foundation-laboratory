@@ -2,7 +2,7 @@
 
 Laboratory uses the Foundation Library as the controlled test path for
 reusable effects. The chain provides four ordered stereo slots. Stereo Tremolo,
-Bit Crusher, Germanium OD, and Bass Balls are registered in slots 1–4.
+Bit Crusher, Germanium OD, and Killer Bee Filter are registered in slots 1–4.
 
 ## Current path
 

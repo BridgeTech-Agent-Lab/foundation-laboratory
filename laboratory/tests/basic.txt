@@ -200,8 +200,10 @@ expect page 12
 expect page_number 6
 expect page_count 6
 expect fx_selected 3
-expect fx_param0 75
-expect fx_param1 1
+expect fx_param0 64
+expect fx_param1 32
+expect fx_param2 0
+expect fx_param3 127
 tap HOME
 wait 30
 expect page 0

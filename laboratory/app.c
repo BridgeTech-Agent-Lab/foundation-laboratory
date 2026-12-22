@@ -15,9 +15,9 @@
 #include "framework/page.h"
 #include "framework/render.h"
 #include "framework/touch.h"
-#include "foundation_library/bassballs.h"
 #include "foundation_library/bitcrusher.h"
 #include "foundation_library/germanium_od.h"
+#include "foundation_library/killer_bee_filter.h"
 #include "foundation_library/tremolo.h"
 #include "ui/laboratory_microscope_assets.h"
 #include "ui/laboratory_scope_graph_assets.h"
@@ -171,7 +171,7 @@ static uint8_t laboratory_fx_values[LAB_FX_SLOT_COUNT]
     [LAB_FX_PARAMETER_COUNT];
 static FoundationLibraryBitCrusher laboratory_bitcrusher;
 static FoundationLibraryGermaniumOd laboratory_germanium_od;
-static FoundationLibraryBassBalls laboratory_bassballs;
+static FoundationLibraryKillerBeeFilter laboratory_killer_bee_filter;
 static FoundationLibraryTremolo laboratory_tremolo;
 
 static const FoundationLibraryEffect *const laboratory_fx_effects[
@@ -179,7 +179,7 @@ static const FoundationLibraryEffect *const laboratory_fx_effects[
     &foundation_library_tremolo_effect,
     &foundation_library_bitcrusher_effect,
     &foundation_library_germanium_od_effect,
-    &foundation_library_bassballs_effect
+    &foundation_library_killer_bee_filter_effect
 };
 
 static uint32_t laboratory_fx_page_slot(uint8_t page)
@@ -241,7 +241,7 @@ static void *laboratory_fx_state_for_slot(uint32_t slot)
     if (slot == 2u)
         return &laboratory_germanium_od;
     if (slot == 3u)
-        return &laboratory_bassballs;
+        return &laboratory_killer_bee_filter;
     return 0;
 }
 
@@ -280,8 +280,8 @@ static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
         foundation_library_germanium_od_process(
             &laboratory_germanium_od, left, right, 1u);
     if (laboratory_fx_slot_enabled[3])
-        foundation_library_bassballs_process(
-            &laboratory_bassballs, left, right, 1u);
+        foundation_library_killer_bee_filter_process(
+            &laboratory_killer_bee_filter, left, right, 1u);
 }
 
 static void laboratory_build_page_descriptors(void)
@@ -574,8 +574,10 @@ static void laboratory_fx_sync_slot(uint32_t slot)
         laboratory_germanium_od.bias = laboratory_fx_values[slot][1];
         laboratory_germanium_od.volts = laboratory_fx_values[slot][2];
     } else if (slot == 3u) {
-        laboratory_bassballs.response = laboratory_fx_values[slot][0];
-        laboratory_bassballs.distortion = laboratory_fx_values[slot][1];
+        laboratory_killer_bee_filter.cutoff = laboratory_fx_values[slot][0];
+        laboratory_killer_bee_filter.q = laboratory_fx_values[slot][1];
+        laboratory_killer_bee_filter.mode = laboratory_fx_values[slot][2];
+        laboratory_killer_bee_filter.mix = laboratory_fx_values[slot][3];
     }
 }
 
@@ -1969,22 +1971,22 @@ static void laboratory_draw_home_page(void)
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 126, 62,
                    laboratory_fx_slot_enabled[0]
-                       ? "K1 BIT ON" : "K1 BIT OFF",
+                       ? "K1 TREM ON" : "K1 TREM OFF",
                    laboratory_fx_slot_enabled[0]
                        ? FM_RENDER_VALUE : FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 126, 82,
                    laboratory_fx_slot_enabled[1]
-                       ? "K2 GERM ON" : "K2 GERM OFF",
+                       ? "K2 BIT ON" : "K2 BIT OFF",
                    laboratory_fx_slot_enabled[1]
                        ? FM_RENDER_VALUE : FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 126, 102,
                    laboratory_fx_slot_enabled[2]
-                       ? "K3 BASS ON" : "K3 BASS OFF",
+                       ? "K3 OD ON" : "K3 OD OFF",
                    laboratory_fx_slot_enabled[2]
                        ? FM_RENDER_VALUE : FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 126, 122,
                    laboratory_fx_slot_enabled[3]
-                       ? "K4 TREM ON" : "K4 TREM OFF",
+                       ? "K4 WASP ON" : "K4 WASP OFF",
                    laboratory_fx_slot_enabled[3]
                        ? FM_RENDER_VALUE : FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 8, 140, "A=L B=R",
