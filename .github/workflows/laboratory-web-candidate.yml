@@ -171,6 +171,7 @@ jobs:
           done
           node --check "site/web/${PRODUCT_SLUG}-installer.js"
           grep -Fq "data-package-url=\"./downloads/${PRODUCT_SLUG}-usb.fwsc\"" site/install.html
+          grep -Fq "src=\"./web/${PRODUCT_SLUG}-installer.js?v=${RELEASE_TAG#${PRODUCT_SLUG}-v}\"" site/install.html
           grep -Fq "const PACKAGE_URL = \"./downloads/${PRODUCT_SLUG}-usb.fwsc\";" \
             "site/web/${PRODUCT_SLUG}-installer.js"
           grep -Fq "const EXPECTED_PRODUCT = \"$PACKAGE_IDENTITY\";" \
