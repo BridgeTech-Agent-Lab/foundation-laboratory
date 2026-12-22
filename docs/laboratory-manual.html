@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The Laboratory instruction manual for the M-VAVE FM-1.">
+  <title>Laboratory v${version} — Instruction Manual</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; }
+    body { max-width: 58rem; margin: 0 auto; padding: 2rem 1rem 4rem; background: #111; color: #eee; }
+    main { max-width: 54rem; margin: auto; }
+    h1, h2 { line-height: 1.2; }
+    h1 { margin-bottom: .25rem; }
+    h2 { margin-top: 2.2rem; border-bottom: 1px solid #444; padding-bottom: .35rem; }
+    h3 { margin-top: 1.5rem; }
+    a { color: #8ed0ff; }
+    code, kbd { color: #fff; background: #292929; border-radius: .25rem; padding: .08rem .3rem; }
+    .lead, .notice { color: #ccc; }
+    .notice { border-left: 4px solid #e5a83b; padding: .7rem 1rem; background: #201c13; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+    th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #444; padding: .55rem .45rem; }
+    th { color: #9ed8ff; }
+    .small { color: #aaa; font-size: .92rem; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p>M-VAVE FM-1</p>
+    <h1>Laboratory</h1>
+    <p class="lead">Instruction manual for Laboratory v${version}: a function generator, two-channel oscilloscope, measurement tool, and stereo effect test bench.</p>
+    <p><a href="./install.html">Install Laboratory</a></p>
+  </header>
+
+  <p class="notice"><strong>Start with the volume low.</strong> Laboratory can produce unexpectedly loud output, especially with coarse Bit Crusher settings or driven effects. Consider using a non-terminating plug in the headphone jack to suppress the internal speaker while testing.</p>
+
+  <h2>What Laboratory is for</h2>
+  <p>Laboratory makes repeatable signals easy to generate, observe, measure, and record. It is designed for comparing effect behavior and developing FM-1 instruments, not for calibrated electrical measurements.</p>
+  <p>It provides two independent generator channels, a two-lane scope, comparative measurements, stereo USB audio routing, and four ordered stereo effect slots:</p>
+  <ol>
+    <li>Bit Crusher</li>
+    <li>Germanium OD</li>
+    <li>Bass Balls</li>
+    <li>Stereo Tremolo</li>
+  </ol>
+  <p>The effects are bypassed when Laboratory starts.</p>
+
+  <h2>Basic navigation</h2>
+  <table>
+    <thead><tr><th>Control</th><th>Function</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>PLAY</kbd></td><td>Start or stop the generator. It is transport control, not a page-exit button.</td></tr>
+      <tr><td><kbd>SEL</kbd></td><td>Open and cycle the FUNCTION GEN pages.</td></tr>
+      <tr><td><kbd>ENV</kbd></td><td>Open and cycle the SCOPE pages.</td></tr>
+      <tr><td><kbd>GLO</kbd></td><td>Open and cycle the measurement page family.</td></tr>
+      <tr><td><kbd>FX</kbd></td><td>Open and cycle the pages for the registered effects.</td></tr>
+      <tr><td><kbd>HOME</kbd></td><td>Exit the current page family or modal and return to the main scope view.</td></tr>
+      <tr><td><kbd>OCT−</kbd> / <kbd>OCT+</kbd></td><td>Select generator channel A or B. The corresponding indicator shows the active channel.</td></tr>
+    </tbody>
+  </table>
+  <p>The main view shows the Left and Right scope traces and the status of the four effect slots. Channel A is routed to Left; channel B is routed to Right.</p>
+
+  <h2>Function generator</h2>
+  <h3>Waveform and frequency</h3>
+  <ul>
+    <li>Turn <kbd>PRESETS</kbd> to choose <strong>SINE</strong>, <strong>TRIANGLE</strong>, or <strong>SQUARE</strong>.</li>
+    <li><kbd>K1</kbd> selects a frequency digit.</li>
+    <li><kbd>K2</kbd> increments or decrements the selected digit.</li>
+    <li><kbd>ALGORITHM</kbd> changes the duty/shape value for the active channel.</li>
+    <li><kbd>K3</kbd> changes normalized generator amplitude.</li>
+  </ul>
+  <p>Frequency starts at 440 Hz. The range is 10 Hz–6 kHz for all waveforms; SINE can extend to 18 kHz. Each waveform remembers its own frequency for each channel, so changing waveforms does not destroy the previous setting.</p>
+  <p>Duty/shape is available for every waveform. It can reshape the triangle and square waves and provides a useful shape control for the generator’s other waveform modes.</p>
+
+  <h3>Amplitude and source</h3>
+  <p><kbd>K3</kbd> sets generator amplitude from 0–100%, with both channels initially set near 66%. This is a normalized digital pre-chain level, not a calibrated voltage or 5 V peak-to-peak output.</p>
+  <p>The source normally reads <strong>MODEL</strong>. When stereo USB playback is active it changes to <strong>USB IN</strong>, routes the computer’s stereo audio through Laboratory, and returns to MODEL when playback stops.</p>
+
+  <h2>Oscilloscope</h2>
+  <p>Press <kbd>ENV</kbd> to open SCOPE. The two traces are the Left and Right audio lanes. Laboratory applies display-only automatic gain so quiet signals remain visible; this does not change the audio output or the measurements.</p>
+  <table>
+    <thead><tr><th>Control</th><th>Function on the scope-control page</th></tr></thead>
+    <tbody>
+      <tr><td>Leftmost <kbd>C♯</kbd> / <kbd>D♯</kbd></td><td>Decrease or increase display SCALE.</td></tr>
+      <tr><td>Rightmost <kbd>C♯</kbd> / <kbd>D♯</kbd></td><td>Decrease or increase TIME/DIV: 10 ms, 20 ms, 50 ms, 100 ms, 200 ms, 500 ms, or 1 s.</td></tr>
+      <tr><td><kbd>K1</kbd></td><td>Horizontal position.</td></tr>
+      <tr><td><kbd>K2</kbd></td><td>Vertical position.</td></tr>
+      <tr><td><kbd>K3</kbd></td><td>Horizontal zoom.</td></tr>
+      <tr><td><kbd>K4</kbd></td><td>Vertical zoom.</td></tr>
+    </tbody>
+  </table>
+  <p>The scope is a comparative visualizer. It is not a calibrated oscilloscope, a DC voltmeter, or a control-voltage output. It does not prove a physical DC voltage at the FM-1 audio output.</p>
+
+  <h2>Effect chain</h2>
+  <p>Laboratory processes both lanes through the enabled effects in slot order:</p>
+  <pre>MODEL or USB IN → Bit Crusher → Germanium OD → Bass Balls → Stereo Tremolo → output</pre>
+  <p>Empty slots are omitted from navigation. On the SCOPE family’s effect-status page, <kbd>K1</kbd>–<kbd>K4</kbd> bypass or enable the corresponding populated slots. Each following SCOPE page exposes that effect’s parameters so you can watch the traces and measurements respond immediately.</p>
+  <p>On the FX family, repeated <kbd>FX</kbd> presses cycle the registered effects. Turn <kbd>SELECT</kbd> clockwise to enable the current effect and counterclockwise to bypass it. The effect page’s <kbd>K1</kbd>–<kbd>K4</kbd> controls edit its available parameters; unused controls are inactive.</p>
+  <p>Stereo Tremolo’s MODE transition can produce a brief audible or visible transient while switching between MONO and STEREO during active audio. Stereo separation is otherwise expected to remain stable.</p>
+
+  <h2>Measurements</h2>
+  <p>Press <kbd>GLO</kbd> to open the measurement page. The display reports comparative output metrics:</p>
+  <ul>
+    <li><strong>PEAK</strong> — highest absolute sample level;</li>
+    <li><strong>RMS</strong> — average power-related level;</li>
+    <li><strong>MEAN</strong> — signed average level;</li>
+    <li><strong>P-P</strong> — peak-to-peak span; and</li>
+    <li><strong>CLIP</strong> — whether clipping was detected.</li>
+  </ul>
+  <p><kbd>K1</kbd> sets the post-chain MAIN trim from approximately −24 dB to 0 dB. <kbd>K3</kbd> selects the displayed metric. MAIN changes delivered level after the effect chain; it does not change how hard the effects are driven.</p>
+
+  <h2>USB audio workflow</h2>
+  <ol>
+    <li>Connect the FM-1 with a USB data cable and keep the volume low.</li>
+    <li>Start Laboratory and open the scope.</li>
+    <li>Play a known stereo signal from Audacity, GarageBand, or another audio application.</li>
+    <li>Confirm the source changes to USB IN and observe the Left/Right traces.</li>
+    <li>Record the FM-1 output if you need WAV evidence for an effect comparison.</li>
+  </ol>
+  <p>When USB playback stops, the source returns to MODEL automatically. Close other MIDI or FM-1 browser tools before using the installer or another application that needs the device.</p>
+
+  <h2>Development pages</h2>
+  <p>Hold <kbd>EDIT</kbd> during the splash screen to enter DEV mode. EDIT remains lit while DEV mode is active. <kbd>SEL</kbd> cycles diagnostic pages and <kbd>HOME</kbd> exits a normal modal; DEV mode may require a power cycle to leave, depending on the current diagnostic page.</p>
+
+  <h2>Safety and limitations</h2>
+  <ul>
+    <li>Turn the FM-1 volume down before enabling an effect or starting USB playback.</li>
+    <li>Coarse Bit Crusher settings and overdrive can create unexpectedly high or harsh output.</li>
+    <li>Use a non-terminating headphone plug if you need to suppress the internal speaker during bench work.</li>
+    <li>Raise levels gradually and protect your hearing and connected equipment.</li>
+    <li>Laboratory is not calibrated for voltage, impedance, DC, CV, or laboratory-grade timing measurements.</li>
+  </ul>
+
+  <h2>Credits and license</h2>
+  <p>Laboratory was created by Haze Anderson with OpenAI Codex assistance. It is built on the open-source <a href="https://github.com/charlesvestal/fm1-base">fm1-base</a> project, created and maintained by Charles Vestal, and the reusable FM-1 Foundation services.</p>
+  <p>Project-owned source is released under the Mozilla Public License 2.0. See the project’s <a href="https://github.com/BridgeTech-Agent-Lab/foundation-laboratory">source repository</a> for complete licensing notices.</p>
+  <p class="small">M-VAVE and FM-1 are trademarks of their respective owners. Laboratory is an independent community project and is not affiliated with or endorsed by M-VAVE.</p>
+</main>
+</body>
+</html>

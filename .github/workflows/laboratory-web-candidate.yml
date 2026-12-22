@@ -9,7 +9,7 @@ on:
       release_tag:
         description: "Laboratory release tag whose firmware package should be deployed"
         required: true
-        default: laboratory-v1.0.0
+        default: laboratory-v1.0.2
       template_ref:
         description: "Branch or ref containing the website templates"
         required: true
@@ -99,6 +99,12 @@ jobs:
               raise SystemExit("unresolved ${version} placeholder in install.html")
           Path("site/install.html").write_text(install)
 
+          manual = Path("docs/laboratory-manual.html").read_text()
+          manual = manual.replace("${version}", version)
+          if "${version}" in manual:
+              raise SystemExit("unresolved ${version} placeholder in laboratory manual")
+          Path("site/laboratory-manual.html").write_text(manual)
+
           clean_version = version.split("-", 1)[0]
           parts = (clean_version.split(".") + ["0", "0"])[:3]
           if not all(part.isdigit() for part in parts):
@@ -146,6 +152,7 @@ jobs:
               f"Release: {tag}\n\n"
               f"Deploy this directory at the website's `/{slug}/` path.\n"
               f"The package belongs at `/{slug}/downloads/{slug}-usb.fwsc`.\n"
+              f"The install page is `/{slug}/install.html`; the manual is `/{slug}/laboratory-manual.html`.\n"
           )
           PY
 
@@ -154,6 +161,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s site/install.html
+          test -s site/laboratory-manual.html
           test -s "site/web/${PRODUCT_SLUG}-installer.js"
           test -s "site/downloads/${PRODUCT_SLUG}-usb.fwsc"
           test -s site/SHA256SUMS
@@ -168,9 +176,11 @@ jobs:
           grep -Fq "const EXPECTED_PRODUCT = \"$PACKAGE_IDENTITY\";" \
             "site/web/${PRODUCT_SLUG}-installer.js"
           grep -Fq "${PRODUCT_DISPLAY_NAME} v${RELEASE_TAG#${PRODUCT_SLUG}-v}" site/install.html
+          grep -Fq "Laboratory v${RELEASE_TAG#${PRODUCT_SLUG}-v}" site/laboratory-manual.html
           grep -Fq "const RELEASE_VERSION = \"${RELEASE_TAG#${PRODUCT_SLUG}-v}\";" \
             "site/web/${PRODUCT_SLUG}-installer.js"
           ! grep -Fq '${version}' site/install.html
+          ! grep -Fq '${version}' site/laboratory-manual.html
           ! grep -Fq '${version}' "site/web/${PRODUCT_SLUG}-installer.js"
           (cd site && sha256sum -c SHA256SUMS)
 
