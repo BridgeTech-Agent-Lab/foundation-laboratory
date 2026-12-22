@@ -176,6 +176,11 @@ expect fx_slot3 1
 tap HOME
 wait 30
 expect page 0
+tap ENV
+wait 30
+expect page 2
+expect page_number 1
+expect page_count 3
 tap OCT+
 wait 30
 expect active_channel 1
