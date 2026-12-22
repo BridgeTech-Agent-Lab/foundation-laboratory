@@ -1,0 +1,10 @@
+{
+  "what": "A function generator and two-channel oscilloscope for making and measuring sounds, with USB audio and a four-slot stereo effects test bench.",
+  "displayname": "Laboratory",
+  "author": "Haze Anderson",
+  "kinds": ["other"],
+  "image": "docs/ui/laboratory/laboratory-card.png",
+  "color": "#45B8C8",
+  "sounds": "none",
+  "verify": "hub-2d7c4a91"
+}
