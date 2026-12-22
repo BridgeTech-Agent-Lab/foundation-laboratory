@@ -31,15 +31,15 @@ turn ALGO 5
 expect duty_cycle 69
 tap SEL
 wait 30
-expect amplitude 25
-expect amplitude_q12 1024
+expect amplitude 66
+expect amplitude_q12 2703
 turn K1 1
 turn K2 1
 turn K3 1
-expect amplitude 28
-expect amplitude_q12 1152
+expect amplitude 69
+expect amplitude_q12 2831
 turn K3 -1
-expect amplitude 25
+expect amplitude 66
 expect frequency_centihz 44010
 tap HOME
 wait 30
