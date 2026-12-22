@@ -165,8 +165,11 @@ jobs:
           if ref.startswith("refs/tags/"):
               version = os.environ["GITHUB_REF_NAME"].split("-v", 1)[-1]
               parts = version.split("-", 1)[0].split(".")
-              values = (parts + ["0", "0"])[:3]
-              print(prefix + "".join(f"{int(value):02d}" for value in values))
+              major, minor, patch = (parts + ["0", "0"])[:3]
+              major, minor, patch = int(major), int(minor), int(patch)
+              if major > 9 or minor > 9 or patch > 99:
+                  raise SystemExit("release version does not fit FM-1 compact identity")
+              print(prefix + f"{major}{minor}{patch:02d}")
           else:
               print(prefix + "00")
           PY
@@ -358,6 +361,8 @@ jobs:
           assert manifest.get("license") == os.environ["PRODUCT_LICENSE"], manifest
           assert package_identity == os.environ["PRODUCT_EXPECTED_PACKAGE_ID"], (
               package_identity, os.environ["PRODUCT_EXPECTED_PACKAGE_ID"])
+          suffix = package_identity.removeprefix("FM-1_")
+          assert suffix.isdigit() and 3 <= len(suffix) <= 8, package_identity
           build_header = Path(os.environ["PRODUCT_DIR"]) / "build_id.h"
           assert f'#define PRODUCT_BUILD_ID "{os.environ["PRODUCT_EXPECTED_BUILD_ID"]}"' \
               in build_header.read_text()
