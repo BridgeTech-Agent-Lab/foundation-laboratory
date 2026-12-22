@@ -26,9 +26,10 @@ def expected_identity(prefix: str, version: str) -> str:
     if not match:
         raise ValueError(f"version must be DEV or MAJOR.MINOR.PATCH: {version}")
     values = tuple(int(value) for value in match.groups())
-    if any(value > 99 for value in values):
-        raise ValueError(f"version components must fit two digits: {version}")
-    return prefix + "".join(f"{value:02d}" for value in values)
+    major, minor, patch = values
+    if major > 9 or minor > 9 or patch > 99:
+        raise ValueError(f"version does not fit compact FM-1 identity: {version}")
+    return prefix + f"{major}{minor}{patch:02d}"
 
 
 def package_identity(package: bytes) -> str:
