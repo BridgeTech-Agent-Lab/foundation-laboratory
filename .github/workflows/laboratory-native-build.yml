@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: BridgeTech-Agent-Lab/foundation-library
-          ref: b233910d019695f275d9e487e7a23a8ff15245be
+          ref: a64a4acd27819b03b85c634faeb57abcd63b182a
           path: foundation-library
           persist-credentials: false
           fetch-depth: 1
