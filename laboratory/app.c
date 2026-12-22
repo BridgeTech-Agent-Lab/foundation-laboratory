@@ -683,7 +683,7 @@ static void draw_laboratory_splash(void)
         control >>= 1;
         --control_bits;
     }
-    cv_text(8, 226, &FONT_T, PRODUCT_VERSION_LABEL, RGB(255, 184, 70));
+    cv_text(8, 146, &FONT_T, PRODUCT_VERSION_LABEL, RGB(255, 184, 70));
     cv_blit(0, 0);
 }
 
