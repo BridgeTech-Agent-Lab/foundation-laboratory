@@ -6,6 +6,5 @@
   "image": "docs/ui/laboratory/laboratory-card.png",
   "color": "#45B8C8",
   "sounds": "none",
-  "license": "MPL-2.0",
   "verify": "hub-c0df0798"
 }

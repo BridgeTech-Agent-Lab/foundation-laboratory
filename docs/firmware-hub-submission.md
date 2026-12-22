@@ -22,3 +22,8 @@ The package was built by Laboratory native workflow run [#37](https://github.com
 The Hub scan is intentionally recorded as pending. The Hub reads the root
 `fmhub.json` from the default branch and checks the newest GitHub release on
 its scan schedule.
+
+The license is declared by the repository's `LICENSE` file. Do not add a
+`license` property to `fmhub.json`; it is not part of the Hub metadata schema
+and can cause the Hub to ignore otherwise valid card metadata such as the
+image.
