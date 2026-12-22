@@ -65,6 +65,8 @@ enum {
     LAB_SCOPE_Y_OFFSET_LIMIT = 60,
     LAB_SCOPE_VIEW_TOP = 24,
     LAB_SCOPE_VIEW_BOTTOM = 218,
+    LAB_SCOPE_SCALE_DOWN_KEY = 8u,
+    LAB_SCOPE_SCALE_UP_KEY = 10u,
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_SCOPE_GRAPH_ROW_BYTES = 120u,
     LAB_PLAY_HOLD_FRAMES = 90u,
@@ -132,6 +134,7 @@ static uint8_t laboratory_scope_ready;
 static uint32_t laboratory_scope_gain_q8;
 static volatile uint32_t laboratory_scope_sequence;
 static uint16_t laboratory_scope_scale_q8;
+static uint32_t laboratory_touch_keys_previous;
 static uint16_t laboratory_scope_trigger_offset[2];
 static uint8_t laboratory_scope_trigger_valid[2];
 static uint8_t laboratory_scope_trigger_misses[2];
@@ -922,6 +925,7 @@ void app_init(void)
     laboratory_scope_gain_q8 = LAB_SCOPE_GAIN_Q8_ONE;
     laboratory_scope_sequence = 0u;
     laboratory_scope_scale_q8 = LAB_SCOPE_SCALE_DEFAULT_Q8;
+    laboratory_touch_keys_previous = 0u;
     laboratory_active_channel = 0u;
     for (uint32_t channel = 0u; channel < 2u; ++channel) {
         laboratory_scope_x_offset[channel] = 0;
@@ -1592,6 +1596,8 @@ static void laboratory_draw_product_scope_page(void)
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 162, 10, scale,
                    FM_RENDER_SMALL_VALUE);
+    fm_render_text(&laboratory_render_ops, 126, 22, "C#-/D#+",
+                   FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 204, 10, page_number,
                    FM_RENDER_SMALL_VALUE);
     fm_render_text(&laboratory_render_ops, 214, 10, "/",
@@ -2036,6 +2042,33 @@ static void laboratory_update_fx_controls(uint32_t slot)
     }
 }
 
+static void laboratory_adjust_scope_scale(int32_t delta)
+{
+    int32_t next;
+
+    if (!delta || !laboratory_is_scope_page(laboratory_pages.active_id))
+        return;
+    next = (int32_t)laboratory_scope_scale_q8 + delta * 16;
+    if (next < (int32_t)LAB_SCOPE_SCALE_MIN_Q8)
+        next = LAB_SCOPE_SCALE_MIN_Q8;
+    if (next > (int32_t)LAB_SCOPE_SCALE_MAX_Q8)
+        next = LAB_SCOPE_SCALE_MAX_Q8;
+    laboratory_scope_scale_q8 = (uint16_t)next;
+}
+
+static void laboratory_update_scope_keys(uint32_t keys)
+{
+    uint32_t pressed = keys & ~laboratory_touch_keys_previous;
+
+    laboratory_touch_keys_previous = keys;
+    if (!laboratory_is_scope_page(laboratory_pages.active_id))
+        return;
+    if (pressed & (1u << LAB_SCOPE_SCALE_DOWN_KEY))
+        laboratory_adjust_scope_scale(-1);
+    if (pressed & (1u << LAB_SCOPE_SCALE_UP_KEY))
+        laboratory_adjust_scope_scale(1);
+}
+
 static void laboratory_update_encoders(void)
 {
     if (laboratory_developer_ui) {
@@ -2092,18 +2125,6 @@ static void laboratory_update_encoders(void)
             return;
         }
         if (laboratory_is_scope_page(laboratory_pages.active_id)) {
-            int32_t scale_delta = fm_encoder_accelerated_delta(
-                &laboratory_encoder_acceleration[EN_SELECT],
-                plat_enc(EN_SELECT));
-
-            if (scale_delta) {
-                int32_t next = laboratory_scope_scale_q8 + scale_delta * 16;
-                if (next < (int32_t)LAB_SCOPE_SCALE_MIN_Q8)
-                    next = LAB_SCOPE_SCALE_MIN_Q8;
-                if (next > (int32_t)LAB_SCOPE_SCALE_MAX_Q8)
-                    next = LAB_SCOPE_SCALE_MAX_Q8;
-                laboratory_scope_scale_q8 = (uint16_t)next;
-            }
             if (laboratory_is_scope_fx_page(laboratory_pages.active_id)) {
                 laboratory_update_fx_controls(
                     laboratory_scope_fx_page_slot(
@@ -2274,7 +2295,7 @@ void app_frame(void)
         laboratory_boot_sampled = 1u;
     }
     fm_touch_poll();
-    (void)fm_touch_keys();
+    laboratory_update_scope_keys(fm_touch_keys());
     laboratory_update_encoders();
     buttons = plat_buttons();
     events = fm_gesture_update(&laboratory_gestures, buttons,

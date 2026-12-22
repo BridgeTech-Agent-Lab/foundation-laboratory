@@ -53,7 +53,8 @@ is under evaluation.
 
 On the scope-control page:
 
-- `SELECT` changes overall vertical scale;
+- the leftmost `C♯` key decreases overall vertical scale;
+- the leftmost `D♯` key increases overall vertical scale;
 - `K1` changes horizontal position;
 - `K2` changes vertical position;
 - `K3` changes horizontal zoom; and
