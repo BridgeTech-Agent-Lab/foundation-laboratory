@@ -44,11 +44,14 @@ The current scope phase is deliberately smaller: it continuously retains 96
 points from the rendered Left and Right output, taking one point every eight
 audio samples. The display draws Left in blue and Right in amber/yellow in two
 compact lanes. It has no trigger, timebase, or freeze controls yet. Its
-vertical display gain is automatic and display-only: one shared gain is
-calculated from the most recent completed Left/Right output peak, clamped to
-1x--4x, gently smoothed in the foreground, and shown as `AUTO Nx`. The
-target is approximately 62.5% of each lane's available height. Both lanes use
-the same gain so their relative balance remains meaningful.
+vertical display gain is automatic and display-only: one shared automatic gain
+is calculated from the most recent completed Left/Right output peak, clamped to
+1x--4x, gently smoothed in the foreground, and combined with the user-facing
+`SCALE` control. The automatic portion targets approximately 62.5% of each
+lane's available height. The combined display gain may reach 16x before the
+trace is clipped to the viewport. Both lanes use the same gain so their
+relative balance remains meaningful. Neither gain changes audio or numeric
+measurements.
 
 ## Two-channel generator
 
@@ -63,19 +66,15 @@ are organized into Foundation page families:
 
 HOME exits either family back to the home screen. The numeric `MEASURE` view
 remains available through GLO. FX remains its own page family.
-The first SCOPE page retains the existing SELECT scale and K1-K4 trace
-offset/zoom controls. When effects are registered, the next page repurposes
+Every SCOPE page accepts SELECT as the display-only `SCALE` control. The first
+SCOPE page retains K1-K4 trace offset/zoom controls. When effects are registered, the next page repurposes
 K1-K4 as FX slot bypass controls; unregistered slots remain inert and their
 states are shown in the footer. Each following SCOPE page edits one registered
 effect's parameters with K1-K4 while keeping the waveform and measurements
 visible.
 
-Known issue: the SCOPE bypass and effect-parameter input paths return after
-processing their page-specific controls, before applying the shared SELECT
-scale adjustment. Consequently, SELECT changes scale on the first SCOPE page
-but not on the later SCOPE pages, even though they render the same scale value.
-The host fixture covers SELECT scaling on the first SCOPE page; this remains a
-deferred fix and test-coverage item.
+The host fixture covers SELECT scaling on both the first SCOPE page and the
+SCOPE bypass page.
 
 The generator produces two real output lanes. Channel A feeds Left and
 Channel B feeds Right. Their initial settings are linked, so the existing

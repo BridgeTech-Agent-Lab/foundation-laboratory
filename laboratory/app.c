@@ -45,6 +45,7 @@ enum {
     LAB_SCOPE_TARGET_Q15 = 20480u,
     LAB_SCOPE_GAIN_Q8_ONE = 256u,
     LAB_SCOPE_GAIN_Q8_MAX = 1024u,
+    LAB_SCOPE_DISPLAY_GAIN_Q8_MAX = 4096u,
     LAB_SCOPE_TRIGGER_HYSTERESIS_Q15 = 512u,
     LAB_SCOPE_TRIGGER_LOCK_RADIUS = 24u,
     LAB_SCOPE_TRIGGER_MISS_LIMIT = 4u,
@@ -1165,8 +1166,8 @@ static uint32_t laboratory_scope_display_gain_q8(void)
 
     if (gain < LAB_SCOPE_GAIN_Q8_ONE)
         gain = LAB_SCOPE_GAIN_Q8_ONE;
-    if (gain > LAB_SCOPE_GAIN_Q8_MAX)
-        gain = LAB_SCOPE_GAIN_Q8_MAX;
+    if (gain > LAB_SCOPE_DISPLAY_GAIN_Q8_MAX)
+        gain = LAB_SCOPE_DISPLAY_GAIN_Q8_MAX;
     return gain;
 }
 
@@ -2090,6 +2091,18 @@ static void laboratory_update_encoders(void)
             return;
         }
         if (laboratory_is_scope_page(laboratory_pages.active_id)) {
+            int32_t scale_delta = fm_encoder_accelerated_delta(
+                &laboratory_encoder_acceleration[EN_SELECT],
+                plat_enc(EN_SELECT));
+
+            if (scale_delta) {
+                int32_t next = laboratory_scope_scale_q8 + scale_delta * 16;
+                if (next < (int32_t)LAB_SCOPE_SCALE_MIN_Q8)
+                    next = LAB_SCOPE_SCALE_MIN_Q8;
+                if (next > (int32_t)LAB_SCOPE_SCALE_MAX_Q8)
+                    next = LAB_SCOPE_SCALE_MAX_Q8;
+                laboratory_scope_scale_q8 = (uint16_t)next;
+            }
             if (laboratory_is_scope_fx_page(laboratory_pages.active_id)) {
                 laboratory_update_fx_controls(
                     laboratory_scope_fx_page_slot(
@@ -2111,9 +2124,6 @@ static void laboratory_update_encoders(void)
                 return;
             }
             uint32_t channel = laboratory_active_channel;
-            int32_t scale_delta = fm_encoder_accelerated_delta(
-                &laboratory_encoder_acceleration[EN_SELECT],
-                plat_enc(EN_SELECT));
             int32_t x_delta = fm_encoder_accelerated_delta(
                 &laboratory_encoder_acceleration[EN_K1], plat_enc(EN_K1));
             int32_t y_delta = fm_encoder_accelerated_delta(
@@ -2123,14 +2133,6 @@ static void laboratory_update_encoders(void)
             int32_t y_zoom_delta = fm_encoder_accelerated_delta(
                 &laboratory_encoder_acceleration[EN_K4], plat_enc(EN_K4));
 
-            if (scale_delta) {
-                int32_t next = laboratory_scope_scale_q8 + scale_delta * 16;
-                if (next < (int32_t)LAB_SCOPE_SCALE_MIN_Q8)
-                    next = LAB_SCOPE_SCALE_MIN_Q8;
-                if (next > (int32_t)LAB_SCOPE_SCALE_MAX_Q8)
-                    next = LAB_SCOPE_SCALE_MAX_Q8;
-                laboratory_scope_scale_q8 = (uint16_t)next;
-            }
             if (x_delta) {
                 int32_t next = laboratory_scope_x_offset[channel] + x_delta;
                 if (next < -LAB_SCOPE_X_OFFSET_LIMIT)
