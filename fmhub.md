@@ -13,3 +13,7 @@ project's splash artwork.
 The project is open source under MPL-2.0 and is built on the reusable FM-1
 Foundation services and the open-source fm1-base project created and
 maintained by Charles Vestal.
+
+The metadata rules are recorded in
+`docs/firmware-hub-metadata-contract.md` and enforced by
+`tools/check_fmhub_metadata.py`.

@@ -16,6 +16,9 @@ on:
       - 'web/**'
       - 'resource-budget.json'
       - 'tools/**'
+      - 'fmhub.json'
+      - 'fmhub.md'
+      - 'docs/firmware-hub-metadata-contract.md'
       - '.github/workflows/laboratory-native-build.yml'
       - '.github/workflows/laboratory-web-candidate.yml'
   workflow_dispatch:
@@ -100,6 +103,7 @@ jobs:
           python3 tools/check_target_budget_test.py
           grep -Fq "$FOUNDATION_FRAMEWORK_REF" \
             docs/foundation-framework-snapshot.md
+          python3 tools/check_fmhub_metadata.py
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
