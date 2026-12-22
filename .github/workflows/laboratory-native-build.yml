@@ -39,7 +39,7 @@ jobs:
       PRODUCT_DIR: laboratory
       PRODUCT_SLUG: laboratory
       PRODUCT_DISPLAY_NAME: Laboratory
-      PRODUCT_ID_PREFIX: FM-1_7268
+      PRODUCT_ID_PREFIX: FM-1_8313
       PRODUCT_REPOSITORY: https://github.com/BridgeTech-Agent-Lab/foundation-laboratory
       PRODUCT_LICENSE: MPL-2.0
 

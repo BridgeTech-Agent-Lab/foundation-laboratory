@@ -11,7 +11,7 @@
 | SHA-256 | `f43e717783aafb2eeee7e077131dcc1f81179f7f68f888631939b0b521497aeb` |
 | Manifest ID | `laboratory` |
 | License | `MPL-2.0` |
-| FM-1 identity | `FM-1_7268010000` |
+| FM-1 identity | `FM-1_83131002` |
 | Hub kind | `other` |
 | Hub verification code | `hub-2d7c4a91` |
 | Card image | `docs/ui/laboratory/laboratory-card.png` |
