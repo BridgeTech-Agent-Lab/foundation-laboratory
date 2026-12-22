@@ -36,7 +36,8 @@ measurements.
 4. Use `OCT−` and `OCT+` to select channel A or B.
 5. Turn `PRESETS` to choose the waveform.
 6. Use `K1` to select a frequency digit and `K2` to change its value.
-7. Turn `ALGORITHM` to change duty or shape.
+7. Use `K3` to set normalized generator amplitude.
+8. Turn `ALGORITHM` to change duty or shape.
 
 Channel A is the Left lane and channel B is the Right lane. `PLAY` starts and
 stops the generator from the main, generator, scope, and effect views. Press
@@ -87,6 +88,10 @@ toggle the corresponding slots. Press `FX` to open the effect pages; repeated
 `FX` presses select the next registered effect, `SELECT` enables or bypasses
 the selected effect, and `K1`–`K4` edit its parameters. Empty slots do not
 appear as navigable FX pages.
+
+The generator amplitude is normalized from 0–100% and is applied before the
+effect chain. It is not a calibrated voltage control. `MAIN` remains the
+post-chain output trim.
 
 The current effect controls are:
 

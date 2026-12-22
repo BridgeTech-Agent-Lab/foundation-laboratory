@@ -57,6 +57,9 @@ enum {
     LAB_MAIN_DB_MIN = -24,
     LAB_MAIN_DB_DEFAULT = -18,
     LAB_MAIN_DB_MAX = 0,
+    LAB_AMPLITUDE_Q12_MIN = 0u,
+    LAB_AMPLITUDE_Q12_DEFAULT = 1024u,
+    LAB_AMPLITUDE_Q12_MAX = 4096u,
     LAB_SCOPE_X_OFFSET_LIMIT = 192,
     LAB_SCOPE_Y_OFFSET_LIMIT = 60,
     LAB_SCOPE_VIEW_TOP = 24,
@@ -99,6 +102,7 @@ static uint32_t laboratory_input_peak;
 static uint32_t laboratory_usb_play_frames;
 static int8_t laboratory_main_db;
 static uint16_t laboratory_main_gain_q12;
+static uint16_t laboratory_amplitude_q12[2];
 static FmEncoderAcceleration laboratory_encoder_acceleration[NE];
 static uint32_t laboratory_duty_point[2];
 static uint32_t laboratory_triangle_rise_scale[2];
@@ -930,6 +934,7 @@ void app_init(void)
         laboratory_encoder_acceleration[index] = (FmEncoderAcceleration){0};
     laboratory_running = 0u;
     for (uint32_t channel = 0u; channel < 2u; ++channel) {
+        laboratory_amplitude_q12[channel] = LAB_AMPLITUDE_Q12_DEFAULT;
         laboratory_waveform[channel] = LAB_SINE;
         laboratory_duty_cycle[channel] = 64u;
         laboratory_frequency_digit[channel] = 4u;
@@ -986,6 +991,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
              * so the callback never multiplies two large values. */
             output_left = (sample_left_q15 * (int32_t)master) / 16;
             output_right = (sample_right_q15 * (int32_t)master) / 16;
+            output_left = laboratory_apply_master(
+                output_left, laboratory_amplitude_q12[0]);
+            output_right = laboratory_apply_master(
+                output_right, laboratory_amplitude_q12[1]);
             if (laboratory_running) {
                 laboratory_phase[0] += laboratory_phase_increment[0];
                 laboratory_phase[1] += laboratory_phase_increment[1];
@@ -1103,6 +1112,17 @@ static void laboratory_frequency_text(uint32_t value, char *out)
     *out++ = '.';
     *out++ = (char)('0' + (fraction / 10u) % 10u);
     *out++ = (char)('0' + fraction % 10u);
+    *out = 0;
+}
+
+static void laboratory_percent_text(uint32_t q12, char *out)
+{
+    uint32_t percent = (q12 * 100u + 2048u) / 4096u;
+
+    laboratory_int_text((int32_t)percent, out);
+    while (*out)
+        ++out;
+    *out++ = '%';
     *out = 0;
 }
 
@@ -1775,7 +1795,8 @@ static void laboratory_draw_home_page(void)
 }
 
 static void laboratory_draw_product_generator_page(
-    const char *duty, const char *frequency, const char *digit)
+    const char *duty, const char *frequency, const char *digit,
+    const char *amplitude)
 {
     char page_number[8];
     char page_count[8];
@@ -1815,8 +1836,10 @@ static void laboratory_draw_product_generator_page(
     fm_render_text(&laboratory_render_ops, 8, 140,
                    laboratory_usb_active ? "USB IN" : "MODEL",
                    FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 126, 140, "A=L B=R",
+    fm_render_text(&laboratory_render_ops, 126, 140, "K3 AMPL",
                    FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 184, 140, amplitude,
+                   FM_RENDER_VALUE);
     fm_render_text(&laboratory_render_ops, 126, 156,
                    laboratory_active_channel ? "ACTIVE B" : "ACTIVE A",
                    FM_RENDER_VALUE);
@@ -1837,6 +1860,7 @@ static void laboratory_draw_ui(void)
     char measured_output[16];
     char measured_input[16];
     char main_level[16];
+    char amplitude[16];
     uint32_t signature = 2166136261u;
 
     if (laboratory_is_fx_page(laboratory_pages.active_id))
@@ -1966,8 +1990,9 @@ static void laboratory_draw_ui(void)
             laboratory_effective_frequency_centihz[channel], frequency);
         laboratory_int_text(
             (int32_t)laboratory_frequency_digit[channel] + 1, digit);
+        laboratory_percent_text(laboratory_amplitude_q12[channel], amplitude);
         laboratory_draw_product_generator_page(
-            duty, frequency, digit);
+            duty, frequency, digit, amplitude);
         return;
     }
 
@@ -2187,10 +2212,23 @@ static void laboratory_update_encoders(void)
         return;
     }
 
+    int32_t amplitude_delta = fm_encoder_accelerated_delta(
+        &laboratory_encoder_acceleration[EN_K3], plat_enc(EN_K3));
     int32_t digit_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_K1], plat_enc(EN_K1));
     int32_t value_delta = fm_encoder_accelerated_delta(
         &laboratory_encoder_acceleration[EN_K2], plat_enc(EN_K2));
+
+    if (amplitude_delta) {
+        int32_t next = (int32_t)laboratory_amplitude_q12[channel]
+            + amplitude_delta * 128;
+
+        if (next < (int32_t)LAB_AMPLITUDE_Q12_MIN)
+            next = LAB_AMPLITUDE_Q12_MIN;
+        if (next > (int32_t)LAB_AMPLITUDE_Q12_MAX)
+            next = LAB_AMPLITUDE_Q12_MAX;
+        laboratory_amplitude_q12[channel] = (uint16_t)next;
+    }
 
     if (digit_delta) {
         int32_t next = (int32_t)laboratory_frequency_digit[channel] +
@@ -2368,6 +2406,15 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "main_gain_q12")) {
         *got = laboratory_main_gain_q12;
+        return 1;
+    }
+    if (laboratory_same_text(what, "amplitude")) {
+        *got = (int)((laboratory_amplitude_q12[laboratory_active_channel]
+                      * 100u + 2048u) / 4096u);
+        return 1;
+    }
+    if (laboratory_same_text(what, "amplitude_q12")) {
+        *got = laboratory_amplitude_q12[laboratory_active_channel];
         return 1;
     }
     if (laboratory_same_text(what, "page")) {

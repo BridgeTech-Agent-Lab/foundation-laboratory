@@ -45,9 +45,15 @@ The reusable signal description should reserve these fields:
 - left/right lane routing; and
 - output capability and calibration metadata.
 
-The current generator already has requested/effective frequency, digit selection, waveform,
-duty/shape, and dual-mono routing. DC offset is a contract field first; it
-becomes a physical output feature only on a validated DC-capable target.
+The current generator already has requested/effective frequency, digit selection,
+waveform, duty/shape, normalized amplitude, and dual-mono routing. DC offset is
+a contract field first; it becomes a physical output feature only on a
+validated DC-capable target.
+
+Generator amplitude is a normalized 0–100% pre-chain level. It controls how
+hard a generated signal drives the effects and is not a calibrated voltage.
+USB IN bypasses this generator-only control. `MAIN` remains the final
+post-chain output trim.
 
 Laboratory also accepts a stereo `USB IN` source from the computer when the
 FM-1 USB audio playback stream is active. With no active stream, the product
