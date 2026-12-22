@@ -18,6 +18,7 @@
 #include "foundation_library/bassballs.h"
 #include "foundation_library/bitcrusher.h"
 #include "foundation_library/germanium_od.h"
+#include "foundation_library/tremolo.h"
 #include "ui/laboratory_scope_graph_assets.h"
 #include "ui/laboratory_splash_assets.h"
 
@@ -169,14 +170,14 @@ static uint8_t laboratory_fx_values[LAB_FX_SLOT_COUNT]
 static FoundationLibraryBitCrusher laboratory_bitcrusher;
 static FoundationLibraryGermaniumOd laboratory_germanium_od;
 static FoundationLibraryBassBalls laboratory_bassballs;
+static FoundationLibraryTremolo laboratory_tremolo;
 
 static const FoundationLibraryEffect *const laboratory_fx_effects[
     LAB_FX_SLOT_COUNT] = {
-    /* Validated effects are promoted to products; all bench slots are free. */
     0,
     0,
     0,
-    0
+    &foundation_library_tremolo_effect
 };
 
 static uint32_t laboratory_fx_page_slot(uint8_t page)
@@ -237,6 +238,8 @@ static void *laboratory_fx_state_for_slot(uint32_t slot)
         return &laboratory_germanium_od;
     if (slot == 2u)
         return &laboratory_bassballs;
+    if (slot == 3u)
+        return &laboratory_tremolo;
     return 0;
 }
 
@@ -274,6 +277,9 @@ static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
     if (laboratory_fx_slot_enabled[2])
         foundation_library_bassballs_process(
             &laboratory_bassballs, left, right, 1u);
+    if (laboratory_fx_slot_enabled[3])
+        foundation_library_tremolo_process(
+            &laboratory_tremolo, left, right, 1u);
 }
 
 static void laboratory_build_page_descriptors(void)
@@ -478,6 +484,13 @@ static void laboratory_fx_sync_slot(uint32_t slot)
     } else if (slot == 2u) {
         laboratory_bassballs.response = laboratory_fx_values[slot][0];
         laboratory_bassballs.distortion = laboratory_fx_values[slot][1];
+    } else if (slot == 3u) {
+        laboratory_tremolo.rate = laboratory_fx_values[slot][0];
+        laboratory_tremolo.depth = laboratory_fx_values[slot][1];
+        laboratory_tremolo.mix = laboratory_fx_values[slot][2];
+        laboratory_tremolo.mode = laboratory_fx_values[slot][3]
+            ? FOUNDATION_LIBRARY_TREMOLO_MODE_STEREO
+            : FOUNDATION_LIBRARY_TREMOLO_MODE_MONO;
     }
 }
 
@@ -1054,6 +1067,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         laboratory_fx_sync_slot(1u);
     if (laboratory_fx_slot_enabled[2])
         laboratory_fx_sync_slot(2u);
+    if (laboratory_fx_slot_enabled[3])
+        laboratory_fx_sync_slot(3u);
 
     laboratory_scope_sequence++;
     for (uint32_t index = 0u; index < n; ++index) {
@@ -1094,7 +1109,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         }
 
         if ((laboratory_fx_slot_enabled[0]
-             || laboratory_fx_slot_enabled[1])
+             || laboratory_fx_slot_enabled[1]
+             || laboratory_fx_slot_enabled[2]
+             || laboratory_fx_slot_enabled[3])
             && (laboratory_running || usb_input)) {
             /* Keep the audio callback on the direct, target-visible effect
              * path. Descriptors remain the registry/UI contract; registered
@@ -1880,8 +1897,11 @@ static void laboratory_draw_home_page(void)
                        ? "K3 BASS ON" : "K3 BASS OFF",
                    laboratory_fx_slot_enabled[2]
                        ? FM_RENDER_VALUE : FM_RENDER_DIM);
-    fm_render_text(&laboratory_render_ops, 126, 122, "K4 EMPTY",
-                   FM_RENDER_DIM);
+    fm_render_text(&laboratory_render_ops, 126, 122,
+                   laboratory_fx_slot_enabled[3]
+                       ? "K4 TREM ON" : "K4 TREM OFF",
+                   laboratory_fx_slot_enabled[3]
+                       ? FM_RENDER_VALUE : FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 8, 140, "A=L B=R",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 126, 140,

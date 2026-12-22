@@ -1,10 +1,9 @@
 # Laboratory FX routing
 
 Laboratory uses the Foundation Library as the controlled test path for
-reusable effects. The chain provides four ordered stereo slots. The validated
-Bit Crusher, Germanium OD, and Bass Balls candidates have been promoted to
-products and are no longer registered in the public Laboratory build, leaving
-all four slots available for the next candidate.
+reusable effects. The chain provides four ordered stereo slots. Stereo
+Tremolo is currently registered in slot 4 as the linked-lane candidate; the
+other three slots remain available for later candidates.
 
 ## Current path
 
@@ -36,9 +35,9 @@ Library owns the effect algorithm and its parameter definitions.
   envelope to select bounded power-of-two pre-gain up to 64×, followed by
   matching post-gain. This amplitude-preserving range staging applies across
   BITS 1–24 without a BITS-dependent gain discontinuity.
-All registered slots are bypassed at boot. With no current registrations, the
-FX family contributes no navigable pages and the four slots remain available
-for future Library candidates.
+All registered slots are bypassed at boot. With Stereo Tremolo registered, the
+SCOPE family includes its bypass and parameter pages, and the FX family
+includes its parameter page. Empty slots remain non-navigable.
 
 ## Evidence boundary
 

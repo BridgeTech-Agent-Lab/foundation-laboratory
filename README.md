@@ -82,10 +82,10 @@ MODEL or USB IN
   → digital output and Left/Right measurements
 ```
 
-No effects are currently registered in the public Laboratory build; all four
-slots are intentionally free for the next validated Library candidate. The
-effect plumbing remains in place so a candidate can be registered, measured,
-and removed without redesigning the interface.
+Stereo Tremolo is currently registered in the fourth slot as the active
+Library candidate; it is bypassed at boot. The other three slots remain free
+for later validated candidates. The effect plumbing allows a candidate to be
+registered, measured, and removed without redesigning the interface.
 
 The generator amplitude is normalized from 0–100% and is applied before the
 effect chain. It is not a calibrated voltage control. `MAIN` remains the

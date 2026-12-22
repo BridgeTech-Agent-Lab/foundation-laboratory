@@ -88,7 +88,7 @@ tap ENV
 wait 30
 expect page 2
 expect page_number 1
-expect page_count 1
+expect page_count 3
 expect scope_time_div_us 10000
 key 8 down
 wait 30
@@ -142,6 +142,40 @@ turn K3 1
 expect scope_x_zoom 272
 turn K4 -2
 expect scope_y_zoom 224
+tap ENV
+wait 30
+expect page 8
+expect page_number 2
+expect page_count 3
+expect fx_slot3 0
+turn K4 1
+expect fx_slot3 1
+tap ENV
+wait 30
+expect page 12
+expect page_number 3
+expect page_count 3
+expect fx_selected 3
+expect fx_param0 32
+expect fx_param1 64
+expect fx_param2 127
+expect fx_param3 0
+tap HOME
+wait 30
+expect page 0
+tap FX
+wait 30
+expect page 7
+expect page_number 1
+expect page_count 1
+expect fx_selected 3
+turn SELECT -1
+expect fx_slot3 0
+turn SELECT 1
+expect fx_slot3 1
+tap HOME
+wait 30
+expect page 0
 tap OCT+
 wait 30
 expect active_channel 1
