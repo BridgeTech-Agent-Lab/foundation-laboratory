@@ -72,8 +72,14 @@ jobs:
       - name: Verify pinned dependency revisions
         run: |
           set -euo pipefail
-          test "$(git -C fm1-base rev-parse HEAD)" = "$FM1_BASE_REF"
-          test "$(git -C foundation-library rev-parse HEAD)" = "$FOUNDATION_LIBRARY_REF"
+          actual_fm1_base="$(git -C fm1-base rev-parse HEAD)"
+          actual_foundation_library="$(git -C foundation-library rev-parse HEAD)"
+          printf 'fm1-base expected=%s actual=%s\n' \
+            "$FM1_BASE_REF" "$actual_fm1_base"
+          printf 'foundation-library expected=%s actual=%s\n' \
+            "$FOUNDATION_LIBRARY_REF" "$actual_foundation_library"
+          test "$actual_fm1_base" = "$FM1_BASE_REF"
+          test "$actual_foundation_library" = "$FOUNDATION_LIBRARY_REF"
 
       - name: Validate product bootstrap contract
         working-directory: project
