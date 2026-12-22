@@ -1,9 +1,8 @@
 # Laboratory FX routing
 
 Laboratory uses the Foundation Library as the controlled test path for
-reusable effects. The chain provides four ordered stereo slots. Stereo
-Tremolo is currently registered in slot 4 as the linked-lane candidate; the
-other three slots remain available for later candidates.
+reusable effects. The chain provides four ordered stereo slots. Bit Crusher,
+Germanium OD, Bass Balls, and Stereo Tremolo are registered in slots 1–4.
 
 ## Current path
 
@@ -35,9 +34,17 @@ Library owns the effect algorithm and its parameter definitions.
   envelope to select bounded power-of-two pre-gain up to 64×, followed by
   matching post-gain. This amplitude-preserving range staging applies across
   BITS 1–24 without a BITS-dependent gain discontinuity.
-All registered slots are bypassed at boot. With Stereo Tremolo registered, the
-SCOPE family includes its bypass and parameter pages, and the FX family
-includes its parameter page. Empty slots remain non-navigable.
+All registered slots are bypassed at boot. The SCOPE family includes its
+controls, bypass, and four effect-parameter pages; the FX family contains one
+page for each registered effect. Empty slots remain non-navigable.
+
+## Known limitation
+
+Stereo Tremolo's MODE transition is smoothed in the Library, but a brief
+audible or visible transient may still occur when switching between MONO and
+STEREO while audio is running. Stereo lane separation is otherwise expected
+to remain stable. This is recorded for follow-up calibration; it is not a
+reason to change the shared dual-lane contract.
 
 ## Evidence boundary
 

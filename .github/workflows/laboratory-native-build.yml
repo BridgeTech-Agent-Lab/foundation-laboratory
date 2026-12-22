@@ -294,8 +294,7 @@ jobs:
           grep -Fq 'foundation_library/germanium_od.h' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library/bassballs.h' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library/tremolo.h' "../project/${PRODUCT_DIR}/app.c"
-          # Stereo Tremolo is the active linked-lane Laboratory candidate;
-          # the other Library effects remain available for later validation.
+          grep -Fq 'foundation_library_bitcrusher_process' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library_germanium_od_process' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library_bassballs_process' "../project/${PRODUCT_DIR}/app.c"
           grep -Fq 'foundation_library_tremolo_process' "../project/${PRODUCT_DIR}/app.c"

@@ -174,9 +174,9 @@ static FoundationLibraryTremolo laboratory_tremolo;
 
 static const FoundationLibraryEffect *const laboratory_fx_effects[
     LAB_FX_SLOT_COUNT] = {
-    0,
-    0,
-    0,
+    &foundation_library_bitcrusher_effect,
+    &foundation_library_germanium_od_effect,
+    &foundation_library_bassballs_effect,
     &foundation_library_tremolo_effect
 };
 

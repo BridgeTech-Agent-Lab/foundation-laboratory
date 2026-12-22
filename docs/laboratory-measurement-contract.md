@@ -60,9 +60,9 @@ reserves K1-K4 for effect-chain switches when effects are registered. The detail
 are organized into Foundation page families:
 
 - `FUNCTION GEN`, entered and cycled with SEL; and
-- `SCOPE`, entered and cycled with ENV. It currently contains only the
-  scope-control page; registering effects adds the FX bypass page and one
-  parameter page per registered effect.
+- `SCOPE`, entered and cycled with ENV. It contains the scope-control page,
+  the FX bypass page, and one parameter page for each of the four registered
+  effects.
 
 HOME exits either family back to the home screen. The numeric `MEASURE` view
 remains available through GLO. FX remains its own page family.
