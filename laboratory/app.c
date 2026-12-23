@@ -182,6 +182,19 @@ static const FoundationLibraryEffect *const laboratory_fx_effects[
     &foundation_library_killer_bee_filter_effect
 };
 
+static const char *const laboratory_fx_short_names[LAB_FX_SLOT_COUNT] = {
+    "TREMOLO", "BIT CRUSH", "DISC OD", "KILLER"
+};
+
+static const char *laboratory_fx_display_name(
+    uint32_t slot, const FoundationLibraryEffect *effect)
+{
+    if (!effect)
+        return "";
+    return slot < LAB_FX_SLOT_COUNT
+        ? laboratory_fx_short_names[slot] : effect->name;
+}
+
 static uint32_t laboratory_fx_page_slot(uint8_t page)
 {
     if (page < LAB_PAGE_FX_1 || page > LAB_PAGE_FX_4)
@@ -1809,7 +1822,8 @@ static void laboratory_draw_product_scope_page(void)
             laboratory_fx_effect_for_slot(slot);
 
         if (effect)
-            fm_render_text(&laboratory_render_ops, 48, 10, effect->name,
+            fm_render_text(&laboratory_render_ops, 48, 10,
+                           laboratory_fx_display_name(slot, effect),
                            FM_RENDER_LABEL);
     }
     laboratory_draw_scope(display_gain);
@@ -1860,7 +1874,8 @@ static void laboratory_draw_fx_page(void)
     }
 
     fm_render_text(&laboratory_render_ops, 8, 42,
-                   effect->name, FM_RENDER_HEADING);
+                   laboratory_fx_display_name(slot, effect),
+                   FM_RENDER_HEADING);
     fm_render_text(&laboratory_render_ops, 8, 62, "SELECT",
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 62, 62,
