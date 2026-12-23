@@ -99,6 +99,11 @@ expect glo_led 1
 expect home_led 1
 expect main_db -18
 expect main_gain_q12 516
+tap SEL
+wait 30
+expect page 3
+expect page_number 1
+expect page_count 1
 turn K1 2
 expect main_db -16
 expect main_gain_q12 649
@@ -229,6 +234,12 @@ tap HOME
 wait 30
 expect page 1
 tap FX
+wait 30
+expect page 4
+expect page_number 1
+expect page_count 4
+expect fx_selected 0
+tap SEL
 wait 30
 expect page 4
 expect page_number 1

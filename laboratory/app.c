@@ -2616,7 +2616,10 @@ void app_frame(void)
                 uint8_t entry_button = fm_page_controller_pressed_entry(
                     laboratory_page_descriptors, laboratory_page_count,
                     events.pressed);
-                if (entry_button < 32u) {
+                if (entry_button < 32u
+                    && !(entry_button == B_SEL
+                         && !laboratory_is_primary_page(
+                             laboratory_pages.active_id))) {
                     if (laboratory_is_primary_page(
                             laboratory_pages.active_id)) {
                         laboratory_return_page = laboratory_pages.active_id;
