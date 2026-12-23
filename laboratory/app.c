@@ -818,7 +818,7 @@ static void draw_laboratory_splash(void)
         control >>= 1;
         --control_bits;
     }
-    cv_text(8, 167, &FONT_T, PRODUCT_VERSION_LABEL, RGB(255, 184, 70));
+    cv_text(8, 168, &FONT_T, PRODUCT_VERSION_LABEL, RGB(255, 184, 70));
     cv_blit(0, 0);
 }
 
@@ -1917,10 +1917,12 @@ static void laboratory_draw_xy_page(void)
     const int32_t center_y = 124;
     const int32_t half_extent = 92;
     const uint32_t display_gain = laboratory_scope_display_gain_q8();
+    char scale[8];
     int32_t previous_x = center_x;
     int32_t previous_y = center_y;
 
     laboratory_scope_snapshot();
+    laboratory_scope_scale_text(scale);
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, "XY",
                    FM_RENDER_TITLE);
@@ -1959,6 +1961,10 @@ static void laboratory_draw_xy_page(void)
     }
     fm_render_text(&laboratory_render_ops, 8, 226,
                    "C#-/D#+ SCALE", FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 176, 226, "SCALE",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 208, 226, scale,
+                   FM_RENDER_SMALL_VALUE);
     fm_render_end(&laboratory_render_ops);
 }
 
