@@ -59,13 +59,17 @@ The Laboratory home screen is a stub that shows the live two-lane scope and
 reserves K1-K4 for effect-chain switches when effects are registered. The detailed controls
 are organized into Foundation page families:
 
-- `FUNCTION GEN`, entered and cycled with SEL; and
-- `SCOPE`, entered and cycled with ENV. It contains the scope-control page,
+- `FUNCTION GEN`, selected with HOME and cycled with SEL; and
+- `SCOPE`, the boot family selected with HOME and cycled with SEL. It contains the scope-control page,
   the FX bypass page, and one parameter page for each of the four registered
   effects.
 
-HOME exits either family back to the home screen. The numeric `MEASURE` view
-remains available through GLO. FX remains its own page family.
+HOME toggles between the two primary families. From the numeric `MEASURE` view
+or the FX family, HOME returns to the previously active primary family. GLO
+opens the numeric `MEASURE` view, and FX remains its own page family.
+PLAY is green while stopped and red while running. On SCOPE, the illuminated
+leftmost C♯/D♯ pair advertises `SCALE` and the rightmost pair advertises
+`TIME/DIV`.
 Every SCOPE page accepts the leftmost C♯/D♯ key pair as the display-only
 `SCALE` control: C♯ decreases it and D♯ increases it. SELECT is intentionally
 free. The rightmost C♯/D♯ key pair controls the shared display-only

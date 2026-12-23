@@ -46,7 +46,10 @@ is the recommended way to install a published release.
 9. Turn `ALGORITHM` to change duty or shape.
 
 Channel A is the Left lane and channel B is the Right lane. `PLAY` starts and
-stops the generator from the generator, scope, and effect views. `HOME` toggles
+stops the generator from the generator, scope, and effect views; it is green
+when stopped and red while running. On SCOPE, the illuminated leftmost C♯/D♯
+pair advertises SCALE and the illuminated rightmost C♯/D♯ pair advertises
+TIME/DIV. `HOME` toggles
 the two primary families. From FX or measurement pages, `HOME` returns to the
 previously active primary family.
 

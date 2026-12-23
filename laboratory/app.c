@@ -1300,6 +1300,7 @@ static void laboratory_update_lights(void)
     const uint32_t all_keys = (1u << NKEYS) - 1u;
     uint32_t bright_buttons = laboratory_running
         ? (1u << B_PLAY) : 0u;
+    uint32_t bright_keys = fm_touch_keys();
 
     if (laboratory_credits_page)
         bright_buttons |= (1u << B_EDIT) | (1u << B_HOME);
@@ -1312,8 +1313,17 @@ static void laboratory_update_lights(void)
     if (!laboratory_credits_page && !laboratory_developer_ui)
         bright_buttons |= 1u << (laboratory_active_channel
             ? B_OCTUP : B_OCTDN);
+    if (!laboratory_credits_page && !laboratory_developer_ui
+        && laboratory_is_scope_page(laboratory_pages.active_id))
+        bright_keys |= (1u << LAB_SCOPE_SCALE_DOWN_KEY)
+            | (1u << LAB_SCOPE_SCALE_UP_KEY)
+            | (1u << LAB_SCOPE_TIME_DOWN_KEY)
+            | (1u << LAB_SCOPE_TIME_UP_KEY);
     fm_led_compose(&laboratory_leds, all_buttons, all_keys,
-                   bright_buttons, fm_touch_keys(), 0u, 1);
+                   bright_buttons, bright_keys, 0u, 1);
+    if (!laboratory_credits_page && !laboratory_running)
+        laboratory_leds.bright_buttons |= LED_PLAY_GREEN;
+    laboratory_leds.dim_buttons &= ~LED_PLAY_GREEN;
     plat_lights(laboratory_leds.bright_buttons,
                 laboratory_leds.bright_keys,
                 laboratory_leds.dim_buttons,
@@ -2664,6 +2674,22 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "led_buttons")) {
         *got = (int)laboratory_leds.bright_buttons;
+        return 1;
+    }
+    if (laboratory_same_text(what, "play_led_green")) {
+        *got = (laboratory_leds.bright_buttons & LED_PLAY_GREEN) != 0u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "play_led_red")) {
+        *got = (laboratory_leds.bright_buttons & (1u << B_PLAY)) != 0u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "scope_keys")) {
+        uint32_t scope_keys = (1u << LAB_SCOPE_SCALE_DOWN_KEY)
+            | (1u << LAB_SCOPE_SCALE_UP_KEY)
+            | (1u << LAB_SCOPE_TIME_DOWN_KEY)
+            | (1u << LAB_SCOPE_TIME_UP_KEY);
+        *got = (laboratory_leds.bright_keys & scope_keys) == scope_keys;
         return 1;
     }
     if (laboratory_same_text(what, "edit_led")) {

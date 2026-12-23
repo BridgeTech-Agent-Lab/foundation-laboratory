@@ -10,6 +10,9 @@ expect running 0
 expect page 2
 expect page_number 1
 expect page_count 6
+expect play_led_green 1
+expect play_led_red 0
+expect scope_keys 1
 expect active_channel 0
 expect octdn_led 1
 expect octup_led 0
@@ -31,6 +34,8 @@ tap OCT+
 tap HOME
 wait 30
 expect page 1
+expect play_led_green 1
+expect scope_keys 0
 turn PRESET 1
 expect waveform 1
 turn ALGO 5
@@ -50,6 +55,8 @@ expect frequency_centihz 44010
 tap HOME
 wait 30
 expect page 2
+expect play_led_green 1
+expect scope_keys 1
 tap OCT-
 wait 30
 expect waveform 0
@@ -321,6 +328,8 @@ expect duty_cycle 84
 tap PLAY
 wait 120
 expect running 1
+expect play_led_green 0
+expect play_led_red 1
 expect output_peak >0
 wav laboratory-sine.wav
 usb_rec laboratory-usb-output.wav
@@ -354,6 +363,8 @@ wav laboratory-square.wav
 tap PLAY
 wait 30
 expect running 0
+expect play_led_green 1
+expect play_led_red 0
 wav laboratory-native.wav
 spin ALGO -10
 wait 20
