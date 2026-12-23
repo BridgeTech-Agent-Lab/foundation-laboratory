@@ -255,8 +255,8 @@ static void laboratory_toggle_primary_page(void)
         laboratory_return_page = LAB_PAGE_XY;
         laboratory_pages.active_id = LAB_PAGE_XY;
     } else if (laboratory_is_xy_page(laboratory_pages.active_id)) {
-        laboratory_return_page = laboratory_last_scope_page;
-        laboratory_pages.active_id = laboratory_last_scope_page;
+        laboratory_return_page = LAB_PAGE_SCOPE_1;
+        laboratory_pages.active_id = LAB_PAGE_SCOPE_1;
     }
 }
 
