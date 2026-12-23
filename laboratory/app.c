@@ -12,6 +12,7 @@
 #include "framework/led.h"
 #include "framework/lfo.h"
 #include "framework/measurement.h"
+#include "framework/output.h"
 #include "framework/page.h"
 #include "framework/render.h"
 #include "framework/touch.h"
@@ -59,9 +60,9 @@ enum {
     LAB_SCOPE_SCALE_MIN_Q8 = 64u,
     LAB_SCOPE_SCALE_DEFAULT_Q8 = 256u,
     LAB_SCOPE_SCALE_MAX_Q8 = 448u,
-    LAB_MAIN_DB_MIN = -24,
-    LAB_MAIN_DB_DEFAULT = -18,
-    LAB_MAIN_DB_MAX = 0,
+    LAB_MAIN_DB_MIN = FM_MAIN_OUTPUT_DB_MIN,
+    LAB_MAIN_DB_DEFAULT = FM_MAIN_OUTPUT_DB_DEFAULT,
+    LAB_MAIN_DB_MAX = FM_MAIN_OUTPUT_DB_MAX,
     LAB_AMPLITUDE_Q12_MIN = 0u,
     LAB_AMPLITUDE_Q12_DEFAULT = 2703u,
     LAB_AMPLITUDE_Q12_MAX = 4096u,
@@ -112,8 +113,7 @@ static uint32_t laboratory_phase_increment[2];
 static uint32_t laboratory_output_peak;
 static uint32_t laboratory_input_peak;
 static uint32_t laboratory_usb_play_frames;
-static int8_t laboratory_main_db;
-static uint16_t laboratory_main_gain_q12;
+static FmMainOutput laboratory_main_output;
 static uint16_t laboratory_amplitude_q12[2];
 static FmEncoderAcceleration laboratory_encoder_acceleration[NE];
 static uint32_t laboratory_duty_point[2];
@@ -275,27 +275,6 @@ static void *laboratory_fx_state_for_slot(uint32_t slot)
 }
 
 static uint32_t laboratory_magnitude(int32_t sample);
-
-static uint16_t laboratory_main_gain_for_db(int32_t db)
-{
-    static const uint16_t gain_q12[] = {
-        258u, 290u, 325u, 365u, 410u, 460u, 516u, 579u, 649u,
-        728u, 817u, 917u, 1029u, 1154u, 1295u, 1453u, 1631u,
-        1830u, 2053u, 2303u, 2584u, 2900u, 3254u, 3651u, 4096u
-    };
-
-    if (db < LAB_MAIN_DB_MIN)
-        db = LAB_MAIN_DB_MIN;
-    if (db > LAB_MAIN_DB_MAX)
-        db = LAB_MAIN_DB_MAX;
-    return gain_q12[db - LAB_MAIN_DB_MIN];
-}
-
-static void laboratory_update_main_gain(void)
-{
-    laboratory_main_gain_q12 = laboratory_main_gain_for_db(
-        laboratory_main_db);
-}
 
 static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
 {
@@ -1214,8 +1193,8 @@ void app_init(void)
     laboratory_output_peak = 0u;
     laboratory_input_peak = 0u;
     laboratory_usb_play_frames = 0u;
-    laboratory_main_db = LAB_MAIN_DB_DEFAULT;
-    laboratory_update_main_gain();
+    fm_main_output_init(&laboratory_main_output);
+    fm_main_output_set_db(&laboratory_main_output, LAB_MAIN_DB_DEFAULT);
     laboratory_usb_active = 0u;
     laboratory_measurement_metric = LAB_MEASUREMENT_PEAK;
     fm_measurement_bank_init(&laboratory_input_measurement);
@@ -1339,10 +1318,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 
         /* Apply Laboratory's final output trim after the complete FX chain.
          * This changes delivered level without changing effect drive. */
-        output_left = laboratory_apply_master(
-            output_left, laboratory_main_gain_q12);
-        output_right = laboratory_apply_master(
-            output_right, laboratory_main_gain_q12);
+        output_left = fm_main_output_apply(
+            &laboratory_main_output, output_left);
+        output_right = fm_main_output_apply(
+            &laboratory_main_output, output_right);
 
         uint32_t output_peak = laboratory_magnitude(output_left);
         uint32_t right_peak = laboratory_magnitude(output_right);
@@ -2276,7 +2255,7 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_measurement_metric);
     signature = fm_display_signature_mix(
-        signature, (uint32_t)(laboratory_main_db - LAB_MAIN_DB_MIN));
+        signature, (uint32_t)(laboratory_main_output.db - LAB_MAIN_DB_MIN));
     signature = fm_display_signature_mix(
         signature, laboratory_running);
     signature = fm_display_signature_mix(
@@ -2337,7 +2316,7 @@ static void laboratory_draw_ui(void)
             ? laboratory_stereo_measurement_value(
                 &laboratory_input_measurement.completed) : 0,
         measured_input);
-    laboratory_int_text(laboratory_main_db, main_level);
+    laboratory_int_text(laboratory_main_output.db, main_level);
 
     if (laboratory_credits_page) {
         FmCreditsRenderModel model = {
@@ -2587,14 +2566,13 @@ static void laboratory_update_encoders(void)
                 &laboratory_encoder_acceleration[EN_K3], plat_enc(EN_K3));
 
             if (main_delta) {
-                int32_t next = (int32_t)laboratory_main_db + main_delta;
+                int32_t next = (int32_t)laboratory_main_output.db + main_delta;
 
                 if (next < LAB_MAIN_DB_MIN)
                     next = LAB_MAIN_DB_MIN;
                 if (next > LAB_MAIN_DB_MAX)
                     next = LAB_MAIN_DB_MAX;
-                laboratory_main_db = (int8_t)next;
-                laboratory_update_main_gain();
+                fm_main_output_set_db(&laboratory_main_output, next);
             }
             if (metric_delta) {
                 int32_t next = (int32_t)laboratory_measurement_metric
@@ -2866,11 +2844,11 @@ int app_expect(const char *what, int *got)
         return 1;
     }
     if (laboratory_same_text(what, "main_db")) {
-        *got = laboratory_main_db;
+        *got = laboratory_main_output.db;
         return 1;
     }
     if (laboratory_same_text(what, "main_gain_q12")) {
-        *got = laboratory_main_gain_q12;
+        *got = laboratory_main_output.gain_q12;
         return 1;
     }
     if (laboratory_same_text(what, "amplitude")) {

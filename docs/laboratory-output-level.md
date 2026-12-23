@@ -6,7 +6,7 @@ control: changing it does not change oscillator settings or how the effects
 respond internally.
 
 The current range is approximately `-24 dB` through `0 dB`. Laboratory boots
-at `-18 dB` so a newly connected speaker, headphone, or amplifier is not
+at `-24 dB` so a newly connected speaker, headphone, or amplifier is not
 immediately exposed to the full digital signal. The control is available on
 the GLO measurement page as `K1 MAIN LEVEL`.
 
@@ -20,6 +20,6 @@ can still create internal clipping before the final trim, and users must keep
 the physical FM-1 volume low while testing. A separate safety ceiling may be
 evaluated after the attenuator has been validated on hardware.
 
-The control is intentionally Laboratory-owned for now. It should move into
-Foundation only if multiple products demonstrate the same reusable output
-stage requirement.
+The control state and fixed-point gain application are shared through
+Foundation’s `framework/output.h`; the page layout and Laboratory-specific
+default remain product-owned.

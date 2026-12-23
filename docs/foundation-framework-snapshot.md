@@ -1,12 +1,16 @@
 # Foundation framework snapshot
 
 Laboratory’s reusable Foundation framework snapshot is synchronized from
-Foundation commit `1ebfc2cdd263517250e5b6365d2fad80ef5f3ce8`.
+Foundation commit `60f8551bb20d0bc7de107b0c9890a0a0b3f54b32`.
 
 This synchronization brings Laboratory’s shared ARP helper and its tests up to
 the Foundation version, including elapsed-time advancement and keypress
 retrigger support. The Laboratory application does not use ARP yet, so this
 does not change its current generator or USB behavior.
+
+The shared MAIN output trim is provided by `framework/output.h`. Laboratory
+uses the shared implementation and now retains Foundation’s conservative
+`-24 dB` boot default.
 
 The measurement service remains Laboratory-owned: `framework/measurement.h`
 and `framework/measurement_test.c` are product-specific additions and are not

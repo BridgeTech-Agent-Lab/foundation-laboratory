@@ -8,7 +8,7 @@ verification matrix for the current product.
 
 | Contract | Laboratory implementation | Status |
 | --- | --- | --- |
-| Framework snapshot | Common helpers synchronized from Foundation commit `1ebfc2cdd263517250e5b6365d2fad80ef5f3ce8` | Verified |
+| Framework snapshot | Common helpers synchronized from Foundation commit `60f8551bb20d0bc7de107b0c9890a0a0b3f54b32` | Verified |
 | Gesture routing | `FmGestureRouter` handles PLAY, HOME, GLO, EDIT, and SEL gestures | Verified |
 | Page controller | SCOPE is the boot family; SEL cycles the active primary family; HOME toggles SCOPE and FUNCTION GEN, while secondary pages return to the previously active primary family | Verified |
 | Standard Credits | Long EDIT enters; EDIT remains lit; HOME exits | Verified |
@@ -18,6 +18,7 @@ verification matrix for the current product.
 | Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
 | Foundation Library FX route | Four-slot dual-lane registration and routing contract; Stereo Tremolo, Bit Crusher, Discontinued OD, and Killer Bee Filter are registered in that order and bypassed at boot | Verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
+| Shared output trim | `framework/output.h` provides the MAIN dB state and fixed-point gain application; Laboratory boots at `-24 dB` | Verified |
 
 ## Product-owned extensions
 
@@ -29,7 +30,8 @@ Laboratory retains ownership of the function-generator and measurement layer:
 - USB stereo input routing;
 - Left/Right scope trace collection;
 - numeric measurement windows and metric selection.
-- the final post-chain `MAIN` output trim and its safe boot default.
+- the final post-chain `MAIN` output trim’s product-page controls; the shared
+  Foundation output service owns the state and gain application.
 - Foundation Library source selection, effect bypass, and parameter mapping.
 
 These are not Foundation services because they are specific to Laboratory’s

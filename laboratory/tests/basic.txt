@@ -97,19 +97,19 @@ expect page_number 1
 expect page_count 1
 expect glo_led 1
 expect home_led 1
-expect main_db -18
-expect main_gain_q12 516
+expect main_db -24
+expect main_gain_q12 258
 tap SEL
 wait 30
 expect page 3
 expect page_number 1
 expect page_count 1
 turn K1 2
-expect main_db -16
-expect main_gain_q12 649
+expect main_db -22
+expect main_gain_q12 325
 turn K1 -2
-expect main_db -18
-expect main_gain_q12 516
+expect main_db -24
+expect main_gain_q12 258
 tap HOME
 wait 30
 expect page 2
