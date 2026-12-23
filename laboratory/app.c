@@ -2210,6 +2210,7 @@ static void laboratory_draw_product_generator_page(void)
     char glyph[2] = {0, 0};
     uint32_t channel = laboratory_active_channel;
     uint8_t waveform = laboratory_waveform[channel];
+    int channel_color = channel ? LAB_SCOPE_RIGHT_COLOR : LAB_SCOPE_LEFT_COLOR;
 
     laboratory_frequency_text(
         laboratory_effective_frequency_centihz[channel], frequency);
@@ -2218,11 +2219,11 @@ static void laboratory_draw_product_generator_page(void)
     fm_render_begin(&laboratory_render_ops);
     cv_text(30, 21, &FONT_B, channel ? "B" : "A", C_BLACK);
     if (waveform == LAB_SINE)
-        cv_text(112, 21, &FONT_S, "SINE", C_WHITE);
+        cv_text(112, 21, &FONT_S, "SINE", channel_color);
     else if (waveform == LAB_TRIANGLE)
-        cv_text(114, 21, &FONT_S, "TRI", C_WHITE);
+        cv_text(114, 21, &FONT_S, "TRI", channel_color);
     else
-        cv_text(114, 21, &FONT_S, "SQR", C_WHITE);
+        cv_text(114, 21, &FONT_S, "SQR", channel_color);
     cv_text(laboratory_running ? 202 : 199, 21, &FONT_S,
             laboratory_running ? "ON" : "OFF", C_BLACK);
 
@@ -2231,7 +2232,7 @@ static void laboratory_draw_product_generator_page(void)
             (uint8_t[]){0u, 1u, 3u, 4u, 5u, 7u, 8u}[index]];
         cv_text(frequency_x[index], 56, &FONT_L, glyph,
                 index == laboratory_frequency_digit[channel]
-                    ? C_HI : C_WHITE);
+                    ? channel_color : C_WHITE);
     }
     cv_text(70, 99, &FONT_B, voltage, C_WHITE);
     cv_text(72, 147, &FONT_B, duty, C_WHITE);
