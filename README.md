@@ -30,9 +30,9 @@ measurements.
 
 ## Start here
 
-The [Laboratory instruction manual](docs/laboratory-manual.html) explains the
-controls and test workflow. The [browser installer](install.html) is the
-recommended way to install a published release.
+The [Laboratory instruction manual](https://www.hazeanderson.com/laboratory/laboratory-manual.html)
+explains the controls and test workflow. The [browser installer](https://www.hazeanderson.com/laboratory/install.html)
+is the recommended way to install a published release.
 
 1. Turn the FM-1 volume down before connecting speakers or headphones.
 2. Press `PLAY` to start the generator.
@@ -135,8 +135,8 @@ and its product-specific boundaries are described in the
 
 ## Further reading
 
-- [Instruction manual](docs/laboratory-manual.html)
-- [Browser installer](install.html)
+- [Instruction manual](https://www.hazeanderson.com/laboratory/laboratory-manual.html)
+- [Browser installer](https://www.hazeanderson.com/laboratory/install.html)
 - [Effect routing](docs/laboratory-fx-routing.md)
 - [Output level](docs/laboratory-output-level.md)
 - [Measurement contract](docs/laboratory-measurement-contract.md)
