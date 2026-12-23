@@ -223,15 +223,14 @@ static int laboratory_is_scope_page(uint8_t page)
     const FmPageDescriptor *descriptor = fm_page_find(
         laboratory_page_descriptors, laboratory_page_count, page);
 
+    if (page == LAB_PAGE_SCOPE_1 || page == LAB_PAGE_SCOPE_2)
+        return 1;
     return descriptor && descriptor->family == LAB_PAGE_FAMILY_SCOPE;
 }
 
 static int laboratory_is_xy_page(uint8_t page)
 {
-    const FmPageDescriptor *descriptor = fm_page_find(
-        laboratory_page_descriptors, laboratory_page_count, page);
-
-    return descriptor && descriptor->family == LAB_PAGE_FAMILY_XY;
+    return page == LAB_PAGE_XY;
 }
 
 static int laboratory_is_primary_page(uint8_t page)
