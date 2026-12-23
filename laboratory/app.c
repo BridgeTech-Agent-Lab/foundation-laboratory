@@ -2844,6 +2844,7 @@ void app_frame(void)
                     laboratory_page_descriptors, laboratory_page_count,
                     events.pressed);
                 if (entry_button < 32u
+                    && entry_button != B_HOME
                     && !(entry_button == B_SEL
                          && !laboratory_is_primary_page(
                              laboratory_pages.active_id))) {
