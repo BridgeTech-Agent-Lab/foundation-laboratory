@@ -1495,6 +1495,7 @@ static void laboratory_draw_generator_preview(uint32_t channel)
     const int32_t right = 221;
     const int32_t center = 132;
     const int32_t amplitude = 24;
+    int channel_color = channel ? LAB_SCOPE_RIGHT_COLOR : LAB_SCOPE_LEFT_COLOR;
     int32_t previous_y = center;
 
     for (int32_t x = left; x <= right; ++x) {
@@ -1509,10 +1510,10 @@ static void laboratory_draw_generator_preview(uint32_t channel)
             y = 160;
         if (y < previous_y) {
             for (int32_t point = y; point <= previous_y; ++point)
-                cv_rect(x, point, 1, 1, C_HI);
+                cv_rect(x, point, 1, 1, channel_color);
         } else {
             for (int32_t point = previous_y; point <= y; ++point)
-                cv_rect(x, point, 1, 1, C_HI);
+                cv_rect(x, point, 1, 1, channel_color);
         }
         previous_y = y;
     }
