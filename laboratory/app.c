@@ -1377,6 +1377,22 @@ static void laboratory_frequency_text(uint32_t value, char *out)
     *out = 0;
 }
 
+static void laboratory_draw_frequency_value(int32_t x, int32_t y,
+                                            const char *text,
+                                            uint8_t selected_digit)
+{
+    static const uint8_t digit_position[LAB_FREQUENCY_DIGIT_COUNT] = {
+        0u, 1u, 3u, 4u, 5u, 7u, 8u
+    };
+    char glyph[2] = {0, 0};
+
+    for (uint32_t index = 0u; text[index]; ++index) {
+        glyph[0] = text[index];
+        cv_text(x + (int32_t)(index * 8u), y, &FONT_B, glyph,
+                index == digit_position[selected_digit] ? C_WHITE : C_HI);
+    }
+}
+
 static void laboratory_percent_text(uint32_t q12, char *out)
 {
     uint32_t percent = (q12 * 100u + 2048u) / 4096u;
@@ -2070,7 +2086,7 @@ static void laboratory_draw_home_page(void)
 }
 
 static void laboratory_draw_product_generator_page(
-    const char *duty, const char *frequency, const char *digit,
+    const char *duty, const char *frequency, uint8_t selected_digit,
     const char *amplitude)
 {
     char page_number[8];
@@ -2090,14 +2106,9 @@ static void laboratory_draw_product_generator_page(
     fm_render_text(&laboratory_render_ops, 8, 62,
                    laboratory_waveform_name(laboratory_waveform[channel]),
                    FM_RENDER_VALUE);
-    fm_render_text(&laboratory_render_ops, 126, 42, "DIGIT",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 126, 62, digit,
-                   FM_RENDER_VALUE);
     fm_render_text(&laboratory_render_ops, 8, 94, "FREQUENCY",
                    FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 8, 110, frequency,
-                   FM_RENDER_VALUE);
+    laboratory_draw_frequency_value(8, 110, frequency, selected_digit);
     fm_render_text(&laboratory_render_ops, 100, 110, "HZ",
                    FM_RENDER_UNIT);
     if (laboratory_effective_frequency_centihz[channel] !=
@@ -2128,7 +2139,6 @@ static void laboratory_draw_ui(void)
 {
     char duty[16];
     char frequency[16];
-    char digit[16];
     char measured_output[16];
     char measured_input[16];
     char main_level[16];
@@ -2260,11 +2270,9 @@ static void laboratory_draw_ui(void)
         laboratory_int_text((int32_t)laboratory_duty_cycle[channel], duty);
         laboratory_frequency_text(
             laboratory_effective_frequency_centihz[channel], frequency);
-        laboratory_int_text(
-            (int32_t)laboratory_frequency_digit[channel] + 1, digit);
         laboratory_percent_text(laboratory_amplitude_q12[channel], amplitude);
         laboratory_draw_product_generator_page(
-            duty, frequency, digit, amplitude);
+            duty, frequency, laboratory_frequency_digit[channel], amplitude);
         return;
     }
 
