@@ -12,7 +12,8 @@ both channels, and compare the result while you work.
 
 ## What Laboratory does
 
-- Generates sine, triangle, and square waveforms;
+- Generates sine, triangle, and square waveforms, with duty-cycle/shape
+  control available for all three;
 - Provides independent A and B generator channels, routed as Left and Right;
 - Covers 10 Hz–6 kHz for all waveforms, with sine available up to 18 kHz;
 - Provides per-waveform frequency memory, digit-by-digit tuning, and a shared
