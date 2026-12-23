@@ -46,10 +46,10 @@ audio samples. The display draws Left in blue and Right in amber/yellow in two
 compact lanes. It has no trigger, timebase, or freeze controls yet. Its
 vertical display gain is automatic and display-only: one shared automatic gain
 is calculated from the most recent completed Left/Right output peak, clamped to
-1x--4x, gently smoothed in the foreground, and combined with the user-facing
+1x--16x, gently smoothed in the foreground, and combined with the user-facing
 `SCALE` control. The automatic portion targets approximately 62.5% of each
-lane's available height. The combined display gain may reach 16x before the
-trace is clipped to the viewport. Both lanes use the same gain so their
+lane's available height. The combined display gain is clamped at 16x before
+the trace is clipped to the viewport. Both lanes use the same gain so their
 relative balance remains meaningful. Neither gain changes audio or numeric
 measurements.
 
