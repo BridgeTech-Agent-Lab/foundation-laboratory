@@ -1,8 +1,9 @@
 # Laboratory FX routing
 
 Laboratory uses the Foundation Library as the controlled test path for
-reusable effects. The chain provides four ordered stereo slots. Stereo Tremolo,
-Bit Crusher, Germanium OD, and Killer Bee Filter are registered in slots 1–4.
+reusable effects. The current development snapshot provides four ordered
+stereo slots. Stereo Tremolo,
+Bit Crusher, Discontinued OD, and Killer Bee Filter are registered in slots 1–4.
 
 ## Current path
 
@@ -13,7 +14,8 @@ MODEL or USB IN
       -> measurement and Left/Right scope capture
 ```
 
-The effect receives both audio lanes through the Foundation Library's
+The roster and slot order are experimental and may change as effects are
+validated; Laboratory is not a permanent effects product. The effect receives both audio lanes through the Foundation Library's
 allocation-free dual-lane API. Laboratory owns the source selection, bypass
 state, parameter editing, reset behavior, and measurement display. The
 Library owns the effect algorithm and its parameter definitions.

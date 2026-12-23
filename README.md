@@ -52,7 +52,7 @@ stops the generator from the main, generator, scope, and effect views. Press
 Press `ENV` to open the SCOPE family. The two traces are displayed as Left and
 Right channels, with fixed visual colors so they can be compared quickly. The
 family always includes one scope-control page. The current bench registers
-Stereo Tremolo, Bit Crusher, Germanium OD, and Killer Bee Filter, so it also includes
+Stereo Tremolo, Bit Crusher, Discontinued OD, and Killer Bee Filter, so it also includes
 an FX bypass page and one parameter page for each registered effect.
 
 On the scope-control page:
@@ -86,8 +86,8 @@ MODEL or USB IN
   → digital output and Left/Right measurements
 ```
 
-Stereo Tremolo, Bit Crusher, Germanium OD, and Killer Bee Filter are registered in
-slots 1–4 and bypassed at boot. The stereo tremolo runs first, so its Left and
+The current snapshot registers Stereo Tremolo, Bit Crusher, Discontinued OD, and
+Killer Bee Filter in slots 1–4 and bypasses them at boot. The stereo tremolo runs first, so its Left and
 Right modulation can be examined through each later effect individually or in
 combination. The effect plumbing allows a candidate to be measured, revised,
 and replaced without redesigning the interface.
@@ -97,8 +97,9 @@ effect chain. It is not a calibrated voltage control. `MAIN` remains the
 post-chain output trim.
 
 Validated effects are maintained in Foundation Library and promoted to musical
-products after Laboratory testing. They are not permanently consumed by the
-Laboratory slot layout.
+products after Laboratory testing. The Laboratory roster and slot order are
+deliberately temporary and may change as effects are tuned; they are not a
+permanent product catalog.
 
 ## USB audio
 
