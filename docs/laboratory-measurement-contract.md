@@ -63,9 +63,10 @@ are organized into Foundation page families:
 - `SCOPE`, the boot family selected with HOME and cycled with SEL. It contains the scope-control page,
   the FX bypass page, and one parameter page for each of the four registered
   effects.
+- `XY`, selected with HOME as a separate stereo visualization page.
 
-HOME toggles between the two primary families. From the numeric `MEASURE` view
-or the FX family, HOME returns to the previously active primary family. GLO
+HOME cycles between SCOPE, FUNCTION GEN, and XY. From the numeric `MEASURE`
+view or the FX family, HOME returns to the previously active primary view. GLO
 opens the numeric `MEASURE` view, and FX remains its own page family.
 PLAY is green while stopped and red while running. On SCOPE, the illuminated
 leftmost C♯/D♯ pair advertises `SCALE` and the rightmost pair advertises
@@ -86,6 +87,15 @@ SELECT remains inert on the current SCOPE pages. The timebase ladder is
 Short windows retain individual samples; longer windows use bounded extrema
 per capture bucket so the display remains useful without changing audio or
 measurements.
+
+### XY mode
+
+XY is a separate one-page primary view that renders the post-chain stereo
+signal as a display-only Lissajous trace: Left is the X axis and Right is the Y
+axis. It uses a separate coherent stereo ring buffer, so it does not change
+the time-domain SCOPE capture, audio output, or numeric measurements. The
+leftmost C♯/D♯ pair adjusts the shared display-only SCALE; TIME/DIV has no
+effect in XY mode.
 
 The generator produces two real output lanes. Channel A feeds Left and
 Channel B feeds Right. Their initial settings are linked, so the existing

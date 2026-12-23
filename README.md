@@ -21,6 +21,7 @@ both channels, and compare the result while you work.
 - Accepts stereo USB audio from a computer for testing external source
   material;
 - Shows two oscilloscope traces with scale, timebase, position, and zoom controls;
+- Provides an analog-style XY/Lissajous view with Left as X and Right as Y;
 - Reports peak, RMS, mean, peak-to-peak, and clipping measurements; and
 - Routes signals through four ordered stereo effect slots.
 
@@ -37,7 +38,7 @@ is the recommended way to install a published release.
 
 1. Turn the FM-1 volume down before connecting speakers or headphones.
 2. After the splash screen, Laboratory opens on SCOPE.
-3. Press `HOME` to toggle between SCOPE and FUNCTION GEN.
+3. Press `HOME` to cycle between SCOPE, FUNCTION GEN, and XY mode.
 4. Press `SEL` to cycle pages within the active primary family.
 5. Use `OCT−` and `OCT+` to select channel A or B.
 6. Turn `PRESETS` to choose the waveform.
@@ -49,9 +50,9 @@ Channel A is the Left lane and channel B is the Right lane. `PLAY` starts and
 stops the generator from the generator, scope, and effect views; it is green
 when stopped and red while running. On SCOPE, the illuminated leftmost C♯/D♯
 pair advertises SCALE and the illuminated rightmost C♯/D♯ pair advertises
-TIME/DIV. `HOME` toggles
-the two primary families. From FX or measurement pages, `HOME` returns to the
-previously active primary family.
+TIME/DIV. On XY, the leftmost pair advertises SCALE. `HOME` cycles the three
+primary views. From FX or measurement pages, `HOME` returns to the previously
+active primary view.
 
 ## Scope and measurements
 
@@ -74,12 +75,19 @@ On the scope-control page:
 
 When effects are registered, the FX bypass page uses `K1`–`K4` to toggle the
 registered slots and the following pages expose their parameters. Use `SEL` to
-cycle through the SCOPE family and `HOME` to toggle to FUNCTION GEN.
+cycle through the SCOPE family and `HOME` to cycle through the primary views.
+
+## XY mode
+
+XY is a separate primary view for visualizing stereo audio as a Lissajous
+trace. Left is X and Right is Y. It uses display-only scaling and a separate
+capture window, so it does not change audio output or numeric measurements.
+The leftmost `C♯`/`D♯` pair adjusts `SCALE`; `TIME/DIV` does not apply in XY.
 
 Press `GLO` to open the measurement view. The display can show peak, RMS,
 mean, peak-to-peak, and clipping values for the current signal path.
 `K1` adjusts the final `MAIN` output trim from approximately −24 dB to 0 dB;
-Laboratory starts at approximately −18 dB. This control is after the complete
+Laboratory starts at −24 dB. This control is after the complete
 effect chain, so it changes delivered level without changing effect drive.
 
 ## Effect test bench

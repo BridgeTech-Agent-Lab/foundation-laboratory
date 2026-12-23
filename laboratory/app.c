@@ -45,6 +45,8 @@ enum {
     LAB_MEASUREMENT_CLIPPED = 4u,
     LAB_SCOPE_DISPLAY_POINTS = 96u,
     LAB_SCOPE_HISTORY_POINTS = 384u,
+    LAB_XY_DISPLAY_POINTS = 192u,
+    LAB_XY_HISTORY_POINTS = 384u,
     LAB_SCOPE_TIME_DIV_COUNT = 7u,
     LAB_SCOPE_TIME_DIV_DEFAULT = 0u,
     LAB_SCOPE_TARGET_Q15 = 20480u,
@@ -92,13 +94,15 @@ enum {
     LAB_PAGE_SCOPE_FX_2 = 10u,
     LAB_PAGE_SCOPE_FX_3 = 11u,
     LAB_PAGE_SCOPE_FX_4 = 12u,
+    LAB_PAGE_XY = 13u,
     LAB_PAGE_SCOPE = LAB_PAGE_SCOPE_1,
     LAB_PAGE_FX = LAB_PAGE_FX_1,
     LAB_PAGE_FAMILY_GEN = 1u,
     LAB_PAGE_FAMILY_SCOPE = 2u,
     LAB_PAGE_FAMILY_GLO = 3u,
     LAB_PAGE_FAMILY_FX = 4u,
-    LAB_PAGE_COUNT = 12u,
+    LAB_PAGE_FAMILY_XY = 5u,
+    LAB_PAGE_COUNT = 13u,
     LAB_FX_PARAMETER_COUNT = 4u,
     LAB_FX_SLOT_COUNT = 4u
 };
@@ -107,6 +111,8 @@ enum {
     ((uint16_t)((((60u) >> 3) << 11) | (((180u) >> 2) << 5) | ((235u) >> 3)))
 #define LAB_SCOPE_RIGHT_COLOR \
     ((uint16_t)((((232u) >> 3) << 11) | (((136u) >> 2) << 5) | ((30u) >> 3)))
+#define LAB_XY_TRACE_COLOR \
+    ((uint16_t)((((80u) >> 3) << 11) | (((235u) >> 2) << 5) | ((120u) >> 3)))
 
 static uint32_t laboratory_phase[2];
 static uint32_t laboratory_phase_increment[2];
@@ -136,8 +142,16 @@ static int16_t laboratory_scope_left[LAB_SCOPE_HISTORY_POINTS];
 static int16_t laboratory_scope_right[LAB_SCOPE_HISTORY_POINTS];
 static int16_t laboratory_scope_render_left[LAB_SCOPE_HISTORY_POINTS];
 static int16_t laboratory_scope_render_right[LAB_SCOPE_HISTORY_POINTS];
+static int16_t laboratory_xy_left[LAB_XY_HISTORY_POINTS];
+static int16_t laboratory_xy_right[LAB_XY_HISTORY_POINTS];
+static int16_t laboratory_xy_render_left[LAB_XY_HISTORY_POINTS];
+static int16_t laboratory_xy_render_right[LAB_XY_HISTORY_POINTS];
 static uint16_t laboratory_scope_write;
 static uint16_t laboratory_scope_render_write;
+static uint16_t laboratory_xy_write;
+static uint16_t laboratory_xy_render_write;
+static uint16_t laboratory_xy_count;
+static uint16_t laboratory_xy_render_count;
 static uint32_t laboratory_scope_capture_stride;
 static uint32_t laboratory_scope_capture_count;
 static int16_t laboratory_scope_bucket_left_min;
@@ -145,6 +159,7 @@ static int16_t laboratory_scope_bucket_left_max;
 static int16_t laboratory_scope_bucket_right_min;
 static int16_t laboratory_scope_bucket_right_max;
 static uint8_t laboratory_scope_ready;
+static uint8_t laboratory_xy_ready;
 static uint32_t laboratory_scope_gain_q8;
 static volatile uint32_t laboratory_scope_sequence;
 static uint16_t laboratory_scope_scale_q8;
@@ -211,9 +226,18 @@ static int laboratory_is_scope_page(uint8_t page)
     return descriptor && descriptor->family == LAB_PAGE_FAMILY_SCOPE;
 }
 
+static int laboratory_is_xy_page(uint8_t page)
+{
+    const FmPageDescriptor *descriptor = fm_page_find(
+        laboratory_page_descriptors, laboratory_page_count, page);
+
+    return descriptor && descriptor->family == LAB_PAGE_FAMILY_XY;
+}
+
 static int laboratory_is_primary_page(uint8_t page)
 {
-    return page == LAB_PAGE_GEN || laboratory_is_scope_page(page);
+    return page == LAB_PAGE_GEN || laboratory_is_scope_page(page)
+        || laboratory_is_xy_page(page);
 }
 
 static void laboratory_return_to_primary_page(void)
@@ -223,14 +247,17 @@ static void laboratory_return_to_primary_page(void)
 
 static void laboratory_toggle_primary_page(void)
 {
-    if (laboratory_pages.active_id == LAB_PAGE_GEN) {
+    if (laboratory_is_scope_page(laboratory_pages.active_id)) {
+        laboratory_last_scope_page = laboratory_pages.active_id;
+        laboratory_return_page = LAB_PAGE_GEN;
+        laboratory_pages.active_id = LAB_PAGE_GEN;
+    } else if (laboratory_pages.active_id == LAB_PAGE_GEN) {
         laboratory_last_gen_page = LAB_PAGE_GEN;
+        laboratory_return_page = LAB_PAGE_XY;
+        laboratory_pages.active_id = LAB_PAGE_XY;
+    } else if (laboratory_is_xy_page(laboratory_pages.active_id)) {
         laboratory_return_page = laboratory_last_scope_page;
         laboratory_pages.active_id = laboratory_last_scope_page;
-    } else if (laboratory_is_scope_page(laboratory_pages.active_id)) {
-        laboratory_last_scope_page = laboratory_pages.active_id;
-        laboratory_return_page = laboratory_last_gen_page;
-        laboratory_pages.active_id = laboratory_last_gen_page;
     }
 }
 
@@ -299,6 +326,9 @@ static void laboratory_build_page_descriptors(void)
         (FmPageDescriptor){LAB_PAGE_GEN, LAB_PAGE_FAMILY_GEN, B_SEL, B_HOME,
                            FM_PAGE_SHORT, 0u};
     laboratory_page_descriptors[laboratory_page_count++] =
+        (FmPageDescriptor){LAB_PAGE_XY, LAB_PAGE_FAMILY_XY, B_HOME, B_HOME,
+                           FM_PAGE_SHORT, 0u};
+    laboratory_page_descriptors[laboratory_page_count++] =
         (FmPageDescriptor){LAB_PAGE_SCOPE_1, LAB_PAGE_FAMILY_SCOPE, B_SEL,
                            B_HOME, FM_PAGE_SHORT, 0u};
     if (laboratory_has_registered_effects())
@@ -328,6 +358,8 @@ static void laboratory_build_page_descriptors(void)
 
 static void laboratory_select_primary_page(void)
 {
+    if (laboratory_is_xy_page(laboratory_pages.active_id))
+        return;
     if (laboratory_is_scope_page(laboratory_pages.active_id)
         && fm_page_controller_page_number(
                &laboratory_pages, laboratory_page_descriptors,
@@ -963,7 +995,11 @@ static void laboratory_scope_reset_capture(void)
         laboratory_scope_capture_stride_for_time_div();
     laboratory_scope_capture_count = 0u;
     laboratory_scope_write = 0u;
+    laboratory_xy_write = 0u;
+    laboratory_xy_count = 0u;
+    laboratory_xy_render_count = 0u;
     laboratory_scope_ready = 0u;
+    laboratory_xy_ready = 0u;
     laboratory_scope_trigger_valid[0] = 0u;
     laboratory_scope_trigger_valid[1] = 0u;
     laboratory_scope_trigger_misses[0] = 0u;
@@ -1017,6 +1053,20 @@ static void laboratory_scope_add(int32_t left_q23, int32_t right_q23)
         laboratory_scope_write = 0u;
     laboratory_scope_capture_count = 0u;
     laboratory_scope_ready = 1u;
+}
+
+static void laboratory_xy_add(int32_t left_q23, int32_t right_q23)
+{
+    laboratory_xy_left[laboratory_xy_write] =
+        laboratory_scope_sample(left_q23);
+    laboratory_xy_right[laboratory_xy_write] =
+        laboratory_scope_sample(right_q23);
+    laboratory_xy_write++;
+    if (laboratory_xy_write >= LAB_XY_HISTORY_POINTS)
+        laboratory_xy_write = 0u;
+    if (laboratory_xy_count < LAB_XY_HISTORY_POINTS)
+        laboratory_xy_count++;
+    laboratory_xy_ready = 1u;
 }
 
 static void laboratory_update_usb_state(void)
@@ -1204,9 +1254,18 @@ void app_init(void)
         laboratory_scope_right[index] = 0;
         laboratory_scope_render_left[index] = 0;
         laboratory_scope_render_right[index] = 0;
+        laboratory_xy_left[index] = 0;
+        laboratory_xy_right[index] = 0;
+        laboratory_xy_render_left[index] = 0;
+        laboratory_xy_render_right[index] = 0;
     }
     laboratory_scope_write = 0u;
     laboratory_scope_render_write = 0u;
+    laboratory_xy_write = 0u;
+    laboratory_xy_render_write = 0u;
+    laboratory_xy_count = 0u;
+    laboratory_xy_render_count = 0u;
+    laboratory_xy_ready = 0u;
     laboratory_scope_time_div = LAB_SCOPE_TIME_DIV_DEFAULT;
     laboratory_scope_capture_stride =
         laboratory_scope_capture_stride_for_time_div();
@@ -1333,6 +1392,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         lr[2u * index + 1u] = output_right;
         if (laboratory_running || usb_input) {
             laboratory_scope_add(output_left, output_right);
+            laboratory_xy_add(output_left, output_right);
             fm_measurement_bank_add_stereo(
                 &laboratory_output_measurement, output_left, output_right);
         }
@@ -1386,10 +1446,13 @@ static void laboratory_update_lights(void)
         bright_buttons |= 1u << (laboratory_active_channel
             ? B_OCTUP : B_OCTDN);
     if (!laboratory_credits_page && !laboratory_developer_ui
-        && laboratory_is_scope_page(laboratory_pages.active_id))
+        && (laboratory_is_scope_page(laboratory_pages.active_id)
+            || laboratory_is_xy_page(laboratory_pages.active_id)))
         bright_keys |= (1u << LAB_SCOPE_SCALE_DOWN_KEY)
-            | (1u << LAB_SCOPE_SCALE_UP_KEY)
-            | (1u << LAB_SCOPE_TIME_DOWN_KEY)
+            | (1u << LAB_SCOPE_SCALE_UP_KEY);
+    if (!laboratory_credits_page && !laboratory_developer_ui
+        && laboratory_is_scope_page(laboratory_pages.active_id))
+        bright_keys |= (1u << LAB_SCOPE_TIME_DOWN_KEY)
             | (1u << LAB_SCOPE_TIME_UP_KEY);
     fm_led_compose(&laboratory_leds, all_buttons, all_keys,
                    bright_buttons, bright_keys, 0u, 1);
@@ -1577,9 +1640,16 @@ static void laboratory_scope_snapshot(void)
             laboratory_scope_render_left[index] = laboratory_scope_left[index];
             laboratory_scope_render_right[index] = laboratory_scope_right[index];
         }
+        for (uint32_t index = 0u; index < LAB_XY_HISTORY_POINTS;
+             ++index) {
+            laboratory_xy_render_left[index] = laboratory_xy_left[index];
+            laboratory_xy_render_right[index] = laboratory_xy_right[index];
+        }
         if (before == laboratory_scope_sequence
             && !(laboratory_scope_sequence & 1u)) {
             laboratory_scope_render_write = write;
+            laboratory_xy_render_write = laboratory_xy_write;
+            laboratory_xy_render_count = laboratory_xy_count;
             return;
         }
     }
@@ -1826,6 +1896,71 @@ static void laboratory_draw_scope(uint32_t display_gain_q8)
         previous_right_x = x;
         previous_right_y = right_y;
     }
+}
+
+static int32_t laboratory_xy_map(int16_t sample_q15, int32_t center,
+                                 int32_t half_extent, uint32_t gain_q8)
+{
+    int32_t scaled = ((int32_t)sample_q15 * (int32_t)gain_q8) / 256;
+    int32_t offset = (scaled * half_extent) / 32768;
+    int32_t coordinate = center + offset;
+
+    if (coordinate < center - half_extent)
+        coordinate = center - half_extent;
+    if (coordinate > center + half_extent)
+        coordinate = center + half_extent;
+    return coordinate;
+}
+
+static void laboratory_draw_xy_page(void)
+{
+    const int32_t center_x = 120;
+    const int32_t center_y = 124;
+    const int32_t half_extent = 92;
+    const uint32_t display_gain = laboratory_scope_display_gain_q8();
+    int32_t previous_x = center_x;
+    int32_t previous_y = center_y;
+
+    laboratory_scope_snapshot();
+    fm_render_begin(&laboratory_render_ops);
+    fm_render_text(&laboratory_render_ops, 8, 10, "XY",
+                   FM_RENDER_TITLE);
+    fm_render_text(&laboratory_render_ops, 48, 10, "LEFT X / RIGHT Y",
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, 176, 10,
+                   laboratory_usb_active ? "USB IN" : "MODEL",
+                   FM_RENDER_SMALL_VALUE);
+    cv_rect(center_x - half_extent, center_y, half_extent * 2 + 1, 1,
+            C_DIM);
+    cv_rect(center_x, center_y - half_extent, 1, half_extent * 2 + 1,
+            C_DIM);
+    for (uint32_t point = 0u; point < LAB_XY_DISPLAY_POINTS; ++point) {
+        uint32_t count = laboratory_xy_render_count;
+        uint32_t start = (laboratory_xy_render_write +
+                          LAB_XY_HISTORY_POINTS - count)
+            % LAB_XY_HISTORY_POINTS;
+        uint32_t sample = count > 1u
+            ? (point * (count - 1u)) / (LAB_XY_DISPLAY_POINTS - 1u)
+            : 0u;
+        uint32_t index = (start + sample) % LAB_XY_HISTORY_POINTS;
+        int32_t x = laboratory_xy_map(
+            laboratory_xy_render_left[index], center_x, half_extent,
+            display_gain);
+        int32_t y = center_y - (laboratory_xy_map(
+            laboratory_xy_render_right[index], center_y, half_extent,
+            display_gain) - center_y);
+
+        if (point && laboratory_xy_ready)
+            laboratory_scope_draw_segment(
+                previous_x, previous_y, x, y, LAB_XY_TRACE_COLOR);
+        else if (laboratory_xy_ready)
+            cv_rect(x, y, 1, 1, LAB_XY_TRACE_COLOR);
+        previous_x = x;
+        previous_y = y;
+    }
+    fm_render_text(&laboratory_render_ops, 8, 226,
+                   "C#-/D#+ SCALE", FM_RENDER_LABEL);
+    fm_render_end(&laboratory_render_ops);
 }
 
 static void laboratory_draw_scope_stats(void)
@@ -2263,7 +2398,11 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_scope_write);
     signature = fm_display_signature_mix(
+        signature, laboratory_xy_write);
+    signature = fm_display_signature_mix(
         signature, laboratory_scope_ready);
+    signature = fm_display_signature_mix(
+        signature, laboratory_xy_ready);
     signature = fm_display_signature_mix(
         signature, laboratory_scope_display_gain_q8());
     signature = fm_display_signature_mix(
@@ -2347,6 +2486,10 @@ static void laboratory_draw_ui(void)
         laboratory_draw_product_scope_page();
         return;
     }
+    if (laboratory_is_xy_page(laboratory_pages.active_id)) {
+        laboratory_draw_xy_page();
+        return;
+    }
 
     if (laboratory_pages.active_id == LAB_PAGE_GEN) {
         laboratory_draw_product_generator_page();
@@ -2395,7 +2538,8 @@ static void laboratory_adjust_scope_scale(int32_t delta)
 {
     int32_t next;
 
-    if (!delta || !laboratory_is_scope_page(laboratory_pages.active_id))
+    if (!delta || (!laboratory_is_scope_page(laboratory_pages.active_id)
+                   && !laboratory_is_xy_page(laboratory_pages.active_id)))
         return;
     next = (int32_t)laboratory_scope_scale_q8 + delta * 16;
     if (next < (int32_t)LAB_SCOPE_SCALE_MIN_Q8)
@@ -2411,12 +2555,15 @@ static void laboratory_update_scope_keys(uint32_t keys)
     int32_t next;
 
     laboratory_touch_keys_previous = keys;
-    if (!laboratory_is_scope_page(laboratory_pages.active_id))
+    if (!laboratory_is_scope_page(laboratory_pages.active_id)
+        && !laboratory_is_xy_page(laboratory_pages.active_id))
         return;
     if (pressed & (1u << LAB_SCOPE_SCALE_DOWN_KEY))
         laboratory_adjust_scope_scale(-1);
     if (pressed & (1u << LAB_SCOPE_SCALE_UP_KEY))
         laboratory_adjust_scope_scale(1);
+    if (laboratory_is_xy_page(laboratory_pages.active_id))
+        return;
     if (pressed & (1u << LAB_SCOPE_TIME_DOWN_KEY)) {
         next = (int32_t)laboratory_scope_time_div - 1;
         if (next < 0)
@@ -2786,6 +2933,12 @@ int app_expect(const char *what, int *got)
         *got = (laboratory_leds.bright_keys & scope_keys) == scope_keys;
         return 1;
     }
+    if (laboratory_same_text(what, "xy_keys")) {
+        uint32_t xy_keys = (1u << LAB_SCOPE_SCALE_DOWN_KEY)
+            | (1u << LAB_SCOPE_SCALE_UP_KEY);
+        *got = (laboratory_leds.bright_keys & xy_keys) == xy_keys;
+        return 1;
+    }
     if (laboratory_same_text(what, "edit_led")) {
         *got = (laboratory_leds.bright_buttons & (1u << B_EDIT)) != 0u;
         return 1;
@@ -2862,6 +3015,14 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "page")) {
         *got = laboratory_pages.active_id;
+        return 1;
+    }
+    if (laboratory_same_text(what, "xy_page")) {
+        *got = laboratory_is_xy_page(laboratory_pages.active_id);
+        return 1;
+    }
+    if (laboratory_same_text(what, "xy_ready")) {
+        *got = laboratory_xy_ready;
         return 1;
     }
     if (laboratory_same_text(what, "page_number")) {

@@ -60,7 +60,15 @@ expect amplitude 66
 expect frequency_centihz 44010
 tap HOME
 wait 30
+expect page 13
+expect page_number 1
+expect page_count 1
+expect xy_page 1
+expect xy_keys 1
+tap HOME
+wait 30
 expect page 2
+expect xy_page 0
 expect play_led_green 1
 expect scope_keys 1
 expect sel_led 1
@@ -361,6 +369,7 @@ expect measure_ready 1
 expect measure_output_peak >0
 expect measure_output_rms >0
 expect scope_ready 1
+expect xy_ready 1
 expect scope_gain >1
 usb_play off
 usb_recstop
