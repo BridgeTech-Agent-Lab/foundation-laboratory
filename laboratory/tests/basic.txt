@@ -14,6 +14,8 @@ expect play_led_green 1
 expect play_led_red 0
 expect scope_keys 1
 expect sel_led 1
+expect glo_led 1
+expect fx_led 1
 expect active_channel 0
 expect octdn_led 1
 expect octup_led 0
@@ -38,6 +40,8 @@ expect page 1
 expect play_led_green 1
 expect scope_keys 0
 expect sel_led 0
+expect glo_led 1
+expect fx_led 1
 turn PRESET 1
 expect waveform 1
 turn ALGO 5

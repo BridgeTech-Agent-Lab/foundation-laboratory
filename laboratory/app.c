@@ -1315,6 +1315,11 @@ static void laboratory_update_lights(void)
                &laboratory_pages, laboratory_page_descriptors,
                laboratory_page_count) <= 1u)
         bright_buttons &= ~(1u << B_SEL);
+    if (!laboratory_credits_page && !laboratory_developer_ui) {
+        bright_buttons |= 1u << B_GLO;
+        if (laboratory_has_registered_effects())
+            bright_buttons |= 1u << B_FX;
+    }
     if (!laboratory_credits_page && !laboratory_developer_ui)
         bright_buttons |= 1u << (laboratory_active_channel
             ? B_OCTUP : B_OCTDN);
@@ -2707,6 +2712,10 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "glo_led")) {
         *got = (laboratory_leds.bright_buttons & (1u << B_GLO)) != 0u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "fx_led")) {
+        *got = (laboratory_leds.bright_buttons & (1u << B_FX)) != 0u;
         return 1;
     }
     if (laboratory_same_text(what, "sel_led")) {
