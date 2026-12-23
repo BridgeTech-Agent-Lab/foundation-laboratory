@@ -280,7 +280,13 @@ wait 30
 expect page 1
 tap HOME
 wait 30
+expect page 13
+expect xy_page 1
+expect xy_keys 1
 tap SEL
+wait 30
+expect page 13
+tap HOME
 wait 30
 expect page 2
 expect page_number 1
@@ -304,6 +310,10 @@ wait 30
 expect page 1
 expect page_number 1
 expect page_count 1
+tap HOME
+wait 30
+expect page 13
+expect xy_page 1
 tap HOME
 wait 30
 expect page 2
@@ -400,6 +410,10 @@ turn ALGO 1 16
 expect duty_cycle 118
 turn ALGO 1 16
 expect duty_cycle 120
+tap HOME
+wait 30
+expect page 13
+expect xy_page 1
 tap HOME
 wait 30
 expect page 2
