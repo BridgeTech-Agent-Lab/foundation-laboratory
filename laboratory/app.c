@@ -1436,6 +1436,8 @@ static void laboratory_update_lights(void)
                &laboratory_pages, laboratory_page_descriptors,
                laboratory_page_count) <= 1u)
         bright_buttons &= ~(1u << B_SEL);
+    if (laboratory_credits_page)
+        bright_buttons &= ~(1u << B_SEL);
     if (!laboratory_credits_page && !laboratory_developer_ui) {
         bright_buttons |= 1u << B_GLO;
         if (laboratory_has_registered_effects())
