@@ -45,6 +45,22 @@
       ]
     },
     {
+      "name": "laboratory-generator",
+      "source": "docs/ui/laboratory/gen-scrubbed-240x240.png",
+      "output": "laboratory/ui/laboratory_generator_assets.h",
+      "symbol": "laboratory_generator",
+      "width": 240,
+      "height": 240,
+      "budget_bytes": 16384,
+      "palette": [
+        [0, 0, 0],
+        [64, 64, 64],
+        [128, 128, 128],
+        [192, 192, 192],
+        [255, 255, 255]
+      ]
+    },
+    {
       "name": "laboratory-microscope",
       "source": "docs/ui/laboratory/laboratory-microscope.png",
       "output": "laboratory/ui/laboratory_microscope_assets.h",

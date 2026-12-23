@@ -19,6 +19,7 @@
 #include "foundation_library/germanium_od.h"
 #include "foundation_library/killer_bee_filter.h"
 #include "foundation_library/tremolo.h"
+#include "ui/laboratory_generator_assets.h"
 #include "ui/laboratory_microscope_assets.h"
 #include "ui/laboratory_scope_graph_assets.h"
 #include "ui/laboratory_splash_assets.h"
@@ -74,6 +75,7 @@ enum {
     LAB_SCOPE_TIME_UP_KEY = 22u,
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_SCOPE_GRAPH_ROW_BYTES = 120u,
+    LAB_GENERATOR_ROW_BYTES = 120u,
     LAB_MICROSCOPE_ROW_BYTES = 24u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_GEN = 1u,
@@ -444,6 +446,84 @@ static void draw_laboratory_scope_graph(void)
     }
 }
 
+static void draw_laboratory_generator_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0u;
+
+    while (x < laboratory_generator_width) {
+        uint32_t color_index =
+            (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+
+        while (x < laboratory_generator_width
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu)
+                   == color_index))
+            ++x;
+        cv_rect((int32_t)start, (int32_t)y, (int32_t)(x - start), 1,
+                laboratory_generator_colors[color_index]);
+    }
+}
+
+static void draw_laboratory_generator(void)
+{
+    static uint8_t window[4096];
+    static uint8_t row[LAB_GENERATOR_ROW_BYTES];
+    uint32_t input = 0u;
+    uint32_t output = 0u;
+    uint32_t window_position = 0u;
+    uint32_t row_bytes = 0u;
+    uint8_t control = 0u;
+    uint8_t control_bits = 0u;
+
+    cv_begin(laboratory_generator_width, laboratory_generator_height,
+             laboratory_generator_colors[0]);
+    while (output < laboratory_generator_width * laboratory_generator_height
+           && input < laboratory_generator_data_size) {
+        if (!control_bits) {
+            control = laboratory_generator_data[input++];
+            control_bits = 8u;
+        }
+        if (control & 1u) {
+            uint8_t value = laboratory_generator_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == LAB_GENERATOR_ROW_BYTES) {
+                draw_laboratory_generator_row(
+                    row, (output / LAB_GENERATOR_ROW_BYTES) - 1u);
+                row_bytes = 0u;
+            }
+        } else {
+            uint32_t offset =
+                ((uint32_t)laboratory_generator_data[input] << 4)
+                | ((uint32_t)laboratory_generator_data[input + 1u] >> 4);
+            uint32_t length =
+                (laboratory_generator_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t index = 0u;
+                 index < length
+                 && output < laboratory_generator_width
+                    * laboratory_generator_height;
+                 ++index) {
+                uint8_t value =
+                    window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == LAB_GENERATOR_ROW_BYTES) {
+                    draw_laboratory_generator_row(
+                        row, (output / LAB_GENERATOR_ROW_BYTES) - 1u);
+                    row_bytes = 0u;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+}
+
 static void draw_laboratory_microscope_row(const uint8_t *row, uint32_t y)
 {
     uint32_t x = 0u;
@@ -532,6 +612,8 @@ static void laboratory_render_begin(void *context)
     (void)context;
     if (laboratory_is_scope_page(laboratory_pages.active_id))
         draw_laboratory_scope_graph();
+    else if (laboratory_pages.active_id == LAB_PAGE_GEN)
+        draw_laboratory_generator();
     else
         cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
 }
@@ -1377,31 +1459,62 @@ static void laboratory_frequency_text(uint32_t value, char *out)
     *out = 0;
 }
 
-static void laboratory_draw_frequency_value(int32_t x, int32_t y,
-                                            const char *text,
-                                            uint8_t selected_digit)
+static void laboratory_voltage_text(uint32_t q12, char *out)
 {
-    static const uint8_t digit_position[LAB_FREQUENCY_DIGIT_COUNT] = {
-        0u, 1u, 3u, 4u, 5u, 7u, 8u
-    };
-    char glyph[2] = {0, 0};
+    uint32_t hundredths = (q12 * 500u + 2048u) / 4096u;
 
-    for (uint32_t index = 0u; text[index]; ++index) {
-        glyph[0] = text[index];
-        cv_text(x + (int32_t)(index * 8u), y, &FONT_B, glyph,
-                index == digit_position[selected_digit] ? C_WHITE : C_HI);
-    }
+    if (hundredths > 500u)
+        hundredths = 500u;
+    out[0] = (char)('0' + hundredths / 100u);
+    out[1] = '.';
+    out[2] = (char)('0' + (hundredths / 10u) % 10u);
+    out[3] = (char)('0' + hundredths % 10u);
+    out[4] = 0;
 }
 
-static void laboratory_percent_text(uint32_t q12, char *out)
+static void laboratory_duty_display_text(uint32_t duty, char *out)
 {
-    uint32_t percent = (q12 * 100u + 2048u) / 4096u;
+    uint32_t tenths;
 
-    laboratory_int_text((int32_t)percent, out);
-    while (*out)
-        ++out;
-    *out++ = '%';
-    *out = 0;
+    if (duty < 1u)
+        duty = 1u;
+    if (duty > 127u)
+        duty = 127u;
+    tenths = ((duty - 1u) * 1000u + 63u) / 126u;
+    out[0] = (char)('0' + tenths / 100u);
+    out[1] = '.';
+    out[2] = (char)('0' + (tenths / 10u) % 10u);
+    out[3] = (char)('0' + tenths % 10u);
+    out[4] = 0;
+}
+
+static void laboratory_draw_generator_preview(uint32_t channel)
+{
+    const int32_t left = 140;
+    const int32_t right = 221;
+    const int32_t center = 132;
+    const int32_t amplitude = 24;
+    int32_t previous_y = center;
+
+    for (int32_t x = left; x <= right; ++x) {
+        uint32_t phase = (uint32_t)(((uint64_t)(x - left) * 0xFFFFFFFFu)
+                                    / (uint32_t)(right - left));
+        int32_t sample = laboratory_waveform_q15(phase, (uint8_t)channel);
+        int32_t y = center - (sample * amplitude) / 32768;
+
+        if (y < 104)
+            y = 104;
+        if (y > 160)
+            y = 160;
+        if (y < previous_y) {
+            for (int32_t point = y; point <= previous_y; ++point)
+                cv_rect(x, point, 1, 1, C_HI);
+        } else {
+            for (int32_t point = previous_y; point <= y; ++point)
+                cv_rect(x, point, 1, 1, C_HI);
+        }
+        previous_y = y;
+    }
 }
 
 /* Display-only gain: use one recent stereo peak so channel balance is kept. */
@@ -2085,64 +2198,51 @@ static void laboratory_draw_home_page(void)
     fm_render_end(&laboratory_render_ops);
 }
 
-static void laboratory_draw_product_generator_page(
-    const char *duty, const char *frequency, uint8_t selected_digit,
-    const char *amplitude)
+static void laboratory_draw_product_generator_page(void)
 {
-    char page_number[8];
-    char page_count[8];
+    static const uint8_t frequency_x[LAB_FREQUENCY_DIGIT_COUNT] = {
+        71u, 88u, 111u, 128u, 145u, 169u, 188u
+    };
+    char frequency[16];
+    char voltage[8];
+    char duty[8];
+    char glyph[2] = {0, 0};
     uint32_t channel = laboratory_active_channel;
+    uint8_t waveform = laboratory_waveform[channel];
 
-    laboratory_page_strings(page_number, page_count);
+    laboratory_frequency_text(
+        laboratory_effective_frequency_centihz[channel], frequency);
+    laboratory_voltage_text(laboratory_amplitude_q12[channel], voltage);
+    laboratory_duty_display_text(laboratory_duty_cycle[channel], duty);
     fm_render_begin(&laboratory_render_ops);
-    fm_render_text(&laboratory_render_ops, 8, 10, "FUNCTION GEN",
-                   FM_RENDER_TITLE);
-    fm_standard_render_page_indicator(&laboratory_render_ops,
-                                      page_number, page_count);
-    fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 8, 42, "WAVEFORM",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 8, 62,
-                   laboratory_waveform_name(laboratory_waveform[channel]),
-                   FM_RENDER_VALUE);
-    fm_render_text(&laboratory_render_ops, 8, 94, "FREQUENCY",
-                   FM_RENDER_LABEL);
-    laboratory_draw_frequency_value(8, 110, frequency, selected_digit);
-    fm_render_text(&laboratory_render_ops, 100, 110, "HZ",
-                   FM_RENDER_UNIT);
-    if (laboratory_effective_frequency_centihz[channel] !=
-        laboratory_frequency_centihz[channel][laboratory_waveform[channel]])
-        fm_render_text(&laboratory_render_ops, 100, 94, "LIMIT",
-                       FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 126, 94, "DUTY",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 126, 110, duty,
-                   FM_RENDER_VALUE);
-    fm_render_text(&laboratory_render_ops, 8, 140,
-                   laboratory_usb_active ? "USB IN" : "MODEL",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 126, 140, "K3 AMPL",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 184, 140, amplitude,
-                   FM_RENDER_VALUE);
-    fm_render_text(&laboratory_render_ops, 126, 156,
-                   laboratory_active_channel ? "ACTIVE B" : "ACTIVE A",
-                   FM_RENDER_VALUE);
-    fm_render_text(&laboratory_render_ops, 8, 156,
-                   laboratory_running ? "RUNNING" : "STOPPED",
-                   laboratory_running ? FM_RENDER_VALUE : FM_RENDER_DIM);
+    cv_text(30, 21, &FONT_B, channel ? "B" : "A", C_BLACK);
+    if (waveform == LAB_SINE)
+        cv_text(112, 21, &FONT_S, "SINE", C_WHITE);
+    else if (waveform == LAB_TRIANGLE)
+        cv_text(114, 21, &FONT_S, "TRI", C_WHITE);
+    else
+        cv_text(114, 21, &FONT_S, "SQR", C_WHITE);
+    cv_text(laboratory_running ? 202 : 199, 21, &FONT_S,
+            laboratory_running ? "ON" : "OFF", C_BLACK);
+
+    for (uint32_t index = 0u; index < LAB_FREQUENCY_DIGIT_COUNT; ++index) {
+        glyph[0] = frequency[
+            (uint8_t[]){0u, 1u, 3u, 4u, 5u, 7u, 8u}[index]];
+        cv_text(frequency_x[index], 56, &FONT_L, glyph,
+                index == laboratory_frequency_digit[channel]
+                    ? C_HI : C_WHITE);
+    }
+    cv_text(70, 99, &FONT_B, voltage, C_WHITE);
+    cv_text(72, 147, &FONT_B, duty, C_WHITE);
+    laboratory_draw_generator_preview(channel);
     fm_render_end(&laboratory_render_ops);
 }
 
 static void laboratory_draw_ui(void)
 {
-    char duty[16];
-    char frequency[16];
     char measured_output[16];
     char measured_input[16];
     char main_level[16];
-    char amplitude[16];
     uint32_t signature = 2166136261u;
 
     if (laboratory_is_fx_page(laboratory_pages.active_id))
@@ -2164,6 +2264,8 @@ static void laboratory_draw_ui(void)
             signature, laboratory_effective_frequency_centihz[channel]);
         signature = fm_display_signature_mix(
             signature, laboratory_frequency_digit[channel]);
+        signature = fm_display_signature_mix(
+            signature, laboratory_amplitude_q12[channel]);
         for (uint32_t index = 0u; index < LAB_WAVEFORM_COUNT; ++index)
             signature = fm_display_signature_mix(
                 signature, laboratory_frequency_centihz[channel][index]);
@@ -2265,14 +2367,7 @@ static void laboratory_draw_ui(void)
     }
 
     if (laboratory_pages.active_id == LAB_PAGE_GEN) {
-        uint32_t channel = laboratory_active_channel;
-
-        laboratory_int_text((int32_t)laboratory_duty_cycle[channel], duty);
-        laboratory_frequency_text(
-            laboratory_effective_frequency_centihz[channel], frequency);
-        laboratory_percent_text(laboratory_amplitude_q12[channel], amplitude);
-        laboratory_draw_product_generator_page(
-            duty, frequency, laboratory_frequency_digit[channel], amplitude);
+        laboratory_draw_product_generator_page();
         return;
     }
 
