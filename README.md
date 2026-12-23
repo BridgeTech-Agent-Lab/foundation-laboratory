@@ -30,6 +30,10 @@ Laboratory's measurements and traces are excellent for comparative effect
 work, but they should not be treated as laboratory-grade electrical
 measurements.
 
+The built-in FM-1 speaker is mono, so it cannot demonstrate Left/Right
+separation. Use standard TRS headphones or record over USB when checking
+stereo generator channels, stereo effects, or XY behavior.
+
 ## Start here
 
 The [Laboratory instruction manual](https://www.hazeanderson.com/laboratory/laboratory-manual.html)
@@ -154,6 +158,7 @@ and its product-specific boundaries are described in the
 - [Effect routing](docs/laboratory-fx-routing.md)
 - [Output level](docs/laboratory-output-level.md)
 - [Measurement contract](docs/laboratory-measurement-contract.md)
+- [Release notes](docs/laboratory-release-notes.md)
 - [Signal and DC/CV boundary](docs/laboratory-signal-contract.md)
 - [Foundation conformance](docs/foundation-conformance.md)
 
