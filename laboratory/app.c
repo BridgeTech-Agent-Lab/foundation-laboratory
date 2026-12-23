@@ -2121,9 +2121,6 @@ static void laboratory_draw_product_generator_page(
     fm_render_text(&laboratory_render_ops, 8, 156,
                    laboratory_running ? "RUNNING" : "STOPPED",
                    laboratory_running ? FM_RENDER_VALUE : FM_RENDER_DIM);
-    laboratory_draw_scope(laboratory_scope_display_gain_q8());
-    fm_render_text(&laboratory_render_ops, 8, 226, "SEL: NEXT GEN PAGE",
-                   FM_RENDER_LABEL);
     fm_render_end(&laboratory_render_ops);
 }
 
