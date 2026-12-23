@@ -2581,7 +2581,9 @@ void app_frame(void)
             laboratory_active_channel = 1u;
         if (events.pressed & (1u << B_PLAY))
             laboratory_running = laboratory_running ? 0u : 1u;
-        if (laboratory_pages.active_id != FM_PAGE_NONE) {
+        if (events.long_press & (1u << B_EDIT)) {
+            laboratory_credits_page = 1u;
+        } else if (laboratory_pages.active_id != FM_PAGE_NONE) {
             if (events.short_press & (1u << B_HOME)) {
                 if (laboratory_is_primary_page(
                         laboratory_pages.active_id)) {
