@@ -76,6 +76,7 @@ enum {
     LAB_SPLASH_ROW_BYTES = 120u,
     LAB_SCOPE_GRAPH_ROW_BYTES = 120u,
     LAB_GENERATOR_ROW_BYTES = 120u,
+    LAB_GENERATOR_PREVIEW_PHASE_STEP = 53024287u,
     LAB_MICROSCOPE_ROW_BYTES = 24u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_GEN = 1u,
@@ -1497,8 +1498,8 @@ static void laboratory_draw_generator_preview(uint32_t channel)
     int32_t previous_y = center;
 
     for (int32_t x = left; x <= right; ++x) {
-        uint32_t phase = (uint32_t)(((uint64_t)(x - left) * 0xFFFFFFFFu)
-                                    / (uint32_t)(right - left));
+        uint32_t phase = (uint32_t)(x - left)
+            * LAB_GENERATOR_PREVIEW_PHASE_STEP;
         int32_t sample = laboratory_waveform_q15(phase, (uint8_t)channel);
         int32_t y = center - (sample * amplitude) / 32768;
 
