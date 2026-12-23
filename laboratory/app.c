@@ -1310,6 +1310,11 @@ static void laboratory_update_lights(void)
         bright_buttons = fm_page_controller_led_buttons(
             &laboratory_pages, laboratory_page_descriptors,
             laboratory_page_count, bright_buttons);
+    if (laboratory_pages.active_id != FM_PAGE_NONE
+        && fm_page_controller_page_count(
+               &laboratory_pages, laboratory_page_descriptors,
+               laboratory_page_count) <= 1u)
+        bright_buttons &= ~(1u << B_SEL);
     if (!laboratory_credits_page && !laboratory_developer_ui)
         bright_buttons |= 1u << (laboratory_active_channel
             ? B_OCTUP : B_OCTDN);
