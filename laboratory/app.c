@@ -163,6 +163,9 @@ static uint8_t laboratory_credits_page;
 static uint8_t laboratory_boot_sampled;
 static uint8_t laboratory_developer_ui;
 static uint8_t laboratory_developer_page;
+static uint8_t laboratory_last_gen_page;
+static uint8_t laboratory_last_scope_page;
+static uint8_t laboratory_return_page;
 static uint8_t laboratory_fx_slot_enabled[LAB_FX_SLOT_COUNT];
 static uint8_t laboratory_fx_selected;
 static uint32_t laboratory_page_count;
@@ -203,6 +206,29 @@ static int laboratory_is_scope_page(uint8_t page)
         laboratory_page_descriptors, laboratory_page_count, page);
 
     return descriptor && descriptor->family == LAB_PAGE_FAMILY_SCOPE;
+}
+
+static int laboratory_is_primary_page(uint8_t page)
+{
+    return page == LAB_PAGE_GEN || laboratory_is_scope_page(page);
+}
+
+static void laboratory_return_to_primary_page(void)
+{
+    laboratory_pages.active_id = laboratory_return_page;
+}
+
+static void laboratory_toggle_primary_page(void)
+{
+    if (laboratory_pages.active_id == LAB_PAGE_GEN) {
+        laboratory_last_gen_page = LAB_PAGE_GEN;
+        laboratory_return_page = laboratory_last_scope_page;
+        laboratory_pages.active_id = laboratory_last_scope_page;
+    } else if (laboratory_is_scope_page(laboratory_pages.active_id)) {
+        laboratory_last_scope_page = laboratory_pages.active_id;
+        laboratory_return_page = laboratory_last_gen_page;
+        laboratory_pages.active_id = laboratory_last_gen_page;
+    }
 }
 
 static const FoundationLibraryEffect *laboratory_fx_effect_for_slot(
@@ -291,19 +317,19 @@ static void laboratory_build_page_descriptors(void)
         (FmPageDescriptor){LAB_PAGE_GEN, LAB_PAGE_FAMILY_GEN, B_SEL, B_HOME,
                            FM_PAGE_SHORT, 0u};
     laboratory_page_descriptors[laboratory_page_count++] =
-        (FmPageDescriptor){LAB_PAGE_SCOPE_1, LAB_PAGE_FAMILY_SCOPE, B_ENV,
+        (FmPageDescriptor){LAB_PAGE_SCOPE_1, LAB_PAGE_FAMILY_SCOPE, B_SEL,
                            B_HOME, FM_PAGE_SHORT, 0u};
     if (laboratory_has_registered_effects())
         laboratory_page_descriptors[laboratory_page_count++] =
             (FmPageDescriptor){LAB_PAGE_SCOPE_2, LAB_PAGE_FAMILY_SCOPE,
-                               B_ENV, B_HOME, FM_PAGE_SHORT, 0u};
+                               B_SEL, B_HOME, FM_PAGE_SHORT, 0u};
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
         if (!laboratory_fx_effects[slot])
             continue;
         laboratory_page_descriptors[laboratory_page_count++] =
             (FmPageDescriptor){
                 (uint8_t)(LAB_PAGE_SCOPE_FX_1 + slot),
-                LAB_PAGE_FAMILY_SCOPE, B_ENV, B_HOME, FM_PAGE_SHORT, 0u};
+                LAB_PAGE_FAMILY_SCOPE, B_SEL, B_HOME, FM_PAGE_SHORT, 0u};
     }
     laboratory_page_descriptors[laboratory_page_count++] =
         (FmPageDescriptor){LAB_PAGE_MEASURE, LAB_PAGE_FAMILY_GLO, B_GLO,
@@ -316,6 +342,22 @@ static void laboratory_build_page_descriptors(void)
                 (uint8_t)(LAB_PAGE_FX_1 + slot), LAB_PAGE_FAMILY_FX,
                 B_FX, B_HOME, FM_PAGE_SHORT, 0u};
     }
+}
+
+static void laboratory_select_primary_page(void)
+{
+    if (laboratory_is_scope_page(laboratory_pages.active_id)
+        && fm_page_controller_page_number(
+               &laboratory_pages, laboratory_page_descriptors,
+               laboratory_page_count)
+            == fm_page_controller_page_count(
+                &laboratory_pages, laboratory_page_descriptors,
+                laboratory_page_count)) {
+        laboratory_pages.active_id = LAB_PAGE_SCOPE_1;
+        return;
+    }
+    fm_page_controller_select(&laboratory_pages, laboratory_page_descriptors,
+                              laboratory_page_count, B_SEL);
 }
 
 static const FmCreditsDescriptor laboratory_credits = {
@@ -1059,6 +1101,10 @@ void app_init(void)
     fm_display_invalidate(&laboratory_display);
     fm_page_controller_init(&laboratory_pages);
     laboratory_build_page_descriptors();
+    laboratory_last_gen_page = LAB_PAGE_GEN;
+    laboratory_last_scope_page = LAB_PAGE_SCOPE_1;
+    laboratory_return_page = LAB_PAGE_SCOPE_1;
+    laboratory_pages.active_id = LAB_PAGE_SCOPE_1;
     laboratory_leds = (FmLedFrame){0};
     laboratory_credits_page = 0u;
     laboratory_boot_sampled = 0u;
@@ -2536,16 +2582,38 @@ void app_frame(void)
         if (events.pressed & (1u << B_PLAY))
             laboratory_running = laboratory_running ? 0u : 1u;
         if (laboratory_pages.active_id != FM_PAGE_NONE) {
-            if (!fm_page_controller_exit_if_pressed(
-                    &laboratory_pages, laboratory_page_descriptors,
-                    laboratory_page_count, events.short_press)) {
+            if (events.short_press & (1u << B_HOME)) {
+                if (laboratory_is_primary_page(
+                        laboratory_pages.active_id)) {
+                    laboratory_toggle_primary_page();
+                } else {
+                    fm_page_controller_exit(&laboratory_pages);
+                    laboratory_return_to_primary_page();
+                }
+            } else {
                 uint8_t entry_button = fm_page_controller_pressed_entry(
                     laboratory_page_descriptors, laboratory_page_count,
                     events.pressed);
-                if (entry_button < 32u)
-                    fm_page_controller_select(
-                        &laboratory_pages, laboratory_page_descriptors,
-                        laboratory_page_count, entry_button);
+                if (entry_button < 32u) {
+                    if (laboratory_is_primary_page(
+                            laboratory_pages.active_id)) {
+                        laboratory_return_page = laboratory_pages.active_id;
+                    }
+                    if (laboratory_is_primary_page(
+                            laboratory_pages.active_id)
+                        && entry_button == B_SEL)
+                        laboratory_select_primary_page();
+                    else
+                        fm_page_controller_select(
+                            &laboratory_pages, laboratory_page_descriptors,
+                            laboratory_page_count, entry_button);
+                    if (laboratory_pages.active_id == LAB_PAGE_GEN)
+                        laboratory_last_gen_page = LAB_PAGE_GEN;
+                    else if (laboratory_is_scope_page(
+                                 laboratory_pages.active_id))
+                        laboratory_last_scope_page =
+                            laboratory_pages.active_id;
+                }
             }
         } else if (events.long_press & (1u << B_EDIT)) {
             laboratory_credits_page = 1u;

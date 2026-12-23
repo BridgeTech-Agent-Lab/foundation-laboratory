@@ -7,6 +7,9 @@ expect frequency 440
 expect frequency_centihz 44000
 expect digit 4
 expect running 0
+expect page 2
+expect page_number 1
+expect page_count 6
 expect active_channel 0
 expect octdn_led 1
 expect octup_led 0
@@ -25,6 +28,9 @@ expect active_channel 0
 expect octdn_led 1
 expect octup_led 0
 tap OCT+
+tap HOME
+wait 30
+expect page 1
 turn PRESET 1
 expect waveform 1
 turn ALGO 5
@@ -43,6 +49,7 @@ expect amplitude 66
 expect frequency_centihz 44010
 tap HOME
 wait 30
+expect page 2
 tap OCT-
 wait 30
 expect waveform 0
@@ -84,7 +91,7 @@ expect main_gain_q12 649
 turn K1 -2
 expect main_db -18
 expect main_gain_q12 516
-tap ENV
+tap HOME
 wait 30
 expect page 2
 expect page_number 1
@@ -142,7 +149,7 @@ turn K3 1
 expect scope_x_zoom 272
 turn K4 -2
 expect scope_y_zoom 224
-tap ENV
+tap SEL
 wait 30
 expect page 8
 expect page_number 2
@@ -165,7 +172,7 @@ turn K3 -1
 expect fx_slot2 0
 turn K4 1
 expect fx_slot3 1
-tap ENV
+tap SEL
 wait 30
 expect page 9
 expect page_number 3
@@ -175,7 +182,7 @@ expect fx_param0 32
 expect fx_param1 64
 expect fx_param2 127
 expect fx_param3 0
-tap ENV
+tap SEL
 wait 30
 expect page 10
 expect page_number 4
@@ -185,7 +192,7 @@ expect fx_param0 8
 expect fx_param1 24
 expect fx_param2 127
 expect fx_param3 127
-tap ENV
+tap SEL
 wait 30
 expect page 11
 expect page_number 5
@@ -194,7 +201,7 @@ expect fx_selected 2
 expect fx_param0 110
 expect fx_param1 24
 expect fx_param2 8
-tap ENV
+tap SEL
 wait 30
 expect page 12
 expect page_number 6
@@ -206,7 +213,7 @@ expect fx_param2 0
 expect fx_param3 127
 tap HOME
 wait 30
-expect page 0
+expect page 1
 tap FX
 wait 30
 expect page 4
@@ -237,8 +244,10 @@ turn SELECT 1
 expect fx_slot3 1
 tap HOME
 wait 30
-expect page 0
-tap ENV
+expect page 1
+tap HOME
+wait 30
+tap SEL
 wait 30
 expect page 2
 expect page_number 1
@@ -254,7 +263,7 @@ expect active_channel 0
 expect scope_x_offset 3
 tap HOME
 wait 30
-expect page 0
+expect page 1
 expect dev_ui 0
 expect dev_page 0
 tap SEL
@@ -264,13 +273,13 @@ expect page_number 1
 expect page_count 1
 tap HOME
 wait 30
-expect page 0
+expect page 2
 turn ALGO 4
 expect duty_cycle 68
 turn ALGO -4
 expect duty_cycle 64
 wait 30
-tap SEL
+tap HOME
 wait 30
 expect page 1
 turn K1 1
@@ -355,7 +364,10 @@ turn ALGO 1 16
 expect duty_cycle 120
 tap HOME
 wait 30
-expect page 0
+expect page 2
+tap HOME
+wait 30
+expect page 1
 turn PRESET 1
 expect waveform 0
 turn PRESET -1

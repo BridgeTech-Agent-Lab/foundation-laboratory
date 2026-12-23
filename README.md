@@ -36,21 +36,23 @@ explains the controls and test workflow. The [browser installer](https://www.haz
 is the recommended way to install a published release.
 
 1. Turn the FM-1 volume down before connecting speakers or headphones.
-2. Press `PLAY` to start the generator.
-3. Press `SEL` to open FUNCTION GEN.
-4. Use `OCT−` and `OCT+` to select channel A or B.
-5. Turn `PRESETS` to choose the waveform.
-6. Use `K1` to select a frequency digit and `K2` to change its value.
-7. Use `K3` to set normalized generator amplitude.
-8. Turn `ALGORITHM` to change duty or shape.
+2. After the splash screen, Laboratory opens on SCOPE.
+3. Press `HOME` to toggle between SCOPE and FUNCTION GEN.
+4. Press `SEL` to cycle pages within the active primary family.
+5. Use `OCT−` and `OCT+` to select channel A or B.
+6. Turn `PRESETS` to choose the waveform.
+7. Use `K1` to select a frequency digit and `K2` to change its value.
+8. Use `K3` to set normalized generator amplitude.
+9. Turn `ALGORITHM` to change duty or shape.
 
 Channel A is the Left lane and channel B is the Right lane. `PLAY` starts and
-stops the generator from the main, generator, scope, and effect views. Press
-`HOME` to leave an open page.
+stops the generator from the generator, scope, and effect views. `HOME` toggles
+the two primary families. From FX or measurement pages, `HOME` returns to the
+previously active primary family.
 
 ## Scope and measurements
 
-Press `ENV` to open the SCOPE family. The two traces are displayed as Left and
+The SCOPE family is the boot view. The two traces are displayed as Left and
 Right channels, with fixed visual colors so they can be compared quickly. The
 family always includes one scope-control page. The current bench registers
 Stereo Tremolo, Bit Crusher, Discontinued OD, and Killer Bee Filter, so it also includes
@@ -68,8 +70,8 @@ On the scope-control page:
 - `K4` changes vertical zoom.
 
 When effects are registered, the FX bypass page uses `K1`–`K4` to toggle the
-registered slots and the following pages expose their parameters. Use `ENV` to
-cycle through the family and `HOME` to return to the main view.
+registered slots and the following pages expose their parameters. Use `SEL` to
+cycle through the SCOPE family and `HOME` to toggle to FUNCTION GEN.
 
 Press `GLO` to open the measurement view. The display can show peak, RMS,
 mean, peak-to-peak, and clipping values for the current signal path.

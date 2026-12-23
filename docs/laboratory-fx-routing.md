@@ -22,6 +22,11 @@ Library owns the effect algorithm and its parameter definitions.
 
 ## Current controls
 
+- Laboratory boots into the SCOPE primary family.
+- `HOME` toggles between SCOPE and FUNCTION GEN; `SEL` cycles the active
+  primary family.
+- `HOME` from an FX page returns to the previously active primary family.
+
 - `FX` enters the FX page when at least one effect is registered.
 - `HOME` exits the FX page.
 - Repeated `FX` presses cycle the registered FX family.
