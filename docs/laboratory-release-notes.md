@@ -1,8 +1,12 @@
 # Laboratory release notes
 
-## Upcoming release
+## v1.0.5
 
-This release candidate completes the current Laboratory bench workflow:
+Published release. Native build, hardware validation, web asset deployment,
+and browser installation all passed. The Firmware Hub indexed this release and
+recorded the first Laboratory install.
+
+This release completes the current Laboratory bench workflow:
 
 - boots into the SCOPE family and uses HOME to move among SCOPE, FUNCTION
   GEN, and XY views;
