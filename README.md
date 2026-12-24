@@ -40,6 +40,9 @@ The [Laboratory instruction manual](https://www.hazeanderson.com/laboratory/labo
 explains the controls and test workflow. The [browser installer](https://www.hazeanderson.com/laboratory/install.html)
 is the recommended way to install a published release.
 
+The latest published release is `v1.0.6`. The current `main` branch contains
+the release documentation record and no newer firmware changes.
+
 1. Turn the FM-1 volume down before connecting speakers or headphones.
 2. After the splash screen, Laboratory opens on SCOPE.
 3. Press `HOME` to cycle between SCOPE, FUNCTION GEN, and XY mode.

@@ -31,34 +31,30 @@ The labels describe the FM-1 output channels. They do not impose a musical
 stereo interpretation or require that the channels carry different signals.
 The initial Laboratory generator may continue to drive both channels equally.
 
-The eventual scope contract provides:
+The current scope provides:
 
-- selectable channel: Left, Right, or Both;
-- timebase;
-- vertical scale;
-- trigger level and slope;
-- hold/freeze state; and
-- a visible indication that the trace represents `MODEL` or `DIGITAL OUT`.
+- a selectable display timebase;
+- vertical display scale;
+- automatic rising-edge trigger anchoring when the signal supports it; and
+- a visible indication of the current source and output measurement state.
 
-The current scope phase is deliberately smaller: it continuously retains 96
-points from the rendered Left and Right output, taking one point every eight
-audio samples. The display draws Left in blue and Right in amber/yellow in two
-compact lanes. It has no trigger, timebase, or freeze controls yet. Its
-vertical display gain is automatic and display-only: one shared automatic gain
-is calculated from the most recent completed Left/Right output peak, clamped to
-1x--16x, gently smoothed in the foreground, and combined with the user-facing
-`SCALE` control. The automatic portion targets approximately 62.5% of each
-lane's available height. The combined display gain is clamped at 28x before
-the trace is clipped to the viewport, preserving the full 1.75x SCALE range
-after the automatic 16x ceiling. Both lanes use the same gain so their
-relative balance remains meaningful. Neither gain changes audio or numeric
-measurements.
+It continuously retains 96 points from the rendered Left and Right output,
+taking one point every eight audio samples. The display draws Left in blue and
+Right in amber/yellow in two compact lanes. Its vertical display gain is
+automatic and display-only: one shared automatic gain is calculated from the
+most recent completed Left/Right output peak, clamped to 1x--16x, gently
+smoothed in the foreground, and combined with the user-facing `SCALE` control.
+The automatic portion targets approximately 62.5% of each lane's available
+height. The combined display gain is clamped at 28x before the trace is clipped
+to the viewport, preserving the full 1.75x SCALE range after the automatic 16x
+ceiling. Both lanes use the same gain so their relative balance remains
+meaningful. Neither gain changes audio or numeric measurements.
 
 ## Two-channel generator
 
-The Laboratory home screen is a stub that shows the live two-lane scope and
-reserves K1-K4 for effect-chain switches when effects are registered. The detailed controls
-are organized into Foundation page families:
+The Laboratory product UI shows the live two-lane scope and provides effect
+chain switches when effects are registered. The detailed controls are
+organized into Foundation page families:
 
 - `FUNCTION GEN`, selected with HOME and cycled with SEL; and
 - `SCOPE`, the boot family selected with HOME and cycled with SEL. It contains the scope-control page,
@@ -195,11 +191,11 @@ minimum/maximum, peak, peak-to-peak, RMS, mean/DC-offset, and clipping
 measurements for both `USB IN` and `DIGITAL OUT`. The audio callback retains
 independent Left and Right accumulators; the compact product display shows the
 larger channel value for the selected metric, while the completed window still
-contains both channels for host tests and the future scope view. K3 selects
-the displayed metric.
+contains both channels for host tests and the current scope/XY renderers. K3
+selects the displayed metric.
 
-Frequency estimation, triggering, timebase controls, selectable channel views,
-and a richer trace remain later phases.
+Frequency estimation, selectable channel views, a freeze/hold indicator, and a
+richer trace remain later phases.
 
 ## Future diagnostic UI
 

@@ -1,5 +1,18 @@
 # Laboratory release notes
 
+## Current development status after v1.0.6
+
+The latest published Laboratory release is `v1.0.6`. The current `main`
+branch contains the release documentation record and no newer firmware
+changes.
+
+## v1.0.6
+
+Published release. This maintenance release disables the inactive `SEL` LED on
+the Credits page so the screen no longer advertises an unavailable control.
+Native build, hardware validation, web asset deployment, and browser
+installation passed.
+
 ## v1.0.5
 
 Published release. Native build, hardware validation, web asset deployment,
