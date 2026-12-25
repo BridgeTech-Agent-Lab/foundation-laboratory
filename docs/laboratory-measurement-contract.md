@@ -50,10 +50,12 @@ to the viewport, preserving the full 1.75x SCALE range after the automatic 16x
 ceiling. Both lanes use the same gain so their relative balance remains
 meaningful. Neither gain changes audio or numeric measurements.
 
-## Two-channel generator
+## Two-channel generator and XY stereo scope
 
-The Laboratory product UI shows the live two-lane scope and provides effect
-chain switches when effects are registered. The detailed controls are
+The Laboratory product UI boots into the XY stereo scope and provides the live
+two-lane SCOPE view as a time-domain companion. The XY view is intended for
+stereo visualization and oscilloscope music from USB audio input; it renders a
+display-only Lissajous trace from Left and Right. The detailed controls are
 organized into Foundation page families:
 
 - `XY`, the boot family selected with HOME and cycled with SEL. Its first page
@@ -99,10 +101,11 @@ measurements. `SEL` cycles the family, the leftmost C♯/D♯ pair adjusts the
 shared display-only SCALE, and TIME/DIV has no effect in XY mode.
 
 The generator produces two real output lanes. Channel A feeds Left and
-Channel B feeds Right. Their initial settings are linked, so the existing
-waveform, frequency, and duty controls update both channels together. The
-channels have separate phase accumulators and are passed through the FX path
-as Left/Right samples; independent A/B controls remain future scope.
+Channel B feeds Right. They initialize with matching settings, but each
+channel has its own waveform, frequency, duty/shape, amplitude, and phase
+state. `OCT-` selects A/Left and `OCT+` selects B/Right so the active channel
+can be edited independently. Both channels are passed through the FX path as
+Left/Right samples.
 
 The generator controls are available on the GEN family. When effects are
 registered, the home screen's effect switches are the registered FX bypass

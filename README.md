@@ -10,6 +10,10 @@ and hear what a signal or effect is doing before using it in a musical
 instrument. Generate a repeatable waveform, feed audio through the FM-1, view
 both channels, and compare the result while you work.
 
+The XY stereo scope is the primary feature view. Feed stereo USB audio into
+Laboratory and use it to enjoy and study oscilloscope music as a live
+Left/Right Lissajous image.
+
 ## What Laboratory does
 
 - Generates sine, triangle, and square waveforms, with duty-cycle/shape
@@ -41,7 +45,8 @@ explains the controls and test workflow. The [browser installer](https://www.haz
 is the recommended way to install a published release.
 
 The latest published release is `v1.0.6`. The current `main` branch contains
-the release documentation record and no newer firmware changes.
+the release-candidate changes for the next release, including the XY-first
+page order and live effect pages in the XY stereo scope.
 
 1. Turn the FM-1 volume down before connecting speakers or headphones.
 2. After the splash screen, Laboratory opens on XY.
@@ -52,6 +57,7 @@ the release documentation record and no newer firmware changes.
 7. Use `K1` to select a frequency digit and `K2` to change its value.
 8. Use `K3` to set normalized generator amplitude.
 9. Turn `ALGORITHM` to change duty or shape.
+10. Hold `EDIT` to open Credits; press `HOME` to exit.
 
 Channel A is the Left lane and channel B is the Right lane. `PLAY` starts and
 stops the generator from the generator, scope, and effect views; it is green
@@ -61,11 +67,14 @@ TIME/DIV. On XY, the leftmost pair advertises SCALE. `HOME` cycles the three
 primary views in the order XY, SCOPE, FUNCTION GEN, then back to XY. From FX or
 measurement pages, `HOME` returns to the previously active primary view.
 
-## Scope and measurements
+## XY stereo scope, scope, and measurements
 
-The SCOPE family is the second primary view. The two traces are displayed as Left and
-Right channels, with fixed visual colors so they can be compared quickly. The
-The current bench registers Stereo Tremolo, Bit Crusher, Discontinued OD, and
+The XY stereo scope is the boot view and the first primary family. It renders
+the post-chain Left/Right signal as a live Lissajous image, making it useful
+for stereo experiments and oscilloscope music from USB audio input. The SCOPE
+family is the second primary view. It displays the two time-domain traces as
+Left and Right channels, with fixed visual colors so they can be compared
+quickly. The current bench registers Stereo Tremolo, Bit Crusher, Discontinued OD, and
 Killer Bee Filter, so the family contains one FX bypass/status page followed by
 one parameter page for each registered effect: five pages in total.
 
@@ -80,15 +89,18 @@ The first SCOPE page uses `K1`–`K4` to toggle the registered effect slots; the
 following pages expose their parameters. Use `SEL` to cycle through the SCOPE
 family and `HOME` to cycle through the primary views.
 
-## XY mode
+## XY stereo scope
 
-XY is a primary page family for visualizing stereo audio as a Lissajous
-trace. Its first page shows the final post-chain signal and provides K1–K4
-effect bypass controls; following pages are created for each registered effect
-and expose that effect's controls while the same final trace updates live. Left is X and Right is Y. It uses display-only
-scaling and a separate capture window, so it does not change audio output or
-numeric measurements. Use `SEL` to cycle the XY family, `HOME` to leave it,
-and the leftmost `C♯`/`D♯` pair to adjust `SCALE`; `TIME/DIV` does not apply.
+XY is a primary stereo scope for visualizing audio as a Lissajous trace. Feed
+stereo USB audio into Laboratory to explore oscilloscope music visually while
+the same signal remains available at the FM-1 output. Its first page shows the
+final post-chain signal and provides K1–K4 effect bypass controls; following
+pages are created for each registered effect and expose that effect's controls
+while the same final trace updates live. Left is X and Right is Y. It uses
+display-only scaling and a separate capture window, so it does not change
+audio output or numeric measurements. Use `SEL` to cycle the XY family,
+`HOME` to leave it, and the leftmost `C♯`/`D♯` pair to adjust `SCALE`;
+`TIME/DIV` does not apply.
 
 Press `GLO` to open the measurement view. The display can show peak, RMS,
 mean, peak-to-peak, and clipping values for the current signal path.
@@ -114,6 +126,10 @@ and replaced without redesigning the interface.
 
 The Library effects run full-wet in Laboratory. Their legacy MIX slots remain
 available to the internal calibration contract but are not player controls.
+On an FX page, turn `SELECT` to enable or bypass the effect. If that effect
+has calibration metadata, press `SEL` for its `FX CAL` page, use `SEL` to
+cycle calibration parameters, turn `FX` to return to the normal FX page, and
+press `HOME` to leave the FX family.
 
 The generator amplitude is normalized from 0–100% and is applied before the
 effect chain. It is not a calibrated voltage control. `MAIN` remains the

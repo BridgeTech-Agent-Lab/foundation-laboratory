@@ -1,5 +1,5 @@
 {
-  "what": "A function generator and two-channel oscilloscope for making and measuring sounds, with USB audio and a four-slot stereo effects test bench.",
+  "what": "An XY stereo scope, function generator, and two-channel oscilloscope for making and measuring sounds, exploring oscilloscope music from USB audio, and testing four stereo effects.",
   "displayname": "Laboratory",
   "author": "Haze Anderson",
   "kinds": ["other"],

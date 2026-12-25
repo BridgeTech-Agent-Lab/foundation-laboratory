@@ -1,10 +1,29 @@
 # Laboratory release notes
 
-## Current development status after v1.0.6
+## v1.0.7 (unreleased)
 
 The latest published Laboratory release is `v1.0.6`. The current `main`
-branch contains the release documentation record and no newer firmware
-changes.
+branch is the release candidate for `v1.0.7`.
+
+This release candidate:
+
+- makes the XY stereo scope the boot view and sets the HOME order to XY,
+  SCOPE, then FUNCTION GEN;
+- adds live effect-specific XY pages so registered effect controls can be
+  adjusted while the Lissajous trace updates;
+- keeps SCOPE as a five-page family: one effect bypass/status page followed by
+  one parameter page for each registered effect;
+- gives SCOPE effect pages their effect names and keeps display-only SCALE and
+  TIME/DIV controls visible in the current layout;
+- exposes the current Foundation Library calibration contract through FX CAL
+  pages without turning internal MIX values into player controls; and
+- documents the stereo USB workflow for oscilloscope music, comparative
+  measurements, and the mono-speaker limitation.
+
+The release candidate remains a comparative development instrument, not a
+calibrated oscilloscope, voltmeter, DC/CV generator, or permanent effects
+product. Final native build, hardware validation, web asset deployment, and
+browser installation results belong to the release record after tagging.
 
 ## v1.0.6
 

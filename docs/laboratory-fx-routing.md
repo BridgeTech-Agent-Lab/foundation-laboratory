@@ -28,6 +28,9 @@ metadata. MIX calibration slots are full-wet and are not player controls.
 - `HOME` cycles between XY, SCOPE, and FUNCTION GEN; `SEL` cycles pages within
   the active multi-page family.
 - `HOME` from an FX page returns to the previously active primary family.
+- The first XY page renders the final post-chain stereo trace and uses K1–K4
+  for effect bypass; each following XY page exposes one registered effect's
+  controls while that same trace updates live.
 
 - `FX` enters the FX page when at least one effect is registered.
 - `HOME` exits the FX page.

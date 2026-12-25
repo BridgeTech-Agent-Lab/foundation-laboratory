@@ -29,7 +29,8 @@ Laboratory retains ownership of the function-generator and measurement layer:
 - duty/shape control;
 - USB stereo input routing;
 - Left/Right scope trace collection;
-- display-only stereo XY/Lissajous trace collection;
+- display-only XY stereo-scope/Lissajous trace collection, including the USB
+  audio path used for oscilloscope-music experiments;
 - numeric measurement windows and metric selection.
 - the final post-chain `MAIN` output trim’s product-page controls; the shared
   Foundation output service owns the state and gain application.
@@ -79,6 +80,7 @@ requirements.
 - USB stereo input reaches both scope lanes and output;
 - XY is the boot family; SEL cycles its FX bypass and four registered-effect
   pages in order; HOME cycles XY, SCOPE, and FUNCTION GEN;
+- the XY stereo scope renders USB IN as a live Left/Right Lissajous trace;
 - on a registered effect with calibration metadata, SEL enters the FX CAL
   view, SEL cycles calibration pages, FX returns to the normal FX page, and
   HOME exits the FX family;

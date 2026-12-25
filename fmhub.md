@@ -1,9 +1,10 @@
 # Firmware Hub project note
 
-Laboratory is an original M-VAVE FM-1 function generator, two-channel
-oscilloscope, measurement tool, and stereo effects test bench by Haze
-Anderson. OpenAI Codex assisted with implementation, testing, documentation,
-and release automation under Haze Anderson's direction.
+Laboratory is an original M-VAVE FM-1 function generator, XY stereo scope,
+two-channel oscilloscope, measurement tool, and stereo effects test bench by
+Haze Anderson. Its XY view is useful for exploring oscilloscope music from
+stereo USB audio input. OpenAI Codex assisted with implementation, testing,
+documentation, and release automation under Haze Anderson's direction.
 
 Laboratory generates its waveforms in code and carries no samples or sound
 banks, so its `fmhub.json` declares `sounds` as `none`. The card image is the
