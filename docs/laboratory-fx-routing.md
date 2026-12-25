@@ -15,10 +15,12 @@ MODEL or USB IN
 ```
 
 The roster and slot order are experimental and may change as effects are
-validated; Laboratory is not a permanent effects product. The effect receives both audio lanes through the Foundation Library's
-allocation-free dual-lane API. Laboratory owns the source selection, bypass
-state, parameter editing, reset behavior, and measurement display. The
-Library owns the effect algorithm and its parameter definitions.
+validated; Laboratory is not a permanent effects product. The effect receives
+both audio lanes through the Foundation Library's allocation-free dual-lane
+API. Laboratory owns the source selection, bypass state, player-facing
+parameter editing, reset behavior, and measurement display. The Library owns
+the effect algorithm, parameter definitions, and internal calibration
+metadata. MIX calibration slots are full-wet and are not player controls.
 
 ## Current controls
 
@@ -35,8 +37,9 @@ Library owns the effect algorithm and its parameter definitions.
 - Each `K1`–`K4` toggles its registered effect when that slot is populated.
 - Turning `SELECT` clockwise enables the registered effect; turning it
   counterclockwise bypasses it.
-- A registered effect's FX page exposes its Library-defined parameters on
-  `K1`–`K4`.
+- A registered effect's FX page exposes its visible Library-defined parameters
+  on consecutive encoders from left to right. Internal MIX calibration slots
+  retain their stored indices but do not consume a display column or encoder.
 - The canonical Foundation Library Bit Crusher uses a shared stereo peak
   envelope to select bounded power-of-two pre-gain up to 64×, followed by
   matching post-gain. This amplitude-preserving range staging applies across

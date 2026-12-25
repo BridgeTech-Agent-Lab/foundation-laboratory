@@ -209,6 +209,10 @@ expect fx_param0 32
 expect fx_param1 64
 expect fx_param2 127
 expect fx_param3 0
+turn K3 1
+expect fx_param3 1
+turn K3 -1
+expect fx_param3 0
 tap SEL
 wait 30
 expect page 10
@@ -218,6 +222,10 @@ expect fx_selected 1
 expect fx_param0 8
 expect fx_param1 24
 expect fx_param2 127
+expect fx_param3 127
+turn K3 -1
+expect fx_param3 126
+turn K3 1
 expect fx_param3 127
 tap SEL
 wait 30
@@ -238,6 +246,10 @@ expect fx_param0 64
 expect fx_param1 32
 expect fx_param2 0
 expect fx_param3 127
+turn K3 1
+expect fx_param2 1
+turn K3 -1
+expect fx_param2 0
 tap HOME
 wait 30
 expect page 1

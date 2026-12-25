@@ -113,6 +113,9 @@ Right modulation can be examined through each later effect individually or in
 combination. The effect plumbing allows a candidate to be measured, revised,
 and replaced without redesigning the interface.
 
+The Library effects run full-wet in Laboratory. Their legacy MIX slots remain
+available to the internal calibration contract but are not player controls.
+
 The generator amplitude is normalized from 0–100% and is applied before the
 effect chain. It is not a calibrated voltage control. `MAIN` remains the
 post-chain output trim.

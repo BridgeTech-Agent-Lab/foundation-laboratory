@@ -104,7 +104,8 @@ enum {
     LAB_PAGE_FAMILY_XY = 5u,
     LAB_PAGE_COUNT = 13u,
     LAB_FX_PARAMETER_COUNT = 4u,
-    LAB_FX_SLOT_COUNT = 4u
+    LAB_FX_SLOT_COUNT = 4u,
+    LAB_FX_ENCODER_COUNT = 4u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -689,20 +690,70 @@ static const char *laboratory_waveform_name(uint8_t waveform)
 }
 
 static void laboratory_int_text(int32_t value, char *out);
+static int laboratory_same_text(const char *a, const char *b);
+
+static int laboratory_fx_parameter_is_internal(
+    const FoundationLibraryEffect *effect, uint32_t index)
+{
+    const FoundationLibraryCalibrationDescriptor *calibration;
+
+    if (!effect || index >= effect->parameter_count)
+        return 0;
+    calibration = effect->calibration;
+    if (!calibration || !calibration->parameters)
+        return 0;
+    for (uint32_t parameter = 0u;
+         parameter < calibration->parameter_count; ++parameter) {
+        if (laboratory_same_text(effect->parameters[index].name,
+                                 calibration->parameters[parameter].name))
+            return 1;
+    }
+    return 0;
+}
+
+static uint32_t laboratory_fx_visible_count(
+    const FoundationLibraryEffect *effect)
+{
+    uint32_t count = 0u;
+
+    if (!effect)
+        return 0u;
+    for (uint32_t index = 0u; index < effect->parameter_count; ++index)
+        if (!laboratory_fx_parameter_is_internal(effect, index))
+            ++count;
+    return count;
+}
+
+static uint32_t laboratory_fx_parameter_for_visible(
+    const FoundationLibraryEffect *effect, uint32_t visible)
+{
+    uint32_t count = 0u;
+
+    if (!effect)
+        return LAB_FX_PARAMETER_COUNT;
+    for (uint32_t index = 0u; index < effect->parameter_count; ++index) {
+        if (laboratory_fx_parameter_is_internal(effect, index))
+            continue;
+        if (count == visible)
+            return index;
+        ++count;
+    }
+    return LAB_FX_PARAMETER_COUNT;
+}
 
 static void laboratory_fx_sync_slot(uint32_t slot)
 {
     if (slot == 0u) {
         laboratory_tremolo.rate = laboratory_fx_values[slot][0];
         laboratory_tremolo.depth = laboratory_fx_values[slot][1];
-        laboratory_tremolo.mix = laboratory_fx_values[slot][2];
+        laboratory_tremolo.mix = FOUNDATION_LIBRARY_MIX_FULL;
         laboratory_tremolo.mode = laboratory_fx_values[slot][3]
             ? FOUNDATION_LIBRARY_TREMOLO_MODE_STEREO
             : FOUNDATION_LIBRARY_TREMOLO_MODE_MONO;
     } else if (slot == 1u) {
         laboratory_bitcrusher.bits = laboratory_fx_values[slot][0];
         laboratory_bitcrusher.sample_hold = laboratory_fx_values[slot][1];
-        laboratory_bitcrusher.mix = laboratory_fx_values[slot][2];
+        laboratory_bitcrusher.mix = FOUNDATION_LIBRARY_MIX_FULL;
         laboratory_bitcrusher.level = laboratory_fx_values[slot][3];
     } else if (slot == 2u) {
         laboratory_germanium_od.gain = laboratory_fx_values[slot][0];
@@ -712,7 +763,7 @@ static void laboratory_fx_sync_slot(uint32_t slot)
         laboratory_killer_bee_filter.cutoff = laboratory_fx_values[slot][0];
         laboratory_killer_bee_filter.q = laboratory_fx_values[slot][1];
         laboratory_killer_bee_filter.mode = laboratory_fx_values[slot][2];
-        laboratory_killer_bee_filter.mix = laboratory_fx_values[slot][3];
+        laboratory_killer_bee_filter.mix = FOUNDATION_LIBRARY_MIX_FULL;
     }
 }
 
@@ -2023,16 +2074,17 @@ static void laboratory_draw_scope_fx_parameters(void)
 
     if (!effect)
         return;
+    uint32_t visible = 0u;
     for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index) {
+        if (laboratory_fx_parameter_is_internal(effect, index))
+            continue;
         if (index < effect->parameter_count) {
             laboratory_fx_parameter_text(slot, index, value);
-            cv_text(x[index], 202, &FONT_T,
+            cv_text(x[visible], 202, &FONT_T,
                     effect->parameters[index].name, C_GRAY);
-            cv_text(x[index], 214, &FONT_T, control_names[index], C_GRAY);
-            cv_text(x[index] + 14, 214, &FONT_T, value, C_HI);
-        } else {
-            cv_text(x[index], 214, &FONT_T, control_names[index], C_GRAY);
-            cv_text(x[index] + 14, 214, &FONT_T, "--", C_DIM);
+            cv_text(x[visible], 214, &FONT_T, control_names[visible], C_GRAY);
+            cv_text(x[visible] + 14, 214, &FONT_T, value, C_HI);
+            ++visible;
         }
     }
 }
@@ -2189,23 +2241,27 @@ static void laboratory_draw_fx_page(void)
                    laboratory_fx_slot_enabled[slot] ? "ACTIVE" : "BYPASS",
                    FM_RENDER_SMALL_VALUE);
 
+    uint32_t visible = 0u;
     for (uint32_t index = 0u; index < effect->parameter_count; ++index) {
+        if (laboratory_fx_parameter_is_internal(effect, index))
+            continue;
         laboratory_fx_parameter_text(slot, index, value);
-        fm_render_text(&laboratory_render_ops, parameter_x[index],
-                       parameter_y[index],
+        fm_render_text(&laboratory_render_ops, parameter_x[visible],
+                       parameter_y[visible],
                        effect->parameters[index].name,
                        FM_RENDER_LABEL);
-        fm_render_text(&laboratory_render_ops, parameter_x[index],
-                       parameter_y[index] + 20, value, FM_RENDER_VALUE);
+        fm_render_text(&laboratory_render_ops, parameter_x[visible],
+                       parameter_y[visible] + 20, value, FM_RENDER_VALUE);
         fm_render_text(&laboratory_render_ops,
-                       parameter_x[index] + 58, parameter_y[index] + 20,
+                       parameter_x[visible] + 58, parameter_y[visible] + 20,
                        effect->parameters[index].unit,
                        FM_RENDER_UNIT);
+        ++visible;
     }
     fm_render_text(&laboratory_render_ops, 8, 202,
                    "TURN SELECT: ON / OFF", FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 8, 222,
-                   effect->parameter_count == 3u
+                   laboratory_fx_visible_count(effect) == 3u
                        ? "K1-K3 EDIT PARAMETERS" : "K1-K4 EDIT PARAMETERS",
                    FM_RENDER_LABEL);
     fm_render_end(&laboratory_render_ops);
@@ -2521,17 +2577,17 @@ static void laboratory_update_fx_controls(uint32_t slot)
         if (!laboratory_fx_slot_enabled[slot])
             laboratory_fx_reset_slot(slot);
     }
-    for (uint32_t index = 0u;
-         index < effect->parameter_count; ++index) {
+    for (uint32_t visible = 0u; visible < LAB_FX_ENCODER_COUNT; ++visible) {
         int32_t delta = fm_encoder_accelerated_delta(
-            &laboratory_encoder_acceleration[EN_K1 + index],
-            plat_enc(EN_K1 + index));
+            &laboratory_encoder_acceleration[EN_K1 + visible],
+            plat_enc(EN_K1 + visible));
+        uint32_t index = laboratory_fx_parameter_for_visible(effect, visible);
         int32_t next;
-        const FoundationLibraryParameter *parameter =
-            &effect->parameters[index];
+        const FoundationLibraryParameter *parameter;
 
-        if (!delta)
+        if (index >= effect->parameter_count || !delta)
             continue;
+        parameter = &effect->parameters[index];
         next = (int32_t)laboratory_fx_values[slot][index] + delta;
         if (next < parameter->minimum)
             next = parameter->minimum;

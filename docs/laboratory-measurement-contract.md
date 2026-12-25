@@ -75,8 +75,9 @@ free. The rightmost C♯/D♯ key pair controls the shared display-only
 K1-K4 trace offset/zoom controls. When effects are registered, the next page repurposes
 K1-K4 as FX slot bypass controls; unregistered slots remain inert and their
 states are shown in the footer. Each following SCOPE page edits one registered
-effect's parameters with K1-K4 while keeping the waveform and measurements
-visible.
+effect's visible parameters with consecutive K controls while keeping the
+waveform and measurements visible. Internal MIX calibration slots retain
+their stored indices but are not displayed or editable.
 
 The host fixture covers keybed scaling and timebase selection and verifies that
 SELECT remains inert on the current SCOPE pages. The timebase ladder is

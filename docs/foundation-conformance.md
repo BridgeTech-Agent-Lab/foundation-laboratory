@@ -16,7 +16,7 @@ verification matrix for the current product.
 | Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
 | LED composition | `FmLedFrame` composes transport, page, Credits, DEV, and touch-key states | Verified |
 | Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
-| Foundation Library FX route | Four-slot dual-lane registration and routing contract; Stereo Tremolo, Bit Crusher, Discontinued OD, and Killer Bee Filter are registered in that order and bypassed at boot | Verified |
+| Foundation Library FX route | Four-slot dual-lane registration and routing contract at Library commit `66feccfefa9e7581912906ac658fd81c5c53d5d8`; Stereo Tremolo, Bit Crusher, Discontinued OD, and Killer Bee Filter are registered in that order and bypassed at boot | Verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
 | Shared output trim | `framework/output.h` provides the MAIN dB state and fixed-point gain application; Laboratory boots at `-24 dB` | Verified |
 
@@ -33,7 +33,9 @@ Laboratory retains ownership of the function-generator and measurement layer:
 - numeric measurement windows and metric selection.
 - the final post-chain `MAIN` output trim’s product-page controls; the shared
   Foundation output service owns the state and gain application.
-- Foundation Library source selection, effect bypass, and parameter mapping.
+- Foundation Library source selection, effect bypass, and player-facing parameter
+  mapping. Library MIX calibration slots remain stored for compatibility but
+  are internal full-wet values and are not player controls.
 
 These are not Foundation services because they are specific to Laboratory’s
 instrument role.
