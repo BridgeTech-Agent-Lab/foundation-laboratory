@@ -104,7 +104,8 @@ enum {
     LAB_PAGE_COUNT = 13u,
     LAB_FX_PARAMETER_COUNT = 4u,
     LAB_FX_SLOT_COUNT = 4u,
-    LAB_FX_ENCODER_COUNT = 4u
+    LAB_FX_ENCODER_COUNT = 4u,
+    LAB_SCOPE_LABEL_MAX_CHARS = 6u
 };
 
 #define LAB_SCOPE_LEFT_COLOR \
@@ -304,6 +305,19 @@ static void *laboratory_fx_state_for_slot(uint32_t slot)
 }
 
 static uint32_t laboratory_magnitude(int32_t sample);
+
+static void laboratory_scope_short_label(const char *source, char *label)
+{
+    uint32_t index = 0u;
+
+    if (source) {
+        while (index < LAB_SCOPE_LABEL_MAX_CHARS && source[index]) {
+            label[index] = source[index];
+            ++index;
+        }
+    }
+    label[index] = '\0';
+}
 
 static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
 {
@@ -2114,14 +2128,18 @@ static void laboratory_draw_scope_stats(void)
 static void laboratory_draw_scope_fx_status(void)
 {
     static const int32_t x[] = {4, 64, 124, 184};
-    static const char *const control_names[] = {"K1", "K2", "K3", "K4"};
+    char control_name[LAB_SCOPE_LABEL_MAX_CHARS + 1u];
 
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
         const char *state = laboratory_fx_effects[slot]
             ? (laboratory_fx_slot_enabled[slot] ? "ON" : "OFF") : "--";
 
-        cv_text(x[slot], 214, &FONT_T, control_names[slot], C_GRAY);
-        cv_text(x[slot] + 14, 214, &FONT_T, state,
+        laboratory_scope_short_label(
+            laboratory_fx_effects[slot]
+                ? laboratory_fx_effects[slot]->name : "EMPTY",
+            control_name);
+        cv_text(x[slot], 214, &FONT_T, control_name, C_GRAY);
+        cv_text(x[slot] + 36, 214, &FONT_T, state,
                 laboratory_fx_effects[slot]
                     ? C_HI : C_DIM);
     }
@@ -2130,11 +2148,11 @@ static void laboratory_draw_scope_fx_status(void)
 static void laboratory_draw_scope_fx_parameters(void)
 {
     static const int32_t x[] = {4, 64, 124, 184};
-    static const char *const control_names[] = {"K1", "K2", "K3", "K4"};
     uint32_t slot = laboratory_scope_fx_page_slot(
         laboratory_pages.active_id);
     const FoundationLibraryEffect *effect =
         laboratory_fx_effect_for_slot(slot);
+    char control_name[LAB_SCOPE_LABEL_MAX_CHARS + 1u];
     char value[16];
 
     if (!effect)
@@ -2145,10 +2163,10 @@ static void laboratory_draw_scope_fx_parameters(void)
             continue;
         if (index < effect->parameter_count) {
             laboratory_fx_parameter_text(slot, index, value);
-            cv_text(x[visible], 202, &FONT_T,
-                    effect->parameters[index].name, C_GRAY);
-            cv_text(x[visible], 214, &FONT_T, control_names[visible], C_GRAY);
-            cv_text(x[visible] + 14, 214, &FONT_T, value, C_HI);
+            laboratory_scope_short_label(
+                effect->parameters[index].name, control_name);
+            cv_text(x[visible], 214, &FONT_T, control_name, C_GRAY);
+            cv_text(x[visible] + 36, 214, &FONT_T, value, C_HI);
             ++visible;
         }
     }
@@ -2224,13 +2242,9 @@ static void laboratory_draw_product_scope_page(void)
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 162, 10, scale,
                    FM_RENDER_SMALL_VALUE);
-    fm_render_text(&laboratory_render_ops, 8, 22, "TIME",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 38, 22,
+    fm_render_text(&laboratory_render_ops, 108, 22,
                    laboratory_scope_time_div_name(),
                    FM_RENDER_SMALL_VALUE);
-    fm_render_text(&laboratory_render_ops, 126, 22, "C#-/D#+",
-                   FM_RENDER_DIM);
     fm_render_text(&laboratory_render_ops, 204, 10, page_number,
                    FM_RENDER_SMALL_VALUE);
     fm_render_text(&laboratory_render_ops, 214, 10, "/",

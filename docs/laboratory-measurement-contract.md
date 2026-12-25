@@ -69,14 +69,13 @@ PLAY is green while stopped and red while running. On SCOPE, the illuminated
 leftmost C♯/D♯ pair advertises `SCALE` and the rightmost pair advertises
 `TIME/DIV`.
 Every SCOPE page accepts the leftmost C♯/D♯ key pair as the display-only
-`SCALE` control: C♯ decreases it and D♯ increases it. SELECT is intentionally
-free. The rightmost C♯/D♯ key pair controls the shared display-only
-`TIME/DIV`: C♯ decreases it and D♯ increases it. The first SCOPE page retains
-K1-K4 trace offset/zoom controls. When effects are registered, the next page repurposes
-K1-K4 as FX slot bypass controls; unregistered slots remain inert and their
-states are shown in the footer. Each following SCOPE page edits one registered
-effect's visible parameters with consecutive K controls while keeping the
-waveform and measurements visible. Internal MIX calibration slots retain
+`SCALE` control: C♯ decreases it and D♯ increases it. The rightmost C♯/D♯ key
+pair controls the shared display-only `TIME/DIV`: C♯ decreases it and D♯
+increases it. The first SCOPE page uses K1-K4 as FX slot bypass controls;
+unregistered slots remain inert and their states are shown in the footer. Each
+following SCOPE page edits one registered effect's visible parameters with
+consecutive K controls while keeping the waveform and measurements visible.
+Internal MIX calibration slots retain
 their stored indices but are not displayed or editable.
 
 The host fixture covers keybed scaling and timebase selection and verifies that
