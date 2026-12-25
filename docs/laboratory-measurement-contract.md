@@ -56,13 +56,15 @@ The Laboratory product UI shows the live two-lane scope and provides effect
 chain switches when effects are registered. The detailed controls are
 organized into Foundation page families:
 
+- `XY`, the boot family selected with HOME and cycled with SEL. Its first page
+  shows the post-chain stereo trace and its following pages expose each
+  registered effect's controls; and
 - `FUNCTION GEN`, selected with HOME and cycled with SEL; and
-- `SCOPE`, the boot family selected with HOME and cycled with SEL. It contains
+- `SCOPE`, selected with HOME and cycled with SEL. It contains
   the FX bypass/status page and one parameter page for each of the four
   registered effects, five pages in the current bench configuration.
-- `XY`, selected with HOME as a separate stereo visualization page.
 
-HOME cycles between SCOPE, FUNCTION GEN, and XY. From the numeric `MEASURE`
+HOME cycles between XY, SCOPE, and FUNCTION GEN. From the numeric `MEASURE`
 view or the FX family, HOME returns to the previously active primary view. GLO
 opens the numeric `MEASURE` view, and FX remains its own page family.
 PLAY is green while stopped and red while running. On SCOPE, the illuminated

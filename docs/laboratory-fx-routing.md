@@ -24,8 +24,8 @@ metadata. MIX calibration slots are full-wet and are not player controls.
 
 ## Current controls
 
-- Laboratory boots into the SCOPE primary family.
-- `HOME` cycles between SCOPE, FUNCTION GEN, and XY; `SEL` cycles pages within
+- Laboratory boots into the XY primary family.
+- `HOME` cycles between XY, SCOPE, and FUNCTION GEN; `SEL` cycles pages within
   the active multi-page family.
 - `HOME` from an FX page returns to the previously active primary family.
 

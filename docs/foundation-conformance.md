@@ -10,7 +10,7 @@ verification matrix for the current product.
 | --- | --- | --- |
 | Framework snapshot | Common helpers synchronized from Foundation commit `60f8551bb20d0bc7de107b0c9890a0a0b3f54b32` | Verified |
 | Gesture routing | `FmGestureRouter` handles PLAY, HOME, GLO, EDIT, and SEL gestures | Verified |
-| Page controller | SCOPE is the boot family; SEL cycles SCOPE pages; HOME cycles SCOPE, FUNCTION GEN, and XY, while secondary pages return to the previously active primary view | Verified |
+| Page controller | XY is the boot family; SEL cycles pages within XY, SCOPE, and FUNCTION GEN; HOME cycles XY, SCOPE, and FUNCTION GEN, while secondary pages return to the previously active primary view | Verified |
 | Standard Credits | Long EDIT enters; EDIT remains lit; HOME exits | Verified |
 | DEV convention | EDIT held at boot enters a power-cycle-only DEV modal; SEL changes DEV pages | Verified |
 | Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
@@ -77,8 +77,8 @@ requirements.
 - 240×240 splash renders correctly;
 - generator waveform, frequency, digit, duty, and PLAY controls work;
 - USB stereo input reaches both scope lanes and output;
-- SCOPE is the boot family; SEL cycles its controls, FX bypass, and four
-  registered-effect pages in order; HOME cycles SCOPE, FUNCTION GEN, and XY;
+- XY is the boot family; SEL cycles its FX bypass and four registered-effect
+  pages in order; HOME cycles XY, SCOPE, and FUNCTION GEN;
 - on a registered effect with calibration metadata, SEL enters the FX CAL
   view, SEL cycles calibration pages, FX returns to the normal FX page, and
   HOME exits the FX family;

@@ -1369,8 +1369,8 @@ void app_init(void)
     laboratory_build_page_descriptors();
     laboratory_last_gen_page = LAB_PAGE_GEN;
     laboratory_last_scope_page = LAB_PAGE_SCOPE;
-    laboratory_return_page = LAB_PAGE_SCOPE;
-    laboratory_pages.active_id = LAB_PAGE_SCOPE;
+    laboratory_return_page = LAB_PAGE_XY;
+    laboratory_pages.active_id = LAB_PAGE_XY;
     laboratory_leds = (FmLedFrame){0};
     laboratory_credits_page = 0u;
     laboratory_boot_sampled = 0u;

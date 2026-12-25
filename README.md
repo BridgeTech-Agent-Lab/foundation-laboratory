@@ -44,8 +44,8 @@ The latest published release is `v1.0.6`. The current `main` branch contains
 the release documentation record and no newer firmware changes.
 
 1. Turn the FM-1 volume down before connecting speakers or headphones.
-2. After the splash screen, Laboratory opens on SCOPE.
-3. Press `HOME` to cycle between SCOPE, FUNCTION GEN, and XY mode.
+2. After the splash screen, Laboratory opens on XY.
+3. Press `HOME` to cycle between XY, SCOPE, and FUNCTION GEN.
 4. Press `SEL` to cycle pages within the active primary family.
 5. Use `OCT−` and `OCT+` to select channel A or B.
 6. Turn `PRESETS` to choose the waveform.
@@ -58,12 +58,12 @@ stops the generator from the generator, scope, and effect views; it is green
 when stopped and red while running. On SCOPE, the illuminated leftmost C♯/D♯
 pair advertises SCALE and the illuminated rightmost C♯/D♯ pair advertises
 TIME/DIV. On XY, the leftmost pair advertises SCALE. `HOME` cycles the three
-primary views. From FX or measurement pages, `HOME` returns to the previously
-active primary view.
+primary views in the order XY, SCOPE, FUNCTION GEN, then back to XY. From FX or
+measurement pages, `HOME` returns to the previously active primary view.
 
 ## Scope and measurements
 
-The SCOPE family is the boot view. The two traces are displayed as Left and
+The SCOPE family is the second primary view. The two traces are displayed as Left and
 Right channels, with fixed visual colors so they can be compared quickly. The
 The current bench registers Stereo Tremolo, Bit Crusher, Discontinued OD, and
 Killer Bee Filter, so the family contains one FX bypass/status page followed by
