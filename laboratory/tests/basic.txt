@@ -27,8 +27,10 @@ wait 5000
 release LFO
 wait 30
 expect easter_active 1
-expect easter_frame >1
+expect easter_frame 1
 expect easter_home_led 1
+wait 2000
+expect easter_frame >1
 tap HOME
 wait 30
 expect easter_active 0
