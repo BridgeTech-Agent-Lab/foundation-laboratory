@@ -305,6 +305,11 @@ wait 30
 expect page 13
 expect xy_page 1
 expect xy_keys 1
+expect fx_slot0 0
+turn K1 1
+expect fx_slot0 1
+turn K1 -1
+expect fx_slot0 0
 tap SEL
 wait 30
 expect page 14
@@ -316,6 +321,23 @@ turn K1 1
 expect fx_param0 33
 turn K1 -1
 expect fx_param0 32
+tap SEL
+wait 30
+expect page 15
+expect page_number 3
+tap SEL
+wait 30
+expect page 16
+expect page_number 4
+tap SEL
+wait 30
+expect page 17
+expect page_number 5
+tap SEL
+wait 30
+expect page 13
+expect page_number 1
+expect page_count 5
 tap HOME
 wait 30
 expect page 8

@@ -89,9 +89,9 @@ measurements.
 
 XY is a primary page family that renders the post-chain stereo signal as a
 display-only Lissajous trace: Left is the X axis and Right is the Y axis. Its
-first page is the final-output view; each following page corresponds to a
-registered effect and exposes that effect's controls while the same final
-trace updates live. It uses a separate coherent stereo ring buffer, so it
+first page is the final-output view with effect bypass controls; each following
+page corresponds to a registered effect and exposes that effect's controls
+while the same final trace updates live. It uses a separate coherent stereo ring buffer, so it
 does not change the time-domain SCOPE capture, audio output, or numeric
 measurements. `SEL` cycles the family, the leftmost C♯/D♯ pair adjusts the
 shared display-only SCALE, and TIME/DIV has no effect in XY mode.

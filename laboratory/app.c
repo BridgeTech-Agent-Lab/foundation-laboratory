@@ -399,6 +399,15 @@ static void laboratory_build_page_descriptors(void)
 static void laboratory_select_primary_page(void)
 {
     if (laboratory_is_xy_page(laboratory_pages.active_id)) {
+        if (fm_page_controller_page_number(
+                &laboratory_pages, laboratory_page_descriptors,
+                laboratory_page_count)
+            == fm_page_controller_page_count(
+                &laboratory_pages, laboratory_page_descriptors,
+                laboratory_page_count)) {
+            laboratory_pages.active_id = LAB_PAGE_XY;
+            return;
+        }
         fm_page_controller_select(&laboratory_pages,
                                   laboratory_page_descriptors,
                                   laboratory_page_count, B_SEL);
@@ -2087,15 +2096,21 @@ static void laboratory_draw_xy_page(void)
     const int xy_effect_page = laboratory_is_xy_fx_page(
         laboratory_pages.active_id);
     const char *title = "XY";
+    const char *scale_label = "SCALE";
     char scale[8];
     char page_number[8];
     char page_count[8];
+    int32_t scale_x;
+    int32_t scale_value_x;
     int32_t previous_x = center_x;
     int32_t previous_y = center_y;
 
     laboratory_scope_snapshot();
     laboratory_scope_scale_text(scale);
     laboratory_page_strings(page_number, page_count);
+    scale_x = (FM_DISPLAY_WIDTH - text_w(&FONT_XS, scale_label)
+               - 4 - text_w(&FONT_XS, scale)) / 2;
+    scale_value_x = scale_x + text_w(&FONT_XS, scale_label) + 4;
     if (xy_effect_page) {
         const FoundationLibraryEffect *effect =
             laboratory_fx_effect_for_slot(
@@ -2107,9 +2122,10 @@ static void laboratory_draw_xy_page(void)
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, title,
                    FM_RENDER_TITLE);
-    if (!xy_effect_page)
-        fm_render_text(&laboratory_render_ops, 48, 10,
-                       "LEFT X / RIGHT Y", FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, scale_x, 10, scale_label,
+                   FM_RENDER_LABEL);
+    fm_render_text(&laboratory_render_ops, scale_value_x, 10, scale,
+                   FM_RENDER_SMALL_VALUE);
     fm_render_text(&laboratory_render_ops, 168, 10,
                    laboratory_usb_active ? "USB IN" : "MODEL",
                    FM_RENDER_SMALL_VALUE);
@@ -2147,14 +2163,10 @@ static void laboratory_draw_xy_page(void)
         previous_x = x;
         previous_y = y;
     }
-    fm_render_text(&laboratory_render_ops, 8, 226,
-                   "C#-/D#+ SCALE", FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 176, 226, "SCALE",
-                   FM_RENDER_LABEL);
-    fm_render_text(&laboratory_render_ops, 208, 226, scale,
-                   FM_RENDER_SMALL_VALUE);
     if (xy_effect_page)
         laboratory_draw_xy_fx_parameters();
+    else
+        laboratory_draw_scope_fx_status();
     fm_render_end(&laboratory_render_ops);
 }
 
@@ -2942,6 +2954,20 @@ static void laboratory_update_encoders(void)
         if (laboratory_is_xy_fx_page(laboratory_pages.active_id)) {
             laboratory_update_fx_controls(
                 laboratory_xy_fx_page_slot(laboratory_pages.active_id));
+            return;
+        }
+        if (laboratory_pages.active_id == LAB_PAGE_XY) {
+            for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
+                int32_t delta = fm_encoder_accelerated_delta(
+                    &laboratory_encoder_acceleration[EN_K1 + slot],
+                    plat_enc(EN_K1 + slot));
+
+                if (!delta || !laboratory_fx_effects[slot])
+                    continue;
+                laboratory_fx_slot_enabled[slot] = delta > 0;
+                if (!laboratory_fx_slot_enabled[slot])
+                    laboratory_fx_reset_slot(slot);
+            }
             return;
         }
         if (laboratory_is_scope_page(laboratory_pages.active_id)) {
