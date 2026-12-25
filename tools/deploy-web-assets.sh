@@ -10,11 +10,10 @@ WEB_ARCHIVE may be a .tar.gz/.tgz release archive or a .zip workflow artifact.
 
 Deploys the release-owned web payload:
   install.html  installer page
+  laboratory-manual.html  user manual
   downloads/    firmware package
   web/          installer and vendor JavaScript
   SHA256SUMS    package checksum
-
-Other website files, such as a separate manual page, are left untouched.
 EOF
 }
 
@@ -62,6 +61,7 @@ if [[ ! -f "$payload_dir/install.html" && ${#top_level[@]} -eq 1 && -d "${top_le
 fi
 
 test -s "$payload_dir/install.html"
+test -s "$payload_dir/laboratory-manual.html"
 test -s "$payload_dir/SHA256SUMS"
 
 package_path="$(find "$payload_dir/downloads" -maxdepth 1 -type f -name '*.fwsc' -print -quit)"
@@ -82,7 +82,8 @@ if [[ "$check_only" == 1 ]]; then
     echo "Archive validation complete; no upload performed."
     exit 0
 fi
-echo "Deploying install.html, downloads/, web/, and SHA256SUMS to $destination"
-scp -r "$payload_dir/install.html" "$payload_dir/downloads" "$payload_dir/web" \
+echo "Deploying install.html, laboratory-manual.html, downloads/, web/, and SHA256SUMS to $destination"
+scp -r "$payload_dir/install.html" "$payload_dir/laboratory-manual.html" \
+    "$payload_dir/downloads" "$payload_dir/web" \
     "$payload_dir/SHA256SUMS" "$destination/"
 echo "Deployment complete; other website files were not modified."
