@@ -695,6 +695,21 @@ static const char *laboratory_waveform_name(uint8_t waveform)
 static void laboratory_int_text(int32_t value, char *out);
 static int laboratory_same_text(const char *a, const char *b);
 
+static void laboratory_calibration_label(const char *name, char *out)
+{
+    static const char suffix[] = " TRIMPOT";
+    uint32_t length = 0u;
+
+    if (name) {
+        while (*name && length < 23u)
+            out[length++] = *name++;
+    }
+    for (uint32_t index = 0u;
+         suffix[index] && length < 31u; ++index)
+        out[length++] = suffix[index];
+    out[length] = 0;
+}
+
 static int laboratory_fx_parameter_is_internal(
     const FoundationLibraryEffect *effect, uint32_t index)
 {
@@ -2261,6 +2276,7 @@ static void laboratory_draw_fx_page(void)
         uint32_t calibration_count = laboratory_fx_calibration_count(effect);
         char calibration_page[8];
         char calibration_pages[8];
+        char calibration_name[32];
 
         laboratory_int_text(laboratory_fx_calibration_page,
                             calibration_page);
@@ -2279,26 +2295,23 @@ static void laboratory_draw_fx_page(void)
                        FM_RENDER_LABEL);
         fm_render_text(&laboratory_render_ops, 8, 42,
                        effect ? effect->name : "FX", FM_RENDER_HEADING);
-        fm_render_text(&laboratory_render_ops, 8, 62, "TRIMPOT",
-                       FM_RENDER_LABEL);
-        fm_render_text(&laboratory_render_ops, 72, 62, "INTERNAL",
-                       FM_RENDER_DIM);
         if (effect && laboratory_fx_calibration_page <= calibration_count) {
             const FoundationLibraryCalibrationParameter *parameter =
                 &effect->calibration->parameters[
                     laboratory_fx_calibration_page - 1u];
+            laboratory_calibration_label(parameter->name, calibration_name);
             laboratory_int_text(
                 laboratory_fx_calibration_values[slot][
                     laboratory_fx_calibration_page - 1u], value);
             fm_render_text(&laboratory_render_ops, 8, 104,
-                           parameter->name, FM_RENDER_LABEL);
+                           calibration_name, FM_RENDER_LABEL);
             fm_render_text(&laboratory_render_ops, 8, 128, value,
                            FM_RENDER_VALUE);
             fm_render_text(&laboratory_render_ops, 72, 128,
                            parameter->unit, FM_RENDER_UNIT);
         }
         fm_render_text(&laboratory_render_ops, 8, 202,
-                       "SEL: NEXT TRIMPOT", FM_RENDER_LABEL);
+                       "SEL: NEXT CALIBRATE", FM_RENDER_LABEL);
         fm_render_text(&laboratory_render_ops, 8, 222,
                        "FX: NORMAL FX PAGE", FM_RENDER_LABEL);
         fm_render_end(&laboratory_render_ops);
