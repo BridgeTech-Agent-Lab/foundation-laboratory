@@ -2,8 +2,9 @@
 
 ![Laboratory splash screen](docs/ui/laboratory/laboratory-splash.png)
 
-Laboratory is a function generator, two-channel oscilloscope, measurement
-tool, and effect test bench for the M-VAVE FM-1.
+Laboratory is an XY stereo scope, function generator, two-channel oscilloscope,
+measurement tool, and effect test bench for the M-VAVE FM-1, with USB audio
+input for enjoying oscilloscope music.
 
 It is built for sound designers and curious hardware builders who want to see
 and hear what a signal or effect is doing before using it in a musical
