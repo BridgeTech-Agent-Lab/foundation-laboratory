@@ -3059,7 +3059,7 @@ void app_frame(void)
                 }
             } else if (laboratory_is_fx_page(laboratory_pages.active_id)
                        && laboratory_fx_calibration_page != 0u
-                       && (events.short_press & (1u << B_FX))) {
+                       && (events.pressed & (1u << B_FX))) {
                 laboratory_fx_calibration_page = 0u;
             } else {
                 uint8_t entry_button = fm_page_controller_pressed_entry(
