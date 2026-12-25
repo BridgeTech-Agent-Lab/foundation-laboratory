@@ -2231,11 +2231,14 @@ static void laboratory_draw_product_scope_page(void)
     char page_number[8];
     char page_count[8];
     char scale[8];
+    const char *time_div = laboratory_scope_time_div_name();
+    int32_t time_x;
     const char *title = "SCOPE";
     uint32_t display_gain = laboratory_scope_display_gain_q8();
 
     laboratory_page_strings(page_number, page_count);
     laboratory_scope_scale_text(scale);
+    time_x = (FM_DISPLAY_WIDTH - text_w(&FONT_XS, time_div)) / 2;
     if (laboratory_is_scope_fx_page(laboratory_pages.active_id)) {
         uint32_t slot = laboratory_scope_fx_page_slot(
             laboratory_pages.active_id);
@@ -2252,9 +2255,7 @@ static void laboratory_draw_product_scope_page(void)
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 162, 10, scale,
                    FM_RENDER_SMALL_VALUE);
-    fm_render_text(&laboratory_render_ops, 108, 22,
-                   laboratory_scope_time_div_name(),
-                   FM_RENDER_SMALL_VALUE);
+    cv_text(time_x, 22, &FONT_XS, time_div, RGB(80, 220, 120));
     fm_render_text(&laboratory_render_ops, 204, 10, page_number,
                    FM_RENDER_SMALL_VALUE);
     fm_render_text(&laboratory_render_ops, 214, 10, "/",
