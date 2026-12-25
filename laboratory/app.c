@@ -2085,6 +2085,7 @@ static int32_t laboratory_xy_map(int16_t sample_q15, int32_t center,
 }
 
 static void laboratory_page_strings(char *number, char *count);
+static void laboratory_draw_scope_fx_status(void);
 static void laboratory_draw_xy_fx_parameters(void);
 
 static void laboratory_draw_xy_page(void)
