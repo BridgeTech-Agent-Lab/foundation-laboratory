@@ -20,6 +20,21 @@ expect fx_led 1
 expect active_channel 0
 expect octdn_led 1
 expect octup_led 0
+
+# LFO long-press opens the hidden Laboratory animation; HOME exits it.
+press LFO
+wait 3000
+release LFO
+wait 30
+expect easter_active 1
+expect easter_frame >1
+expect easter_home_led 1
+tap HOME
+wait 30
+expect easter_active 0
+expect easter_home_led 0
+expect page 13
+
 turn ALGO 3
 expect duty_cycle 67
 turn ALGO -3

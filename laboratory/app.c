@@ -24,6 +24,7 @@
 #include "ui/laboratory_microscope_assets.h"
 #include "ui/laboratory_scope_graph_assets.h"
 #include "ui/laboratory_splash_assets.h"
+#include "ui/laboratory_easter_assets.h"
 
 enum {
     LAB_SAMPLE_RATE_HZ = 44100u,
@@ -82,6 +83,7 @@ enum {
     LAB_GENERATOR_PREVIEW_PHASE_STEP = 53024287u,
     LAB_MICROSCOPE_ROW_BYTES = 24u,
     LAB_PLAY_HOLD_FRAMES = 90u,
+    LAB_EASTER_FRAME_MS = 120u,
     LAB_PAGE_GEN = 1u,
     LAB_PAGE_MEASURE = 3u,
     LAB_PAGE_FX_1 = 4u,
@@ -186,6 +188,10 @@ static uint8_t laboratory_credits_page;
 static uint8_t laboratory_boot_sampled;
 static uint8_t laboratory_developer_ui;
 static uint8_t laboratory_developer_page;
+static uint8_t laboratory_easter_active;
+static uint8_t laboratory_easter_frame;
+static uint8_t laboratory_easter_direction;
+static uint32_t laboratory_easter_next_ms;
 static uint8_t laboratory_last_gen_page;
 static uint8_t laboratory_last_scope_page;
 static uint8_t laboratory_return_page;
@@ -663,6 +669,136 @@ static void draw_laboratory_microscope(void)
         }
         control >>= 1;
         --control_bits;
+    }
+}
+
+static uint8_t laboratory_easter_window[4096];
+
+static void laboratory_draw_easter_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0u;
+
+    while (x < laboratory_easter_display_size) {
+        uint32_t color_index =
+            (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+
+        while (x < laboratory_easter_display_size
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu)
+                   == color_index))
+            ++x;
+        cv_rect((int32_t)start, (int32_t)y, (int32_t)(x - start), 1,
+                laboratory_easter_colors[color_index]);
+    }
+}
+
+static void laboratory_draw_easter_frame(uint32_t frame)
+{
+    static uint8_t row[LAB_SPLASH_ROW_BYTES];
+    uint32_t input;
+    uint32_t input_end;
+    uint32_t output = 0u;
+    uint32_t window_position = 0u;
+    uint32_t row_bytes = 0u;
+    uint8_t control = 0u;
+    uint8_t control_bits = 0u;
+
+    if (frame >= laboratory_easter_frame_count)
+        frame = 0u;
+    input = laboratory_easter_frame_offsets[frame];
+    input_end = input + laboratory_easter_frame_sizes[frame];
+
+    while (output < laboratory_easter_frame_packed_size
+           && input < input_end) {
+        if (!control_bits) {
+            control = laboratory_easter_data[input++];
+            control_bits = 8u;
+        }
+        if (control & 1u) {
+            uint8_t value = laboratory_easter_data[input++];
+            laboratory_easter_window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == sizeof row) {
+                laboratory_draw_easter_row(
+                    row, (output / sizeof row) - 1u);
+                row_bytes = 0u;
+            }
+        } else {
+            uint32_t offset =
+                ((uint32_t)laboratory_easter_data[input] << 4)
+                | ((uint32_t)laboratory_easter_data[input + 1u] >> 4);
+            uint32_t length =
+                (laboratory_easter_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t index = 0u;
+                 index < length
+                 && output < laboratory_easter_frame_packed_size;
+                 ++index) {
+                uint8_t value = laboratory_easter_window[
+                    (window_position - offset) & 4095u];
+                laboratory_easter_window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == sizeof row) {
+                    laboratory_draw_easter_row(
+                        row, (output / sizeof row) - 1u);
+                    row_bytes = 0u;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+}
+
+static void laboratory_draw_easter(void)
+{
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    laboratory_draw_easter_frame(laboratory_easter_frame);
+    cv_blit(0, 0);
+}
+
+static void laboratory_easter_start(void)
+{
+    laboratory_easter_active = 1u;
+    laboratory_easter_frame = 0u;
+    laboratory_easter_direction = 0u;
+    laboratory_easter_next_ms = plat_ms() + LAB_EASTER_FRAME_MS;
+    fm_display_invalidate(&laboratory_display);
+}
+
+static void laboratory_easter_stop(void)
+{
+    laboratory_easter_active = 0u;
+    laboratory_easter_frame = 0u;
+    laboratory_easter_direction = 0u;
+    laboratory_easter_next_ms = 0u;
+    fm_display_invalidate(&laboratory_display);
+}
+
+static void laboratory_easter_tick(uint32_t now_ms)
+{
+    if (!laboratory_easter_active)
+        return;
+    while ((int32_t)(now_ms - laboratory_easter_next_ms) >= 0) {
+        if (!laboratory_easter_direction) {
+            if (laboratory_easter_frame + 1u
+                < laboratory_easter_frame_count) {
+                ++laboratory_easter_frame;
+            } else {
+                laboratory_easter_direction = 1u;
+                --laboratory_easter_frame;
+            }
+        } else if (laboratory_easter_frame > 0u) {
+            --laboratory_easter_frame;
+        } else {
+            laboratory_easter_direction = 0u;
+            ++laboratory_easter_frame;
+        }
+        laboratory_easter_next_ms += LAB_EASTER_FRAME_MS;
     }
 }
 
@@ -1376,6 +1512,10 @@ void app_init(void)
     laboratory_boot_sampled = 0u;
     laboratory_developer_ui = 0u;
     laboratory_developer_page = 0u;
+    laboratory_easter_active = 0u;
+    laboratory_easter_frame = 0u;
+    laboratory_easter_direction = 0u;
+    laboratory_easter_next_ms = 0u;
     laboratory_fx_selected = 0u;
     laboratory_fx_calibration_page = 0u;
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
@@ -1584,6 +1724,20 @@ static void laboratory_update_lights(void)
 {
     const uint32_t all_buttons = (1u << NB) - 1u;
     const uint32_t all_keys = (1u << NKEYS) - 1u;
+
+    if (laboratory_easter_active) {
+        fm_led_compose(&laboratory_leds, all_buttons, all_keys,
+                       1u << B_HOME, 0u, 0u, 0);
+        plat_lights(laboratory_leds.bright_buttons,
+                    laboratory_leds.bright_keys,
+                    laboratory_leds.dim_buttons,
+                    laboratory_leds.dim_keys,
+                    laboratory_leds.enabled);
+        plat_lights_mid(laboratory_leds.mid_buttons,
+                        laboratory_leds.mid_keys);
+        return;
+    }
+
     uint32_t bright_buttons = laboratory_running
         ? (1u << B_PLAY) : 0u;
     uint32_t bright_keys = fm_touch_keys();
@@ -1628,7 +1782,8 @@ static void laboratory_update_lights(void)
             | (1u << LAB_SCOPE_TIME_UP_KEY);
     fm_led_compose(&laboratory_leds, all_buttons, all_keys,
                    bright_buttons, bright_keys, 0u, 1);
-    if (!laboratory_credits_page && !laboratory_running)
+    if (!laboratory_credits_page && !laboratory_easter_active
+        && !laboratory_running)
         laboratory_leds.bright_buttons |= LED_PLAY_GREEN;
     laboratory_leds.dim_buttons &= ~LED_PLAY_GREEN;
     plat_lights(laboratory_leds.bright_buttons,
@@ -2706,6 +2861,12 @@ static void laboratory_draw_ui(void)
         signature, laboratory_developer_ui);
     signature = fm_display_signature_mix(
         signature, laboratory_developer_page);
+    signature = fm_display_signature_mix(
+        signature, laboratory_easter_active);
+    signature = fm_display_signature_mix(
+        signature, laboratory_easter_frame);
+    signature = fm_display_signature_mix(
+        signature, laboratory_easter_direction);
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
         signature = fm_display_signature_mix(
             signature, laboratory_fx_slot_enabled[slot]);
@@ -2725,6 +2886,11 @@ static void laboratory_draw_ui(void)
                     slot][index]);
     if (!fm_display_should_redraw(&laboratory_display, signature))
         return;
+
+    if (laboratory_easter_active) {
+        laboratory_draw_easter();
+        return;
+    }
 
     laboratory_int_text(
         laboratory_output_measurement.ready
@@ -2864,6 +3030,8 @@ static void laboratory_update_scope_keys(uint32_t keys)
     int32_t next;
 
     laboratory_touch_keys_previous = keys;
+    if (laboratory_easter_active)
+        return;
     if (!laboratory_is_scope_page(laboratory_pages.active_id)
         && !laboratory_is_xy_page(laboratory_pages.active_id))
         return;
@@ -2895,6 +3063,9 @@ static void laboratory_update_scope_keys(uint32_t keys)
 
 static void laboratory_update_encoders(void)
 {
+    if (laboratory_easter_active)
+        return;
+
     if (laboratory_developer_ui) {
         for (uint32_t role = 0u; role < NE; ++role)
             (void)fm_encoder_accelerated_delta(
@@ -3146,7 +3317,12 @@ void app_frame(void)
     buttons = plat_buttons();
     events = fm_gesture_update(&laboratory_gestures, buttons,
                                LAB_PLAY_HOLD_FRAMES);
-    if (laboratory_developer_ui) {
+    if (laboratory_easter_active) {
+        if (events.short_press & (1u << B_HOME))
+            laboratory_easter_stop();
+        else
+            laboratory_easter_tick(plat_ms());
+    } else if (laboratory_developer_ui) {
         if (events.pressed & (1u << B_SEL))
             laboratory_developer_page ^= 1u;
         if (events.pressed & (1u << B_PLAY))
@@ -3161,7 +3337,9 @@ void app_frame(void)
             laboratory_active_channel = 1u;
         if (events.pressed & (1u << B_PLAY))
             laboratory_running = laboratory_running ? 0u : 1u;
-        if (events.long_press & (1u << B_EDIT)) {
+        if (events.long_press & (1u << B_LFO)) {
+            laboratory_easter_start();
+        } else if (events.long_press & (1u << B_EDIT)) {
             laboratory_credits_page = 1u;
         } else if (laboratory_pages.active_id != FM_PAGE_NONE) {
             if (events.short_press & (1u << B_HOME)) {
@@ -3260,6 +3438,18 @@ int app_expect(const char *what, int *got)
         return 0;
     if (laboratory_same_text(what, "credits_page")) {
         *got = laboratory_credits_page;
+        return 1;
+    }
+    if (laboratory_same_text(what, "easter_active")) {
+        *got = laboratory_easter_active;
+        return 1;
+    }
+    if (laboratory_same_text(what, "easter_frame")) {
+        *got = laboratory_easter_frame + 1u;
+        return 1;
+    }
+    if (laboratory_same_text(what, "easter_home_led")) {
+        *got = (laboratory_leds.bright_buttons & (1u << B_HOME)) != 0u;
         return 1;
     }
     if (laboratory_same_text(what, "dev_ui")) {

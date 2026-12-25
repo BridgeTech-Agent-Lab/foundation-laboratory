@@ -15,3 +15,8 @@ if __name__ == "__main__":
         from generate_raster_assets import main as generate_raster_assets
 
         generate_raster_assets(["--manifest", str(MANIFEST), *sys.argv[1:]])
+        from generate_laboratory_easter_assets import (
+            main as generate_laboratory_easter_assets,
+        )
+
+        generate_laboratory_easter_assets(sys.argv[1:])
