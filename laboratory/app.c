@@ -793,6 +793,9 @@ static void laboratory_fx_sync_slot(uint32_t slot)
         laboratory_germanium_od.gain = laboratory_fx_values[slot][0];
         laboratory_germanium_od.bias = laboratory_fx_values[slot][1];
         laboratory_germanium_od.volts = laboratory_fx_values[slot][2];
+        laboratory_germanium_od.mix = (uint8_t)
+            laboratory_fx_calibration_value(slot, "mix",
+                                             FOUNDATION_LIBRARY_MIX_FULL);
     } else if (slot == 3u) {
         laboratory_killer_bee_filter.cutoff = laboratory_fx_values[slot][0];
         laboratory_killer_bee_filter.q = laboratory_fx_values[slot][1];

@@ -16,7 +16,7 @@ verification matrix for the current product.
 | Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
 | LED composition | `FmLedFrame` composes transport, page, Credits, DEV, and touch-key states | Verified |
 | Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
-| Foundation Library FX route | Four-slot dual-lane registration and routing contract at Library commit `66feccfefa9e7581912906ac658fd81c5c53d5d8`; Stereo Tremolo, Bit Crusher, Discontinued OD, and Killer Bee Filter are registered in that order and bypassed at boot | Verified |
+| Foundation Library FX route | Four-slot dual-lane registration and routing contract at Library commit `277b32de92befe9ba79c756cf1613d435f83a560`; Stereo Tremolo, Bit Crusher, Discontinued OD, and Killer Bee Filter are registered in that order and bypassed at boot | Verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
 | Shared output trim | `framework/output.h` provides the MAIN dB state and fixed-point gain application; Laboratory boots at `-24 dB` | Verified |
 
