@@ -51,7 +51,9 @@ are not consumed by Laboratory:
 - arpeggiation;
 - future effects not yet registered in Laboratory;
 - LFO modulation;
-- deferred persistence.
+- deferred persistence. The planned generic versioned blob-slot contract is
+  documented in [`foundation-persistence-slots.md`](foundation-persistence-slots.md);
+  it is not yet implemented as a complete FM-1 storage backend.
 
 This is intentional. Laboratory has no playable pitch voice and no persistent
 user patch state. They can be adopted later if the product gains those
