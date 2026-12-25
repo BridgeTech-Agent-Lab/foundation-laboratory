@@ -262,8 +262,16 @@ expect fx_selected 0
 tap SEL
 wait 30
 expect page 4
-expect page_number 1
-expect page_count 4
+expect fx_cal_page 1
+expect fx_cal_param0 127
+turn K1 -1
+expect fx_cal_param0 126
+tap SEL
+wait 30
+expect fx_cal_page 1
+tap FX
+wait 30
+expect fx_cal_page 0
 expect fx_selected 0
 tap FX
 wait 30
@@ -271,6 +279,12 @@ expect page 5
 expect page_number 2
 expect page_count 4
 expect fx_selected 1
+tap SEL
+wait 30
+expect fx_cal_page 1
+tap FX
+wait 30
+expect fx_cal_page 0
 tap FX
 wait 30
 expect page 6

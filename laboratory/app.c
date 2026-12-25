@@ -187,10 +187,13 @@ static uint8_t laboratory_last_scope_page;
 static uint8_t laboratory_return_page;
 static uint8_t laboratory_fx_slot_enabled[LAB_FX_SLOT_COUNT];
 static uint8_t laboratory_fx_selected;
+static uint8_t laboratory_fx_calibration_page;
 static uint32_t laboratory_page_count;
 static FmPageDescriptor laboratory_page_descriptors[LAB_PAGE_COUNT];
 static uint8_t laboratory_fx_values[LAB_FX_SLOT_COUNT]
     [LAB_FX_PARAMETER_COUNT];
+static int32_t laboratory_fx_calibration_values[LAB_FX_SLOT_COUNT]
+    [FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS];
 static FoundationLibraryBitCrusher laboratory_bitcrusher;
 static FoundationLibraryGermaniumOd laboratory_germanium_od;
 static FoundationLibraryKillerBeeFilter laboratory_killer_bee_filter;
@@ -741,19 +744,50 @@ static uint32_t laboratory_fx_parameter_for_visible(
     return LAB_FX_PARAMETER_COUNT;
 }
 
+static uint32_t laboratory_fx_calibration_count(
+    const FoundationLibraryEffect *effect)
+{
+    if (!effect || !effect->calibration || !effect->calibration->parameters)
+        return 0u;
+    return effect->calibration->parameter_count
+        > FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS
+        ? FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS
+        : effect->calibration->parameter_count;
+}
+
+static int32_t laboratory_fx_calibration_value(
+    uint32_t slot, const char *id, int32_t fallback)
+{
+    const FoundationLibraryEffect *effect =
+        laboratory_fx_effect_for_slot(slot);
+    uint32_t count = laboratory_fx_calibration_count(effect);
+
+    if (!effect || !id)
+        return fallback;
+    for (uint32_t index = 0u; index < count; ++index) {
+        const FoundationLibraryCalibrationParameter *parameter =
+            &effect->calibration->parameters[index];
+        if (laboratory_same_text(parameter->id, id))
+            return laboratory_fx_calibration_values[slot][index];
+    }
+    return fallback;
+}
+
 static void laboratory_fx_sync_slot(uint32_t slot)
 {
     if (slot == 0u) {
         laboratory_tremolo.rate = laboratory_fx_values[slot][0];
         laboratory_tremolo.depth = laboratory_fx_values[slot][1];
-        laboratory_tremolo.mix = FOUNDATION_LIBRARY_MIX_FULL;
+        laboratory_tremolo.mix = (uint8_t)laboratory_fx_calibration_value(
+            slot, "mix", FOUNDATION_LIBRARY_MIX_FULL);
         laboratory_tremolo.mode = laboratory_fx_values[slot][3]
             ? FOUNDATION_LIBRARY_TREMOLO_MODE_STEREO
             : FOUNDATION_LIBRARY_TREMOLO_MODE_MONO;
     } else if (slot == 1u) {
         laboratory_bitcrusher.bits = laboratory_fx_values[slot][0];
         laboratory_bitcrusher.sample_hold = laboratory_fx_values[slot][1];
-        laboratory_bitcrusher.mix = FOUNDATION_LIBRARY_MIX_FULL;
+        laboratory_bitcrusher.mix = (uint8_t)laboratory_fx_calibration_value(
+            slot, "mix", FOUNDATION_LIBRARY_MIX_FULL);
         laboratory_bitcrusher.level = laboratory_fx_values[slot][3];
     } else if (slot == 2u) {
         laboratory_germanium_od.gain = laboratory_fx_values[slot][0];
@@ -763,7 +797,9 @@ static void laboratory_fx_sync_slot(uint32_t slot)
         laboratory_killer_bee_filter.cutoff = laboratory_fx_values[slot][0];
         laboratory_killer_bee_filter.q = laboratory_fx_values[slot][1];
         laboratory_killer_bee_filter.mode = laboratory_fx_values[slot][2];
-        laboratory_killer_bee_filter.mix = FOUNDATION_LIBRARY_MIX_FULL;
+        laboratory_killer_bee_filter.mix = (uint8_t)
+            laboratory_fx_calibration_value(
+                slot, "mix", FOUNDATION_LIBRARY_MIX_FULL);
     }
 }
 
@@ -775,8 +811,8 @@ static void laboratory_fx_reset_slot(uint32_t slot)
 
     if (!effect || !state)
         return;
-    laboratory_fx_sync_slot(slot);
     effect->reset(state);
+    laboratory_fx_sync_slot(slot);
 }
 
 static void laboratory_fx_parameter_text(uint32_t slot, uint32_t index,
@@ -1273,6 +1309,7 @@ void app_init(void)
     laboratory_developer_ui = 0u;
     laboratory_developer_page = 0u;
     laboratory_fx_selected = 0u;
+    laboratory_fx_calibration_page = 0u;
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
         laboratory_fx_slot_enabled[slot] = 0u;
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
@@ -1282,11 +1319,20 @@ void app_init(void)
 
         for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index)
             laboratory_fx_values[slot][index] = 0u;
+        for (uint32_t index = 0u;
+             index < FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS; ++index)
+            laboratory_fx_calibration_values[slot][index] = 0;
         if (!effect || !state)
             continue;
         for (uint32_t index = 0u; index < effect->parameter_count; ++index)
             laboratory_fx_values[slot][index] = (uint8_t)
                 effect->parameters[index].initial;
+        uint32_t calibration_count = laboratory_fx_calibration_count(effect);
+        for (uint32_t index = 0u; index < calibration_count; ++index)
+            laboratory_fx_calibration_values[slot][index] =
+                foundation_library_clamp_calibration_parameter(
+                    &effect->calibration->parameters[index],
+                    effect->calibration->parameters[index].initial);
         effect->init(state, LAB_SAMPLE_RATE_HZ);
         laboratory_fx_reset_slot(slot);
     }
@@ -1487,6 +1533,12 @@ static void laboratory_update_lights(void)
                &laboratory_pages, laboratory_page_descriptors,
                laboratory_page_count) <= 1u)
         bright_buttons &= ~(1u << B_SEL);
+    if (!laboratory_credits_page && !laboratory_developer_ui
+        && laboratory_is_fx_page(laboratory_pages.active_id)
+        && laboratory_fx_calibration_count(
+               laboratory_fx_effect_for_slot(
+                   laboratory_fx_page_slot(laboratory_pages.active_id))))
+        bright_buttons |= 1u << B_SEL;
     if (laboratory_credits_page)
         bright_buttons &= ~(1u << B_SEL);
     if (!laboratory_credits_page && !laboratory_developer_ui) {
@@ -2202,6 +2254,54 @@ static void laboratory_draw_fx_page(void)
     char page_count[8];
     char value[16];
 
+    if (laboratory_fx_calibration_page) {
+        uint32_t calibration_count = laboratory_fx_calibration_count(effect);
+        char calibration_page[8];
+        char calibration_pages[8];
+
+        laboratory_int_text(laboratory_fx_calibration_page,
+                            calibration_page);
+        laboratory_int_text((int32_t)calibration_count,
+                            calibration_pages);
+        fm_render_begin(&laboratory_render_ops);
+        fm_render_text(&laboratory_render_ops, 8, 10, "FX CAL",
+                       FM_RENDER_TITLE);
+        fm_render_text(&laboratory_render_ops, 132, 10, calibration_page,
+                       FM_RENDER_SMALL_VALUE);
+        fm_render_text(&laboratory_render_ops, 144, 10, "/",
+                       FM_RENDER_LABEL);
+        fm_render_text(&laboratory_render_ops, 152, 10, calibration_pages,
+                       FM_RENDER_SMALL_VALUE);
+        fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
+                       FM_RENDER_LABEL);
+        fm_render_text(&laboratory_render_ops, 8, 42,
+                       effect ? effect->name : "FX", FM_RENDER_HEADING);
+        fm_render_text(&laboratory_render_ops, 8, 62, "TRIMPOT",
+                       FM_RENDER_LABEL);
+        fm_render_text(&laboratory_render_ops, 72, 62, "INTERNAL",
+                       FM_RENDER_DIM);
+        if (effect && laboratory_fx_calibration_page <= calibration_count) {
+            const FoundationLibraryCalibrationParameter *parameter =
+                &effect->calibration->parameters[
+                    laboratory_fx_calibration_page - 1u];
+            laboratory_int_text(
+                laboratory_fx_calibration_values[slot][
+                    laboratory_fx_calibration_page - 1u], value);
+            fm_render_text(&laboratory_render_ops, 8, 104,
+                           parameter->name, FM_RENDER_LABEL);
+            fm_render_text(&laboratory_render_ops, 8, 128, value,
+                           FM_RENDER_VALUE);
+            fm_render_text(&laboratory_render_ops, 72, 128,
+                           parameter->unit, FM_RENDER_UNIT);
+        }
+        fm_render_text(&laboratory_render_ops, 8, 202,
+                       "SEL: NEXT TRIMPOT", FM_RENDER_LABEL);
+        fm_render_text(&laboratory_render_ops, 8, 222,
+                       "FX: NORMAL FX PAGE", FM_RENDER_LABEL);
+        fm_render_end(&laboratory_render_ops);
+        return;
+    }
+
     laboratory_page_strings(page_number, page_count);
     fm_render_begin(&laboratory_render_ops);
     fm_render_text(&laboratory_render_ops, 8, 10, "FX",
@@ -2501,10 +2601,18 @@ static void laboratory_draw_ui(void)
             signature, laboratory_fx_slot_enabled[slot]);
     signature = fm_display_signature_mix(
         signature, laboratory_fx_selected);
+    signature = fm_display_signature_mix(
+        signature, laboratory_fx_calibration_page);
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
         for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index)
             signature = fm_display_signature_mix(
                 signature, laboratory_fx_values[slot][index]);
+    for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
+        for (uint32_t index = 0u;
+             index < FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS; ++index)
+            signature = fm_display_signature_mix(
+                signature, (uint32_t)laboratory_fx_calibration_values[
+                    slot][index]);
     if (!fm_display_should_redraw(&laboratory_display, signature))
         return;
 
@@ -2594,6 +2702,34 @@ static void laboratory_update_fx_controls(uint32_t slot)
         if (next > parameter->maximum)
             next = parameter->maximum;
         laboratory_fx_values[slot][index] = (uint8_t)next;
+    }
+}
+
+static void laboratory_update_fx_calibration_controls(uint32_t slot)
+{
+    const FoundationLibraryEffect *effect =
+        laboratory_fx_effect_for_slot(slot);
+    uint32_t count = laboratory_fx_calibration_count(effect);
+
+    if (!effect || !count || laboratory_fx_calibration_page == 0u
+        || laboratory_fx_calibration_page > count)
+        return;
+    for (uint32_t role = EN_K1; role <= EN_K4; ++role) {
+        int32_t delta = fm_encoder_accelerated_delta(
+            &laboratory_encoder_acceleration[role], plat_enc((int)role));
+        if (delta) {
+            uint32_t index = laboratory_fx_calibration_page - 1u;
+            const FoundationLibraryCalibrationParameter *parameter =
+                &effect->calibration->parameters[index];
+            int32_t next = laboratory_fx_calibration_values[slot][index]
+                + delta;
+            if (next < parameter->minimum)
+                next = parameter->minimum;
+            if (next > parameter->maximum)
+                next = parameter->maximum;
+            laboratory_fx_calibration_values[slot][index] = next;
+            laboratory_fx_sync_slot(slot);
+        }
     }
 }
 
@@ -2698,8 +2834,12 @@ static void laboratory_update_encoders(void)
 
     if (laboratory_pages.active_id != FM_PAGE_NONE) {
         if (laboratory_is_fx_page(laboratory_pages.active_id)) {
-            laboratory_update_fx_controls(laboratory_fx_page_slot(
-                laboratory_pages.active_id));
+            uint32_t slot = laboratory_fx_page_slot(
+                laboratory_pages.active_id);
+            if (laboratory_fx_calibration_page)
+                laboratory_update_fx_calibration_controls(slot);
+            else
+                laboratory_update_fx_controls(slot);
             return;
         }
         if (laboratory_is_scope_page(laboratory_pages.active_id)) {
@@ -2900,8 +3040,22 @@ void app_frame(void)
                         laboratory_pages.active_id)) {
                     laboratory_toggle_primary_page();
                 } else {
+                    laboratory_fx_calibration_page = 0u;
                     fm_page_controller_exit(&laboratory_pages);
                     laboratory_return_to_primary_page();
+                }
+            } else if (laboratory_is_fx_page(laboratory_pages.active_id)
+                       && (events.short_press & (1u << B_SEL))) {
+                const FoundationLibraryEffect *effect =
+                    laboratory_fx_effect_for_slot(
+                        laboratory_fx_page_slot(laboratory_pages.active_id));
+                uint32_t count = laboratory_fx_calibration_count(effect);
+
+                if (count) {
+                    if (laboratory_fx_calibration_page >= count)
+                        laboratory_fx_calibration_page = 1u;
+                    else
+                        ++laboratory_fx_calibration_page;
                 }
             } else {
                 uint8_t entry_button = fm_page_controller_pressed_entry(
@@ -2920,10 +3074,13 @@ void app_frame(void)
                             laboratory_pages.active_id)
                         && entry_button == B_SEL)
                         laboratory_select_primary_page();
-                    else
+                    else {
+                        if (entry_button == B_FX)
+                            laboratory_fx_calibration_page = 0u;
                         fm_page_controller_select(
                             &laboratory_pages, laboratory_page_descriptors,
                             laboratory_page_count, entry_button);
+                    }
                     if (laboratory_pages.active_id == LAB_PAGE_GEN)
                         laboratory_last_gen_page = LAB_PAGE_GEN;
                     else if (laboratory_is_scope_page(
@@ -2938,10 +3095,13 @@ void app_frame(void)
             uint8_t entry_button = fm_page_controller_pressed_entry(
                 laboratory_page_descriptors, laboratory_page_count,
                 events.pressed);
-            if (entry_button < 32u)
+            if (entry_button < 32u) {
+                if (entry_button == B_FX)
+                    laboratory_fx_calibration_page = 0u;
                 fm_page_controller_select(
                     &laboratory_pages, laboratory_page_descriptors,
                     laboratory_page_count, entry_button);
+            }
         }
     }
     laboratory_update_usb_state();
@@ -3109,6 +3269,10 @@ int app_expect(const char *what, int *got)
         *got = laboratory_fx_selected;
         return 1;
     }
+    if (laboratory_same_text(what, "fx_cal_page")) {
+        *got = laboratory_fx_calibration_page;
+        return 1;
+    }
     if (laboratory_same_text(what, "fx_enabled")) {
         *got = laboratory_fx_slot_enabled[0];
         return 1;
@@ -3130,6 +3294,16 @@ int app_expect(const char *what, int *got)
 
         *got = effect && (uint32_t)(what[8] - '0') < effect->parameter_count
             ? laboratory_fx_values[slot][what[8] - '0'] : 0;
+        return 1;
+    }
+    if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
+        && what[3] == 'c' && what[4] == 'a' && what[5] == 'l'
+        && what[6] == '_' && what[7] == 'p' && what[8] == 'a'
+        && what[9] == 'r' && what[10] == 'a' && what[11] == 'm'
+        && what[13] == 0 && what[12] >= '0'
+        && what[12] < '0' + FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS) {
+        *got = laboratory_fx_calibration_values[laboratory_fx_selected]
+            [what[12] - '0'];
         return 1;
     }
     if (what[0] == 'a' && what[1] == 'p' && what[2] == 'p'
