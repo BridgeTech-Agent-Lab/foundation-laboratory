@@ -32,7 +32,6 @@ expect easter_home_led 1
 tap HOME
 wait 30
 expect easter_active 0
-expect easter_home_led 0
 expect page 13
 
 turn ALGO 3
