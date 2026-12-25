@@ -82,10 +82,13 @@ family and `HOME` to cycle through the primary views.
 
 ## XY mode
 
-XY is a separate primary view for visualizing stereo audio as a Lissajous
-trace. Left is X and Right is Y. It uses display-only scaling and a separate
-capture window, so it does not change audio output or numeric measurements.
-The leftmost `C♯`/`D♯` pair adjusts `SCALE`; `TIME/DIV` does not apply in XY.
+XY is a primary page family for visualizing stereo audio as a Lissajous
+trace. Its first page shows the final post-chain signal; following pages are
+created for each registered effect and expose that effect's controls while the
+same final trace updates live. Left is X and Right is Y. It uses display-only
+scaling and a separate capture window, so it does not change audio output or
+numeric measurements. Use `SEL` to cycle the XY family, `HOME` to leave it,
+and the leftmost `C♯`/`D♯` pair to adjust `SCALE`; `TIME/DIV` does not apply.
 
 Press `GLO` to open the measurement view. The display can show peak, RMS,
 mean, peak-to-peak, and clipping values for the current signal path.
