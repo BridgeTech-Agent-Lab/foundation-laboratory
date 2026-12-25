@@ -5,31 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="The Laboratory instruction manual for the M-VAVE FM-1.">
   <title>Laboratory v${version} — Instruction Manual</title>
-  <style>
-    :root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; }
-    body { max-width: 58rem; margin: 0 auto; padding: 2rem 1rem 4rem; background: #111; color: #eee; }
-    main { max-width: 54rem; margin: auto; }
-    h1, h2 { line-height: 1.2; }
-    h1 { margin-bottom: .25rem; }
-    h2 { margin-top: 2.2rem; border-bottom: 1px solid #444; padding-bottom: .35rem; }
-    h3 { margin-top: 1.5rem; }
-    a { color: #8ed0ff; }
-    code, kbd { color: #fff; background: #292929; border-radius: .25rem; padding: .08rem .3rem; }
-    .lead, .notice { color: #ccc; }
-    .notice { border-left: 4px solid #e5a83b; padding: .7rem 1rem; background: #201c13; }
-    table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-    th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #444; padding: .55rem .45rem; }
-    th { color: #9ed8ff; }
-    .small { color: #aaa; font-size: .92rem; }
-  </style>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/boaro.css">
 </head>
-<body>
-<main>
-  <header>
-    <p>M-VAVE FM-1</p>
-    <h1>Laboratory</h1>
-    <p class="lead">Instruction manual for Laboratory v${version}: a function generator, two-channel oscilloscope, measurement tool, and stereo effect test bench.</p>
-    <p><a href="./install.html">Install Laboratory</a></p>
+<body class="boaro-page laboratory-manual">
+<header class="site-header">
+  <nav class="boaro-nav" aria-label="Primary navigation">
+    <a class="boaro-brand" href="../downloads.html">Laboratory</a>
+    <a href="install.html">Install</a>
+    <a href="laboratory-manual.html">User Manual</a>
+    <a href="../downloads.html">Downloads</a>
+  </nav>
+</header>
+
+<main id="content">
+  <header class="page-header laboratory-page-header">
+    <div class="page-header-copy">
+      <p>M-VAVE FM-1</p>
+      <h1>Laboratory</h1>
+      <p class="lead">Instruction manual for Laboratory v${version}: an XY stereo scope, function generator, two-channel oscilloscope, measurement tool, and stereo effect test bench with USB audio input for oscilloscope music.</p>
+    </div>
   </header>
 
   <p class="notice"><strong>Start with the volume low.</strong> Laboratory can produce unexpectedly loud output, especially with coarse Bit Crusher settings or driven effects. Consider using a non-terminating plug in the headphone jack to suppress the internal speaker while testing. The built-in FM-1 speaker is mono; use standard TRS headphones or USB recording to verify stereo behavior.</p>
@@ -139,5 +134,8 @@
   <p>Project-owned source is released under the Mozilla Public License 2.0. See the project’s <a href="https://github.com/BridgeTech-Agent-Lab/foundation-laboratory">source repository</a> for complete licensing notices.</p>
   <p class="small">M-VAVE and FM-1 are trademarks of their respective owners. Laboratory is an independent community project and is not affiliated with or endorsed by M-VAVE.</p>
 </main>
+<footer class="site-footer">
+  <p>Laboratory · Haze Anderson</p>
+</footer>
 </body>
 </html>
