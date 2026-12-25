@@ -40,6 +40,14 @@ metadata. MIX calibration slots are full-wet and are not player controls.
 - A registered effect's FX page exposes its visible Library-defined parameters
   on consecutive encoders from left to right. Internal MIX calibration slots
   retain their stored indices but do not consume a display column or encoder.
+- If the selected effect declares calibration parameters, `SEL` enters its
+  internal `FX CAL` view. `K1`–`K4` adjust the selected calibration parameter;
+  `SEL` advances through calibration pages; `FX` returns to the normal FX
+  page; and `HOME` exits the FX family. Effects without calibration
+  parameters ignore `SEL` on their normal FX page.
+- Calibration values are separate from the player-facing effect controls.
+  They are intended for laboratory setup and effect integration, not routine
+  performance editing.
 - The canonical Foundation Library Bit Crusher uses a shared stereo peak
   envelope to select bounded power-of-two pre-gain up to 64×, followed by
   matching post-gain. This amplitude-preserving range staging applies across

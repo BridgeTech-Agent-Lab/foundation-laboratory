@@ -34,8 +34,10 @@ Laboratory retains ownership of the function-generator and measurement layer:
 - the final post-chain `MAIN` output trim’s product-page controls; the shared
   Foundation output service owns the state and gain application.
 - Foundation Library source selection, effect bypass, and player-facing parameter
-  mapping. Library MIX calibration slots remain stored for compatibility but
-  are internal full-wet values and are not player controls.
+  mapping. Library MIX calibration slots remain stored for compatibility and
+  are internal full-wet values on the normal FX page. Effects that declare
+  calibration metadata expose it through a separate `FX CAL` view entered with
+  `SEL`; these are not routine player controls.
 
 These are not Foundation services because they are specific to Laboratory’s
 instrument role.
@@ -75,6 +77,9 @@ requirements.
 - USB stereo input reaches both scope lanes and output;
 - SCOPE is the boot family; SEL cycles its controls, FX bypass, and four
   registered-effect pages in order; HOME cycles SCOPE, FUNCTION GEN, and XY;
+- on a registered effect with calibration metadata, SEL enters the FX CAL
+  view, SEL cycles calibration pages, FX returns to the normal FX page, and
+  HOME exits the FX family;
 - XY maps Left to X and Right to Y without changing audio or measurement paths;
 - MEASURE and FX return with HOME to the previously active primary family;
 - PLAY starts/stops the generator from both pages;
