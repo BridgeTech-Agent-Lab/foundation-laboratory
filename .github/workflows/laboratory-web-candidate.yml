@@ -9,7 +9,7 @@ on:
       release_tag:
         description: "Laboratory release tag whose firmware package should be deployed"
         required: true
-        default: laboratory-v1.0.2
+        default: laboratory-v1.0.6
       template_ref:
         description: "Branch or ref containing the website templates"
         required: true
