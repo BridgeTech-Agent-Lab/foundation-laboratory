@@ -2231,12 +2231,22 @@ static void laboratory_draw_product_scope_page(void)
     char page_number[8];
     char page_count[8];
     char scale[8];
+    const char *title = "SCOPE";
     uint32_t display_gain = laboratory_scope_display_gain_q8();
 
     laboratory_page_strings(page_number, page_count);
     laboratory_scope_scale_text(scale);
+    if (laboratory_is_scope_fx_page(laboratory_pages.active_id)) {
+        uint32_t slot = laboratory_scope_fx_page_slot(
+            laboratory_pages.active_id);
+        const FoundationLibraryEffect *effect =
+            laboratory_fx_effect_for_slot(slot);
+
+        if (effect)
+            title = effect->name;
+    }
     fm_render_begin(&laboratory_render_ops);
-    fm_render_text(&laboratory_render_ops, 8, 10, "SCOPE",
+    fm_render_text(&laboratory_render_ops, 8, 10, title,
                    FM_RENDER_TITLE);
     fm_render_text(&laboratory_render_ops, 126, 10, "SCALE",
                    FM_RENDER_LABEL);
@@ -2251,16 +2261,6 @@ static void laboratory_draw_product_scope_page(void)
                    FM_RENDER_LABEL);
     fm_render_text(&laboratory_render_ops, 220, 10, page_count,
                    FM_RENDER_SMALL_VALUE);
-    if (laboratory_is_scope_fx_page(laboratory_pages.active_id)) {
-        uint32_t slot = laboratory_scope_fx_page_slot(
-            laboratory_pages.active_id);
-        const FoundationLibraryEffect *effect =
-            laboratory_fx_effect_for_slot(slot);
-
-        if (effect)
-            fm_render_text(&laboratory_render_ops, 48, 10, effect->name,
-                           FM_RENDER_LABEL);
-    }
     laboratory_draw_scope(display_gain);
     if (laboratory_pages.active_id == LAB_PAGE_SCOPE_2)
         laboratory_draw_scope_fx_status();
