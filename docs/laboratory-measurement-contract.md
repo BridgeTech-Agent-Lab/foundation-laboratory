@@ -57,9 +57,9 @@ chain switches when effects are registered. The detailed controls are
 organized into Foundation page families:
 
 - `FUNCTION GEN`, selected with HOME and cycled with SEL; and
-- `SCOPE`, the boot family selected with HOME and cycled with SEL. It contains the scope-control page,
-  the FX bypass page, and one parameter page for each of the four registered
-  effects.
+- `SCOPE`, the boot family selected with HOME and cycled with SEL. It contains
+  the FX bypass/status page and one parameter page for each of the four
+  registered effects, five pages in the current bench configuration.
 - `XY`, selected with HOME as a separate stereo visualization page.
 
 HOME cycles between SCOPE, FUNCTION GEN, and XY. From the numeric `MEASURE`

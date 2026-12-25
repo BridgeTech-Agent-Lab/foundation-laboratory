@@ -83,7 +83,6 @@ enum {
     LAB_MICROSCOPE_ROW_BYTES = 24u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_PAGE_GEN = 1u,
-    LAB_PAGE_SCOPE_1 = 2u,
     LAB_PAGE_MEASURE = 3u,
     LAB_PAGE_FX_1 = 4u,
     LAB_PAGE_FX_2 = 5u,
@@ -95,7 +94,7 @@ enum {
     LAB_PAGE_SCOPE_FX_3 = 11u,
     LAB_PAGE_SCOPE_FX_4 = 12u,
     LAB_PAGE_XY = 13u,
-    LAB_PAGE_SCOPE = LAB_PAGE_SCOPE_1,
+    LAB_PAGE_SCOPE = LAB_PAGE_SCOPE_2,
     LAB_PAGE_FX = LAB_PAGE_FX_1,
     LAB_PAGE_FAMILY_GEN = 1u,
     LAB_PAGE_FAMILY_SCOPE = 2u,
@@ -227,7 +226,7 @@ static int laboratory_is_scope_page(uint8_t page)
     const FmPageDescriptor *descriptor = fm_page_find(
         laboratory_page_descriptors, laboratory_page_count, page);
 
-    if (page == LAB_PAGE_SCOPE_1 || page == LAB_PAGE_SCOPE_2)
+    if (page == LAB_PAGE_SCOPE_2)
         return 1;
     return descriptor && descriptor->family == LAB_PAGE_FAMILY_SCOPE;
 }
@@ -259,8 +258,8 @@ static void laboratory_toggle_primary_page(void)
         laboratory_return_page = LAB_PAGE_XY;
         laboratory_pages.active_id = LAB_PAGE_XY;
     } else if (laboratory_is_xy_page(laboratory_pages.active_id)) {
-        laboratory_return_page = LAB_PAGE_SCOPE_1;
-        laboratory_pages.active_id = LAB_PAGE_SCOPE_1;
+        laboratory_return_page = LAB_PAGE_SCOPE;
+        laboratory_pages.active_id = LAB_PAGE_SCOPE;
     }
 }
 
@@ -332,12 +331,8 @@ static void laboratory_build_page_descriptors(void)
         (FmPageDescriptor){LAB_PAGE_XY, LAB_PAGE_FAMILY_XY, B_HOME, B_HOME,
                            FM_PAGE_SHORT, 0u};
     laboratory_page_descriptors[laboratory_page_count++] =
-        (FmPageDescriptor){LAB_PAGE_SCOPE_1, LAB_PAGE_FAMILY_SCOPE, B_SEL,
+        (FmPageDescriptor){LAB_PAGE_SCOPE, LAB_PAGE_FAMILY_SCOPE, B_SEL,
                            B_HOME, FM_PAGE_SHORT, 0u};
-    if (laboratory_has_registered_effects())
-        laboratory_page_descriptors[laboratory_page_count++] =
-            (FmPageDescriptor){LAB_PAGE_SCOPE_2, LAB_PAGE_FAMILY_SCOPE,
-                               B_SEL, B_HOME, FM_PAGE_SHORT, 0u};
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
         if (!laboratory_fx_effects[slot])
             continue;
@@ -370,7 +365,7 @@ static void laboratory_select_primary_page(void)
             == fm_page_controller_page_count(
                 &laboratory_pages, laboratory_page_descriptors,
                 laboratory_page_count)) {
-        laboratory_pages.active_id = LAB_PAGE_SCOPE_1;
+        laboratory_pages.active_id = LAB_PAGE_SCOPE;
         return;
     }
     fm_page_controller_select(&laboratory_pages, laboratory_page_descriptors,
@@ -1318,9 +1313,9 @@ void app_init(void)
     fm_page_controller_init(&laboratory_pages);
     laboratory_build_page_descriptors();
     laboratory_last_gen_page = LAB_PAGE_GEN;
-    laboratory_last_scope_page = LAB_PAGE_SCOPE_1;
-    laboratory_return_page = LAB_PAGE_SCOPE_1;
-    laboratory_pages.active_id = LAB_PAGE_SCOPE_1;
+    laboratory_last_scope_page = LAB_PAGE_SCOPE;
+    laboratory_return_page = LAB_PAGE_SCOPE;
+    laboratory_pages.active_id = LAB_PAGE_SCOPE;
     laboratory_leds = (FmLedFrame){0};
     laboratory_credits_page = 0u;
     laboratory_boot_sampled = 0u;

@@ -65,24 +65,20 @@ active primary view.
 
 The SCOPE family is the boot view. The two traces are displayed as Left and
 Right channels, with fixed visual colors so they can be compared quickly. The
-family always includes one scope-control page. The current bench registers
-Stereo Tremolo, Bit Crusher, Discontinued OD, and Killer Bee Filter, so it also includes
-an FX bypass page and one parameter page for each registered effect.
+The current bench registers Stereo Tremolo, Bit Crusher, Discontinued OD, and
+Killer Bee Filter, so the family contains one FX bypass/status page followed by
+one parameter page for each registered effect: five pages in total.
 
-On the scope-control page:
+On every SCOPE page:
 
 - the leftmost `C♯` key decreases overall vertical scale;
 - the leftmost `D♯` key increases overall vertical scale;
 - the rightmost `C♯` key decreases `TIME/DIV`;
-- the rightmost `D♯` key increases `TIME/DIV`;
-- `K1` changes horizontal position;
-- `K2` changes vertical position;
-- `K3` changes horizontal zoom; and
-- `K4` changes vertical zoom.
+- the rightmost `D♯` key increases `TIME/DIV`.
 
-When effects are registered, the FX bypass page uses `K1`–`K4` to toggle the
-registered slots and the following pages expose their parameters. Use `SEL` to
-cycle through the SCOPE family and `HOME` to cycle through the primary views.
+The first SCOPE page uses `K1`–`K4` to toggle the registered effect slots; the
+following pages expose their parameters. Use `SEL` to cycle through the SCOPE
+family and `HOME` to cycle through the primary views.
 
 ## XY mode
 

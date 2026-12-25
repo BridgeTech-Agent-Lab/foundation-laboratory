@@ -80,14 +80,10 @@
   <p>Laboratory boots into SCOPE. Press <kbd>SEL</kbd> to cycle its pages. Press <kbd>HOME</kbd> to move through SCOPE, FUNCTION GEN, and XY. The two traces are the Left and Right audio lanes. Laboratory applies display-only automatic gain so quiet signals remain visible; this does not change the audio output or the measurements.</p>
   <p>The illuminated leftmost <kbd>C♯</kbd>/<kbd>D♯</kbd> pair advertises SCALE, and the illuminated rightmost pair advertises TIME/DIV.</p>
   <table>
-    <thead><tr><th>Control</th><th>Function on the scope-control page</th></tr></thead>
+    <thead><tr><th>Control</th><th>Function on SCOPE pages</th></tr></thead>
     <tbody>
       <tr><td>Leftmost <kbd>C♯</kbd> / <kbd>D♯</kbd></td><td>Decrease or increase display SCALE.</td></tr>
       <tr><td>Rightmost <kbd>C♯</kbd> / <kbd>D♯</kbd></td><td>Decrease or increase TIME/DIV: 10 ms, 20 ms, 50 ms, 100 ms, 200 ms, 500 ms, or 1 s.</td></tr>
-      <tr><td><kbd>K1</kbd></td><td>Horizontal position.</td></tr>
-      <tr><td><kbd>K2</kbd></td><td>Vertical position.</td></tr>
-      <tr><td><kbd>K3</kbd></td><td>Horizontal zoom.</td></tr>
-      <tr><td><kbd>K4</kbd></td><td>Vertical zoom.</td></tr>
     </tbody>
   </table>
   <p>The scope is a comparative visualizer. It is not a calibrated oscilloscope, a DC voltmeter, or a control-voltage output. It does not prove a physical DC voltage at the FM-1 audio output.</p>
@@ -98,7 +94,7 @@
   <h2>Effect chain</h2>
   <p>Laboratory processes both lanes through the enabled effects in slot order:</p>
   <pre>MODEL or USB IN → Stereo Tremolo → Bit Crusher → Discontinued OD → Killer Bee Filter → output</pre>
-  <p>Empty slots are omitted from navigation. On the SCOPE family’s effect-status page, <kbd>K1</kbd>–<kbd>K4</kbd> bypass or enable the corresponding populated slots. Each following SCOPE page exposes that effect’s parameters so you can watch the traces and measurements respond immediately.</p>
+  <p>Empty slots are omitted from navigation. The first SCOPE page is the effect-status page: <kbd>K1</kbd>–<kbd>K4</kbd> bypass or enable the corresponding populated slots. Each following SCOPE page exposes that effect’s parameters so you can watch the traces and measurements respond immediately.</p>
   <p>On the FX family, repeated <kbd>FX</kbd> presses cycle the registered effects. Turn <kbd>SELECT</kbd> clockwise to enable the current effect and counterclockwise to bypass it. The effect page’s <kbd>K1</kbd>–<kbd>K4</kbd> controls edit its available parameters; unused controls are inactive.</p>
   <p>Stereo Tremolo’s MODE transition can produce a brief audible or visible transient while switching between MONO and STEREO during active audio. Stereo separation is otherwise expected to remain stable.</p>
 

@@ -7,9 +7,9 @@ expect frequency 440
 expect frequency_centihz 44000
 expect digit 4
 expect running 0
-expect page 2
+expect page 8
 expect page_number 1
-expect page_count 6
+expect page_count 5
 expect play_led_green 1
 expect play_led_red 0
 expect scope_keys 1
@@ -67,7 +67,7 @@ expect xy_page 1
 expect xy_keys 1
 tap HOME
 wait 30
-expect page 2
+expect page 8
 expect xy_page 0
 expect play_led_green 1
 expect scope_keys 1
@@ -120,9 +120,9 @@ expect main_db -24
 expect main_gain_q12 258
 tap HOME
 wait 30
-expect page 2
+expect page 8
 expect page_number 1
-expect page_count 6
+expect page_count 5
 expect scope_time_div_us 10000
 key 8 down
 wait 30
@@ -146,10 +146,6 @@ turn ALGO 2
 expect duty_cycle 66
 turn ALGO -2
 expect duty_cycle 64
-expect scope_x_offset 0
-expect scope_y_offset 0
-expect scope_x_zoom 256
-expect scope_y_zoom 256
 expect scope_scale 256
 key 8 down
 wait 30
@@ -168,19 +164,9 @@ key 22 down
 wait 30
 key 22 up
 expect scope_time_div_us 20000
-turn K1 3
-expect scope_x_offset 3
-turn K2 -4
-expect scope_y_offset -4
-turn K3 1
-expect scope_x_zoom 272
-turn K4 -2
-expect scope_y_zoom 224
-tap SEL
-wait 30
 expect page 8
-expect page_number 2
-expect page_count 6
+expect page_number 1
+expect page_count 5
 expect fx_slot0 0
 expect fx_slot1 0
 expect fx_slot2 0
@@ -202,8 +188,8 @@ expect fx_slot3 1
 tap SEL
 wait 30
 expect page 9
-expect page_number 3
-expect page_count 6
+expect page_number 2
+expect page_count 5
 expect fx_selected 0
 expect fx_param0 32
 expect fx_param1 64
@@ -216,8 +202,8 @@ expect fx_param3 0
 tap SEL
 wait 30
 expect page 10
-expect page_number 4
-expect page_count 6
+expect page_number 3
+expect page_count 5
 expect fx_selected 1
 expect fx_param0 8
 expect fx_param1 24
@@ -230,8 +216,8 @@ expect fx_param3 127
 tap SEL
 wait 30
 expect page 11
-expect page_number 5
-expect page_count 6
+expect page_number 4
+expect page_count 5
 expect fx_selected 2
 expect fx_param0 110
 expect fx_param1 24
@@ -239,8 +225,8 @@ expect fx_param2 8
 tap SEL
 wait 30
 expect page 12
-expect page_number 6
-expect page_count 6
+expect page_number 5
+expect page_count 5
 expect fx_selected 3
 expect fx_param0 64
 expect fx_param1 32
@@ -324,18 +310,15 @@ wait 30
 expect page 13
 tap HOME
 wait 30
-expect page 2
+expect page 8
 expect page_number 1
-expect page_count 6
+expect page_count 5
 tap OCT+
 wait 30
 expect active_channel 1
-turn K1 5
-expect scope_x_offset 5
 tap OCT-
 wait 30
 expect active_channel 0
-expect scope_x_offset 3
 tap HOME
 wait 30
 expect page 1
@@ -352,7 +335,7 @@ expect page 13
 expect xy_page 1
 tap HOME
 wait 30
-expect page 2
+expect page 8
 turn ALGO 4
 expect duty_cycle 68
 turn ALGO -4
@@ -452,7 +435,7 @@ expect page 13
 expect xy_page 1
 tap HOME
 wait 30
-expect page 2
+expect page 8
 tap HOME
 wait 30
 expect page 1

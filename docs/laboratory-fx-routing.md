@@ -52,9 +52,10 @@ metadata. MIX calibration slots are full-wet and are not player controls.
   envelope to select bounded power-of-two pre-gain up to 64×, followed by
   matching post-gain. This amplitude-preserving range staging applies across
   BITS 1–24 without a BITS-dependent gain discontinuity.
-All registered slots are bypassed at boot. The SCOPE family includes its
-controls, bypass, and four effect-parameter pages; the FX family contains one
-page for each registered effect. Empty slots remain non-navigable.
+All registered slots are bypassed at boot. The first SCOPE page is the effect
+bypass/status page, followed by four effect-parameter pages in the current
+bench configuration; the FX family contains one page for each registered
+effect. Empty slots remain non-navigable.
 
 ## Known limitation
 
