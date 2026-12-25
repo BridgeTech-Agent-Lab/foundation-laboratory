@@ -84,6 +84,9 @@ enum {
     LAB_MICROSCOPE_ROW_BYTES = 24u,
     LAB_PLAY_HOLD_FRAMES = 90u,
     LAB_EASTER_FRAME_MS = 120u,
+    LAB_EASTER_INITIAL_HOLD_MS = 4000u,
+    LAB_EASTER_PEAK_HOLD_MS = 4000u,
+    LAB_EASTER_BASE_HOLD_MS = 20000u,
     LAB_PAGE_GEN = 1u,
     LAB_PAGE_MEASURE = 3u,
     LAB_PAGE_FX_1 = 4u,
@@ -190,7 +193,7 @@ static uint8_t laboratory_developer_ui;
 static uint8_t laboratory_developer_page;
 static uint8_t laboratory_easter_active;
 static uint8_t laboratory_easter_frame;
-static uint8_t laboratory_easter_direction;
+static uint8_t laboratory_easter_phase;
 static uint32_t laboratory_easter_next_ms;
 static uint8_t laboratory_last_gen_page;
 static uint8_t laboratory_last_scope_page;
@@ -765,8 +768,8 @@ static void laboratory_easter_start(void)
 {
     laboratory_easter_active = 1u;
     laboratory_easter_frame = 0u;
-    laboratory_easter_direction = 0u;
-    laboratory_easter_next_ms = plat_ms() + LAB_EASTER_FRAME_MS;
+    laboratory_easter_phase = 0u;
+    laboratory_easter_next_ms = plat_ms() + LAB_EASTER_INITIAL_HOLD_MS;
     fm_display_invalidate(&laboratory_display);
 }
 
@@ -774,7 +777,7 @@ static void laboratory_easter_stop(void)
 {
     laboratory_easter_active = 0u;
     laboratory_easter_frame = 0u;
-    laboratory_easter_direction = 0u;
+    laboratory_easter_phase = 0u;
     laboratory_easter_next_ms = 0u;
     fm_display_invalidate(&laboratory_display);
 }
@@ -784,21 +787,43 @@ static void laboratory_easter_tick(uint32_t now_ms)
     if (!laboratory_easter_active)
         return;
     while ((int32_t)(now_ms - laboratory_easter_next_ms) >= 0) {
-        if (!laboratory_easter_direction) {
+        switch (laboratory_easter_phase) {
+        case 0u:
+            laboratory_easter_phase = 1u;
+            laboratory_easter_next_ms = now_ms + LAB_EASTER_FRAME_MS;
+            break;
+        case 1u:
             if (laboratory_easter_frame + 1u
                 < laboratory_easter_frame_count) {
                 ++laboratory_easter_frame;
+                laboratory_easter_next_ms += LAB_EASTER_FRAME_MS;
             } else {
-                laboratory_easter_direction = 1u;
-                --laboratory_easter_frame;
+                laboratory_easter_phase = 2u;
+                laboratory_easter_next_ms = now_ms
+                    + LAB_EASTER_PEAK_HOLD_MS;
             }
-        } else if (laboratory_easter_frame > 0u) {
+            break;
+        case 2u:
+            laboratory_easter_phase = 3u;
             --laboratory_easter_frame;
-        } else {
-            laboratory_easter_direction = 0u;
+            laboratory_easter_next_ms = now_ms + LAB_EASTER_FRAME_MS;
+            break;
+        case 3u:
+            if (laboratory_easter_frame > 0u) {
+                --laboratory_easter_frame;
+                laboratory_easter_next_ms += LAB_EASTER_FRAME_MS;
+            } else {
+                laboratory_easter_phase = 4u;
+                laboratory_easter_next_ms = now_ms
+                    + LAB_EASTER_BASE_HOLD_MS;
+            }
+            break;
+        default:
+            laboratory_easter_phase = 1u;
             ++laboratory_easter_frame;
+            laboratory_easter_next_ms = now_ms + LAB_EASTER_FRAME_MS;
+            break;
         }
-        laboratory_easter_next_ms += LAB_EASTER_FRAME_MS;
     }
 }
 
@@ -1514,7 +1539,7 @@ void app_init(void)
     laboratory_developer_page = 0u;
     laboratory_easter_active = 0u;
     laboratory_easter_frame = 0u;
-    laboratory_easter_direction = 0u;
+    laboratory_easter_phase = 0u;
     laboratory_easter_next_ms = 0u;
     laboratory_fx_selected = 0u;
     laboratory_fx_calibration_page = 0u;
@@ -2866,7 +2891,7 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_easter_frame);
     signature = fm_display_signature_mix(
-        signature, laboratory_easter_direction);
+        signature, laboratory_easter_phase);
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
         signature = fm_display_signature_mix(
             signature, laboratory_fx_slot_enabled[slot]);

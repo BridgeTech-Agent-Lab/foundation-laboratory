@@ -12,7 +12,7 @@ from generate_raster_assets import compress
 ROOT = Path(__file__).resolve().parents[1]
 DISPLAY_SIZE = 240
 SOURCE_SIZE = 306
-FRAME_COUNT = 16
+FRAME_COUNT = 8
 SHEET_CELLS = (4, 317, 631, 944)
 
 
@@ -80,6 +80,7 @@ def generate():
                 (left, top, left + SOURCE_SIZE, top + SOURCE_SIZE)
             ).resize((DISPLAY_SIZE, DISPLAY_SIZE), Image.Resampling.LANCZOS)
             frames.append(frame)
+    frames = frames[:FRAME_COUNT]
 
     contact = Image.new("RGB", (DISPLAY_SIZE * 4, DISPLAY_SIZE * 4))
     for index, frame in enumerate(frames):

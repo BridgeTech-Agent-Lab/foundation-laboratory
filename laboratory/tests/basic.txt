@@ -23,7 +23,7 @@ expect octup_led 0
 
 # LFO long-press opens the hidden Laboratory animation; HOME exits it.
 press LFO
-wait 3000
+wait 5000
 release LFO
 wait 30
 expect easter_active 1
