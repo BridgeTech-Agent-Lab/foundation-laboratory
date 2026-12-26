@@ -276,3 +276,30 @@ frequency, duty, and selected metric; the second shows sample rate, scope
 readiness, input/output peaks, and USB frame count; the third exposes raw and
 combined key masks plus the effect-bank shift state. The normal product views
 remain focused on the generator, measurements, SCOPE, and XY visualization.
+
+## Deferred engineering TODO: lean Laboratory refactor
+
+The Rad Bone-only calibration candidate demonstrated that removing inactive
+effect registrations can restore responsiveness in the XY and SCOPE views.
+This is useful evidence, but it is not yet a complete resource diagnosis.
+
+On an experimental branch, perform a full lean-code refactor before adding
+more Laboratory features:
+
+- inventory flash, RAM, pool, render-time, and audio-callback work before and
+  after each refactor step;
+- make the effect roster a genuinely declarative bench configuration so state,
+  parameter synchronization, DSP dispatch, page IDs, calibration metadata,
+  and bypass controls do not need separate hard-coded lists;
+- remove dead effect state, page capacity, duplicate routing, and unused UI
+  paths from each candidate build without weakening the stable Laboratory
+  page, measurement, USB, or evidence contracts;
+- retain only the minimum roster-specific smoke assertions required by the
+  effect-roster rule above; and
+- repeat the XY/SCOPE freeze experiment with Rad Bone active, recording CPU,
+  render, and audio-underrun evidence where available.
+
+This TODO is governed by the effect-roster contract recorded in Laboratory
+commit `b5a5caa`: routine bench swaps must remain small, and documentation
+should change only when stable user-visible or contractual behavior changes.
+No implementation work is implied by this entry.
