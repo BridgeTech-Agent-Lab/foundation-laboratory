@@ -52,6 +52,37 @@ reference instruments. The goal is repeatable evidence with a justified
 storage footprint, not indefinite retention of every recording made during
 testing.
 
+## Effect-roster change rule
+
+Laboratory is a workbench, not a permanently fixed effect product. Effects
+will be swapped in and out regularly as Library candidates are developed and
+calibrated.
+
+The stable Laboratory contract is therefore:
+
+- The effect roster is a bench configuration. Swapping a candidate should not
+  require redesigning the shared audio, page-family, bypass, measurement, or
+  evidence infrastructure.
+- Host tests must continue to cover the stable Laboratory behavior: boot,
+  page navigation, bypass, parameter movement, routed output, scope/XY
+  readiness, USB paths, and clipping behavior. Roster-specific assertions
+  should be limited to the minimum needed to prove the currently registered
+  candidate is present, reachable, and routed correctly.
+- Historical assertions for effects removed from the current bench do not
+  remain in the main smoke fixture. Their evidence belongs with that effect's
+  Library or Laboratory calibration record.
+- README, manuals, conformance documents, and routing documentation describe
+  the stable registered-effect interface rather than enumerating every
+  temporary bench roster. Update them when a user-visible or contractual
+  behavior changes, not for every routine effect swap.
+- Release notes may identify a meaningful released effect or interface change.
+  A temporary calibration roster does not by itself justify a public product
+  documentation revision or a release.
+
+This rule keeps routine calibration changes small, keeps the smoke test focused
+on the actual experiment, and prevents transient bench composition from being
+mistaken for a permanent Laboratory feature set.
+
 ## Two-channel oscilloscope
 
 The display is a two-channel oscilloscope, not a generic stereo visualization.
