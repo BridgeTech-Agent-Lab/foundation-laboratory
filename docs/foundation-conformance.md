@@ -16,7 +16,7 @@ verification matrix for the current product.
 | Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
 | LED composition | `FmLedFrame` composes transport, page, Credits, DEV, and touch-key states | Verified |
 | Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
-| Foundation Library FX route | Five-slot dual-lane registration and routing contract at Library commit `c2fdbe9d4f52ff8bffda98062523f7520c580cbd`; Stereo Tremolo, Bit Crusher, Discontinued OD, Killer Bee Filter, and Rad Bone are registered in that order and bypassed at boot | Verified |
+| Foundation Library FX route | Isolated one-slot dual-lane registration and routing contract at Library commit `c2fdbe9d4f52ff8bffda98062523f7520c580cbd`; Rad Bone is registered and bypassed at boot for the current calibration candidate | Verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
 | Shared output trim | `framework/output.h` provides the MAIN dB state and fixed-point gain application; Laboratory boots at `-24 dB` | Verified |
 
@@ -50,7 +50,7 @@ are not consumed by Laboratory:
 
 - note ownership and the shared MIDI input pump;
 - arpeggiation;
-- future effects not yet registered in Laboratory;
+- the other Library effects, intentionally not registered in this isolated Rad Bone candidate;
 - LFO modulation;
 - deferred persistence. The planned generic versioned blob-slot contract is
   documented in [`foundation-persistence-slots.md`](foundation-persistence-slots.md);
@@ -78,9 +78,9 @@ requirements.
 - 240×240 splash renders correctly;
 - generator waveform, frequency, digit, duty, and PLAY controls work;
 - USB stereo input reaches both scope lanes and output;
-- XY is the boot family; SEL cycles its FX bypass and five registered-effect
-  pages in order; the final F key banks the XY/SCOPE bypass controls to slots
-  5–8 when needed; HOME cycles XY, SCOPE, and FUNCTION GEN;
+- XY is the boot family; SEL cycles its single Rad Bone FX page; the final F
+  bank is inactive for this one-slot candidate; HOME cycles XY, SCOPE, and
+  FUNCTION GEN;
 - the XY stereo scope renders USB IN as a live Left/Right Lissajous trace;
 - on a registered effect with calibration metadata, SEL enters the FX CAL
   view, SEL cycles calibration pages, FX returns to the normal FX page, and

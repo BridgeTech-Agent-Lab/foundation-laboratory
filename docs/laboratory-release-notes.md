@@ -28,16 +28,19 @@ product.
 
 The current development branch adds work after the v1.0.7 package:
 
-- the Foundation Library Rad Bone six-stage phaser prototype in a fifth
-  ordered stereo slot;
-- a momentary final-F effect bank so XY and SCOPE can address slots 5–8 with
-  K1–K4 when a second bank exists; and
+- an isolated Rad Bone calibration candidate with one registered stereo slot;
+- focused host coverage for Rad Bone performance and page routing; and
 - the corresponding current-main documentation, host coverage, and immutable
   versioned-package web workflow; and
 - the validated Foundation Library Rad Bone contract at Library commit
   `c2fdbe9d4f52ff8bffda98062523f7520c580cbd`, including logarithmic RATE
   mapping, the provisional 17 Hz ceiling, and extended extreme-setting
   stability coverage.
+
+The other Library effects are intentionally omitted from this candidate. This
+is a calibration and performance investigation, not a multi-effect stress
+test; they can be reintroduced in a later Laboratory candidate after Rad Bone
+is accepted.
 
 These changes are not part of v1.0.7 and require a later release after native,
 hardware, and web-install validation.

@@ -27,19 +27,15 @@
     </div>
   </header>
 
-  <p class="notice"><strong>Start with the volume low.</strong> Laboratory can produce unexpectedly loud output, especially with coarse Bit Crusher settings or driven effects. Consider using a non-terminating plug in the headphone jack to suppress the internal speaker while testing. The built-in FM-1 speaker is mono; use standard TRS headphones or USB recording to verify stereo behavior.</p>
+  <p class="notice"><strong>Start with the volume low.</strong> Laboratory can produce unexpectedly loud output, especially with high feedback or driven effect settings. Consider using a non-terminating plug in the headphone jack to suppress the internal speaker while testing. The built-in FM-1 speaker is mono; use standard TRS headphones or USB recording to verify stereo behavior.</p>
 
   <h2>What Laboratory is for</h2>
   <p>Laboratory makes repeatable signals easy to generate, observe, measure, and record. It is designed for comparing effect behavior and developing FM-1 instruments, not for calibrated electrical measurements.</p>
-  <p>It provides two independent generator channels, a two-lane scope, comparative measurements, stereo USB audio routing, and five ordered stereo effect slots:</p>
+  <p>It provides two independent generator channels, a two-lane scope, comparative measurements, stereo USB audio routing, and one isolated stereo effect slot for the current Rad Bone calibration candidate:</p>
   <ol>
-    <li>Stereo Tremolo</li>
-    <li>Bit Crusher</li>
-    <li>Discontinued OD</li>
-    <li>Killer Bee Filter</li>
     <li>Rad Bone phaser prototype</li>
   </ol>
-  <p>The effects are bypassed when Laboratory starts.</p>
+  <p>Rad Bone is bypassed when Laboratory starts. The other Library effects are intentionally absent from this candidate so their code, pages, and synchronization work cannot confound Rad Bone performance measurements.</p>
 
   <h2>Basic navigation</h2>
   <table>
@@ -86,15 +82,14 @@
   <p>The scope is a comparative visualizer. It is not a calibrated oscilloscope, a DC voltmeter, or a control-voltage output. It does not prove a physical DC voltage at the FM-1 audio output.</p>
 
   <h3>XY stereo scope</h3>
-  <p>XY is the primary page family for analog-style stereo visualization and oscilloscope music. Send stereo audio through USB IN to watch its Left/Right relationship as a live Lissajous image. Its first page shows the final post-chain signal and provides <kbd>K1</kbd>–<kbd>K4</kbd> effect bypass controls; following pages are created for each registered effect and expose that effect’s controls while the same final trace updates live. Left is the X axis and Right is the Y axis. The leftmost <kbd>C♯</kbd>/<kbd>D♯</kbd> pair changes display-only SCALE; TIME/DIV does not apply. Use <kbd>SEL</kbd> to cycle the XY family and <kbd>HOME</kbd> to leave it. XY does not change the audio output or numeric measurements.</p>
+  <p>XY is the primary page family for analog-style stereo visualization and oscilloscope music. Send stereo audio through USB IN to watch its Left/Right relationship as a live Lissajous image. Its first page shows the final post-chain signal and provides <kbd>K1</kbd> for Rad Bone bypass; the following page exposes Rad Bone’s controls while the same final trace updates live. Left is the X axis and Right is the Y axis. The leftmost <kbd>C♯</kbd>/<kbd>D♯</kbd> pair changes display-only SCALE; TIME/DIV does not apply. Use <kbd>SEL</kbd> to cycle the XY family and <kbd>HOME</kbd> to leave it. XY does not change the audio output or numeric measurements.</p>
 
   <h2>Effect chain</h2>
-  <p>Laboratory processes both lanes through the enabled effects in slot order:</p>
-  <pre>MODEL or USB IN → Stereo Tremolo → Bit Crusher → Discontinued OD → Killer Bee Filter → Rad Bone → output</pre>
-  <p>Empty slots are omitted from navigation. The first SCOPE page is the effect-status page: <kbd>K1</kbd>–<kbd>K4</kbd> bypass or enable the first four populated slots. If more than four effects are registered, hold the final F key on the keybed to bank <kbd>K1</kbd>–<kbd>K4</kbd> over to slots 5–8; the F key glows only when that second bank exists. Each following SCOPE page exposes that effect’s parameters so you can watch the traces and measurements respond immediately. The XY status page uses the same bank control.</p>
+  <p>Laboratory processes both lanes through the isolated effect slot:</p>
+  <pre>MODEL or USB IN → Rad Bone → output</pre>
+  <p>The first SCOPE page is the effect-status page: <kbd>K1</kbd> bypasses or enables Rad Bone. The following SCOPE and XY pages expose Rad Bone’s parameters so you can watch the traces and measurements respond immediately. There is no second effect bank in this one-slot candidate.</p>
   <p>On the FX family, repeated <kbd>FX</kbd> presses cycle the registered effects. Turn <kbd>SELECT</kbd> clockwise to enable the current effect and counterclockwise to bypass it. The effect page’s <kbd>K1</kbd>–<kbd>K4</kbd> controls edit its available parameters; unused controls are inactive.</p>
   <p>If the selected effect provides internal calibration parameters, press <kbd>SEL</kbd> from its normal FX page to open <strong>FX CAL</strong>. Use <kbd>K1</kbd>–<kbd>K4</kbd> to adjust the displayed calibration value, press <kbd>SEL</kbd> to advance through calibration pages, press <kbd>FX</kbd> to return to the normal FX page, and press <kbd>HOME</kbd> to leave the FX family. These are setup controls, not routine player parameters.</p>
-  <p>Stereo Tremolo’s MODE transition can produce a brief audible or visible transient while switching between MONO and STEREO during active audio. Stereo separation is otherwise expected to remain stable.</p>
 
   <h2>Measurements</h2>
   <p>Press <kbd>GLO</kbd> to open the measurement page. The display reports comparative output metrics:</p>
@@ -123,7 +118,7 @@
   <h2>Safety and limitations</h2>
   <ul>
     <li>Turn the FM-1 volume down before enabling an effect or starting USB playback.</li>
-    <li>Coarse Bit Crusher settings and overdrive can create unexpectedly high or harsh output.</li>
+    <li>High feedback and driven effect settings can create unexpectedly high or harsh output.</li>
     <li>Use a non-terminating headphone plug if you need to suppress the internal speaker during bench work.</li>
     <li>Raise levels gradually and protect your hearing and connected equipment.</li>
     <li>Laboratory is not calibrated for voltage, impedance, DC, CV, or laboratory-grade timing measurements.</li>

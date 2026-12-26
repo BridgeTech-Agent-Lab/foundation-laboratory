@@ -16,11 +16,7 @@
 #include "framework/page.h"
 #include "framework/render.h"
 #include "framework/touch.h"
-#include "foundation_library/bitcrusher.h"
-#include "foundation_library/germanium_od.h"
-#include "foundation_library/killer_bee_filter.h"
 #include "foundation_library/rad_bone.h"
-#include "foundation_library/tremolo.h"
 #include "ui/laboratory_generator_assets.h"
 #include "ui/laboratory_microscope_assets.h"
 #include "ui/laboratory_scope_graph_assets.h"
@@ -117,7 +113,10 @@ enum {
     LAB_PAGE_FAMILY_XY = 5u,
     LAB_PAGE_COUNT = 21u,
     LAB_FX_PARAMETER_COUNT = 4u,
-    LAB_FX_SLOT_COUNT = 5u,
+    /* This candidate is an isolated Rad Bone calibration bench.  Keep the
+     * Laboratory effect registry generic, but do not compile unrelated
+     * effects into the candidate being measured. */
+    LAB_FX_SLOT_COUNT = 1u,
     LAB_FX_ENCODER_COUNT = 4u,
     LAB_SCOPE_LABEL_MAX_CHARS = 6u
 };
@@ -215,26 +214,17 @@ static uint8_t laboratory_fx_values[LAB_FX_SLOT_COUNT]
     [LAB_FX_PARAMETER_COUNT];
 static int32_t laboratory_fx_calibration_values[LAB_FX_SLOT_COUNT]
     [FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS];
-static FoundationLibraryBitCrusher laboratory_bitcrusher;
-static FoundationLibraryGermaniumOd laboratory_germanium_od;
-static FoundationLibraryKillerBeeFilter laboratory_killer_bee_filter;
 static FoundationLibraryRadBone laboratory_rad_bone;
-static FoundationLibraryTremolo laboratory_tremolo;
 
 static const FoundationLibraryEffect *const laboratory_fx_effects[
     LAB_FX_SLOT_COUNT] = {
-    &foundation_library_tremolo_effect,
-    &foundation_library_bitcrusher_effect,
-    &foundation_library_germanium_od_effect,
-    &foundation_library_killer_bee_filter_effect,
     &foundation_library_rad_bone_effect
 };
 
 static uint8_t laboratory_fx_page_id(uint32_t slot)
 {
     static const uint8_t page_ids[LAB_FX_SLOT_COUNT] = {
-        LAB_PAGE_FX_1, LAB_PAGE_FX_2, LAB_PAGE_FX_3, LAB_PAGE_FX_4,
-        LAB_PAGE_FX_5
+        LAB_PAGE_FX_1
     };
     return slot < LAB_FX_SLOT_COUNT ? page_ids[slot] : FM_PAGE_NONE;
 }
@@ -242,8 +232,7 @@ static uint8_t laboratory_fx_page_id(uint32_t slot)
 static uint8_t laboratory_scope_fx_page_id(uint32_t slot)
 {
     static const uint8_t page_ids[LAB_FX_SLOT_COUNT] = {
-        LAB_PAGE_SCOPE_FX_1, LAB_PAGE_SCOPE_FX_2, LAB_PAGE_SCOPE_FX_3,
-        LAB_PAGE_SCOPE_FX_4, LAB_PAGE_SCOPE_FX_5
+        LAB_PAGE_SCOPE_FX_1
     };
     return slot < LAB_FX_SLOT_COUNT ? page_ids[slot] : FM_PAGE_NONE;
 }
@@ -251,8 +240,7 @@ static uint8_t laboratory_scope_fx_page_id(uint32_t slot)
 static uint8_t laboratory_xy_fx_page_id(uint32_t slot)
 {
     static const uint8_t page_ids[LAB_FX_SLOT_COUNT] = {
-        LAB_PAGE_XY_FX_1, LAB_PAGE_XY_FX_2, LAB_PAGE_XY_FX_3,
-        LAB_PAGE_XY_FX_4, LAB_PAGE_XY_FX_5
+        LAB_PAGE_XY_FX_1
     };
     return slot < LAB_FX_SLOT_COUNT ? page_ids[slot] : FM_PAGE_NONE;
 }
@@ -389,14 +377,6 @@ static int laboratory_is_scope_fx_page(uint8_t page)
 static void *laboratory_fx_state_for_slot(uint32_t slot)
 {
     if (slot == 0u)
-        return &laboratory_tremolo;
-    if (slot == 1u)
-        return &laboratory_bitcrusher;
-    if (slot == 2u)
-        return &laboratory_germanium_od;
-    if (slot == 3u)
-        return &laboratory_killer_bee_filter;
-    if (slot == 4u)
         return &laboratory_rad_bone;
     return 0;
 }
@@ -419,18 +399,6 @@ static void laboratory_scope_short_label(const char *source, char *label)
 static void laboratory_fx_chain_process(int32_t *left, int32_t *right)
 {
     if (laboratory_fx_slot_enabled[0])
-        foundation_library_tremolo_process(
-            &laboratory_tremolo, left, right, 1u);
-    if (laboratory_fx_slot_enabled[1])
-        foundation_library_bitcrusher_process(
-            &laboratory_bitcrusher, left, right, 1u);
-    if (laboratory_fx_slot_enabled[2])
-        foundation_library_germanium_od_process(
-            &laboratory_germanium_od, left, right, 1u);
-    if (laboratory_fx_slot_enabled[3])
-        foundation_library_killer_bee_filter_process(
-            &laboratory_killer_bee_filter, left, right, 1u);
-    if (laboratory_fx_slot_enabled[4])
         foundation_library_rad_bone_process(
             &laboratory_rad_bone, left, right, 1u);
 }
@@ -1073,34 +1041,6 @@ static int32_t laboratory_fx_calibration_value(
 static void laboratory_fx_sync_slot(uint32_t slot)
 {
     if (slot == 0u) {
-        laboratory_tremolo.rate = laboratory_fx_values[slot][0];
-        laboratory_tremolo.depth = laboratory_fx_values[slot][1];
-        laboratory_tremolo.mix = (uint8_t)laboratory_fx_calibration_value(
-            slot, "mix", FOUNDATION_LIBRARY_MIX_FULL);
-        laboratory_tremolo.mode = laboratory_fx_values[slot][3]
-            ? FOUNDATION_LIBRARY_TREMOLO_MODE_STEREO
-            : FOUNDATION_LIBRARY_TREMOLO_MODE_MONO;
-    } else if (slot == 1u) {
-        laboratory_bitcrusher.bits = laboratory_fx_values[slot][0];
-        laboratory_bitcrusher.sample_hold = laboratory_fx_values[slot][1];
-        laboratory_bitcrusher.mix = (uint8_t)laboratory_fx_calibration_value(
-            slot, "mix", FOUNDATION_LIBRARY_MIX_FULL);
-        laboratory_bitcrusher.level = laboratory_fx_values[slot][3];
-    } else if (slot == 2u) {
-        laboratory_germanium_od.gain = laboratory_fx_values[slot][0];
-        laboratory_germanium_od.bias = laboratory_fx_values[slot][1];
-        laboratory_germanium_od.volts = laboratory_fx_values[slot][2];
-        laboratory_germanium_od.mix = (uint8_t)
-            laboratory_fx_calibration_value(slot, "mix",
-                                             FOUNDATION_LIBRARY_MIX_FULL);
-    } else if (slot == 3u) {
-        laboratory_killer_bee_filter.cutoff = laboratory_fx_values[slot][0];
-        laboratory_killer_bee_filter.q = laboratory_fx_values[slot][1];
-        laboratory_killer_bee_filter.mode = laboratory_fx_values[slot][2];
-        laboratory_killer_bee_filter.mix = (uint8_t)
-            laboratory_fx_calibration_value(
-                slot, "mix", FOUNDATION_LIBRARY_MIX_FULL);
-    } else if (slot == 4u) {
         laboratory_rad_bone.rate = laboratory_fx_values[slot][0];
         laboratory_rad_bone.feedback = laboratory_fx_values[slot][1];
         laboratory_rad_bone.shift = laboratory_fx_values[slot][2];
@@ -1727,14 +1667,6 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 
     if (laboratory_fx_slot_enabled[0])
         laboratory_fx_sync_slot(0u);
-    if (laboratory_fx_slot_enabled[1])
-        laboratory_fx_sync_slot(1u);
-    if (laboratory_fx_slot_enabled[2])
-        laboratory_fx_sync_slot(2u);
-    if (laboratory_fx_slot_enabled[3])
-        laboratory_fx_sync_slot(3u);
-    if (laboratory_fx_slot_enabled[4])
-        laboratory_fx_sync_slot(4u);
 
     laboratory_scope_sequence++;
     for (uint32_t index = 0u; index < n; ++index) {
@@ -1774,11 +1706,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
         }
 
-        if ((laboratory_fx_slot_enabled[0]
-             || laboratory_fx_slot_enabled[1]
-             || laboratory_fx_slot_enabled[2]
-             || laboratory_fx_slot_enabled[3]
-             || laboratory_fx_slot_enabled[4])
+        if (laboratory_fx_slot_enabled[0]
             && (laboratory_running || usb_input)) {
             /* Keep the audio callback on the direct, target-visible effect
              * path. Descriptors remain the registry/UI contract; registered

@@ -28,7 +28,8 @@ Left/Right Lissajous image.
 - Shows two oscilloscope traces with scale, timebase, position, and zoom controls;
 - Provides an analog-style XY/Lissajous view with Left as X and Right as Y;
 - Reports peak, RMS, mean, peak-to-peak, and clipping measurements; and
-- Routes signals through five ordered stereo effect slots.
+- Routes signals through the isolated Rad Bone stereo effect slot in the
+  current calibration candidate.
 
 The FM-1 audio output is not a calibrated oscilloscope or DC/CV generator.
 Laboratory's measurements and traces are excellent for comparative effect
@@ -47,9 +48,11 @@ is the recommended way to install a published release.
 
 The latest published release is `v1.0.7`. Its native build, hardware
 validation, styled web assets, and browser installation passed. The current
-`main` branch contains post-release development work: the fifth Rad Bone
-prototype slot and the momentary final-F effect bank. Those changes are not
-part of the published v1.0.7 package until a later release is created.
+`main` branch contains post-release development work: an isolated Rad Bone
+calibration candidate. The other Library effects are intentionally removed
+from this candidate so their code, pages, and synchronization work cannot
+confound Rad Bone performance measurements. This is not part of the published
+v1.0.7 package until a later release is created.
 
 1. Turn the FM-1 volume down before connecting speakers or headphones.
 2. After the splash screen, Laboratory opens on XY.
@@ -77,10 +80,9 @@ the post-chain Left/Right signal as a live Lissajous image, making it useful
 for stereo experiments and oscilloscope music from USB audio input. The SCOPE
 family is the second primary view. It displays the two time-domain traces as
 Left and Right channels, with fixed visual colors so they can be compared
-quickly. The current bench registers Stereo Tremolo, Bit Crusher, Discontinued
-OD, Killer Bee Filter, and the Rad Bone phaser prototype, so the family contains
-one FX bypass/status page followed by one parameter page for each registered
-effect: six pages in total.
+quickly. The current calibration bench registers only the Rad Bone phaser
+prototype, so the family contains one FX bypass/status page followed by one
+Rad Bone parameter page: two pages in total.
 
 On every SCOPE page:
 
@@ -89,12 +91,10 @@ On every SCOPE page:
 - the rightmost `C♯` key decreases `TIME/DIV`;
 - the rightmost `D♯` key increases `TIME/DIV`.
 
-The first SCOPE page uses `K1`–`K4` to toggle the first four registered effect
-slots; the following pages expose their parameters. When more than four effects
-are registered, hold the final F key on the keybed to expose slots 5–8 on K1–K4.
-That F key is lit only when the second bank exists. Use `SEL` to cycle through
-the SCOPE family and `HOME` to cycle through the primary views. The XY status
-page uses the same effect-bank behavior.
+The first SCOPE page uses `K1` to toggle Rad Bone; the following page exposes
+its parameters. There is no second effect bank in this isolated candidate. Use
+`SEL` to cycle through the SCOPE family and `HOME` to cycle through the primary
+views. The XY status page uses the same single-slot control.
 
 ## XY stereo scope
 
@@ -117,21 +117,19 @@ effect chain, so it changes delivered level without changing effect drive.
 
 ## Effect test bench
 
-Laboratory provides a five-slot stereo effect-chain bench:
+Laboratory currently provides an isolated one-slot stereo effect-chain bench:
 
 ```text
 MODEL or USB IN
-  → five available Library effect slots
+  → Rad Bone calibration slot
   → digital output and Left/Right measurements
 ```
 
-The current snapshot registers Stereo Tremolo, Bit Crusher, Discontinued OD,
-Killer Bee Filter, and Rad Bone in slots 1–5 and bypasses them at boot. The
-stereo tremolo runs first, so its Left and Right modulation can be examined
-through each later effect individually or in combination. The effect plumbing
-allows a candidate to be measured, revised, and replaced without redesigning
-the interface. The FM-1 has only four effect encoders, so Rad Bone is enabled
-or bypassed from its FX page with SELECT.
+The current snapshot registers only Rad Bone and bypasses it at boot. This
+candidate is intentionally for isolated Rad Bone calibration and performance
+measurement, not for stress-testing a multi-effect chain. The effect plumbing
+allows the candidate effect to be measured, revised, and replaced without
+redesigning the interface.
 
 The Library effects run full-wet in Laboratory. Their legacy MIX slots remain
 available to the internal calibration contract but are not player controls.
