@@ -223,9 +223,9 @@ tap SEL
 wait 30
 expect page 4
 expect fx_cal_page 1
-expect fx_cal_param0 127
+expect fx_cal_param0 64
 turn K1 -1
-expect fx_cal_param0 126
+expect fx_cal_param0 63
 tap SEL
 wait 30
 expect fx_cal_page 1
