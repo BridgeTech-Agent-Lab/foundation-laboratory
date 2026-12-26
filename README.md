@@ -45,9 +45,11 @@ The [Laboratory instruction manual](https://www.hazeanderson.com/laboratory/labo
 explains the controls and test workflow. The [browser installer](https://www.hazeanderson.com/laboratory/install.html)
 is the recommended way to install a published release.
 
-The latest published release is `v1.0.6`. The current `main` branch contains
-the release-candidate changes for the next release, including the XY-first
-page order and live effect pages in the XY stereo scope.
+The latest published release is `v1.0.7`. Its native build, hardware
+validation, styled web assets, and browser installation passed. The current
+`main` branch contains post-release development work: the fifth Rad Bone
+prototype slot and the momentary final-F effect bank. Those changes are not
+part of the published v1.0.7 package until a later release is created.
 
 1. Turn the FM-1 volume down before connecting speakers or headphones.
 2. After the splash screen, Laboratory opens on XY.

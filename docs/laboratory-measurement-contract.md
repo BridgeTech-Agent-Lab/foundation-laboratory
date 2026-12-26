@@ -204,9 +204,11 @@ selects the displayed metric.
 Frequency estimation, selectable channel views, a freeze/hold indicator, and a
 richer trace remain later phases.
 
-## Future diagnostic UI
+## Current diagnostic UI
 
-The compact product page is only a first proof of the signal path. After the
-Laboratory splash screen and DEV mode exist, move the detailed measurement
-readouts and diagnostic controls into the DEV screen. The normal product view
-can then remain focused on the generator and a compact scope indication.
+Laboratory already provides a three-page DEV mode entered by holding `EDIT`
+during boot. `SEL` cycles the pages: the first shows run/source, waveform,
+frequency, duty, and selected metric; the second shows sample rate, scope
+readiness, input/output peaks, and USB frame count; the third exposes raw and
+combined key masks plus the effect-bank shift state. The normal product views
+remain focused on the generator, measurements, SCOPE, and XY visualization.

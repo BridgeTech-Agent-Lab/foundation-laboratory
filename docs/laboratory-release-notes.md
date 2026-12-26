@@ -1,34 +1,42 @@
 # Laboratory release notes
 
-## v1.0.7 (unreleased)
+## v1.0.7
 
-The latest published Laboratory release is `v1.0.6`. The current `main`
-branch is the release candidate for `v1.0.7`.
+Published release. Native build, hardware validation, styled web asset
+deployment, and browser installation passed.
 
-This release candidate:
+This release:
 
 - makes the XY stereo scope the boot view and sets the HOME order to XY,
   SCOPE, then FUNCTION GEN;
 - adds live effect-specific XY pages so registered effect controls can be
   adjusted while the Lissajous trace updates;
-- keeps SCOPE as a six-page family: one effect bypass/status page followed by
-  one parameter page for each of the five registered effects;
-- adds the Foundation Library Rad Bone six-stage phaser prototype to the
-  development FX roster, with RATE, FEEDBACK, SHIFT, AUTO/MANUAL, and internal
-  PHASE MIX calibration controls; and
-- adds a momentary final-F effect bank so XY and SCOPE can bypass effects 5–8
-  without adding front-panel encoders; and
+- keeps SCOPE as a five-page family: one effect bypass/status page followed by
+  one parameter page for each of the four registered effects; and
 - gives SCOPE effect pages their effect names and keeps display-only SCALE and
   TIME/DIV controls visible in the current layout;
-- exposes the current Foundation Library calibration contract through FX CAL
+- exposes the Foundation Library calibration contract through FX CAL
   pages without turning internal MIX values into player controls; and
 - documents the stereo USB workflow for oscilloscope music, comparative
   measurements, and the mono-speaker limitation.
 
-The release candidate remains a comparative development instrument, not a
+The published release remains a comparative development instrument, not a
 calibrated oscilloscope, voltmeter, DC/CV generator, or permanent effects
-product. Final native build, hardware validation, web asset deployment, and
-browser installation results belong to the release record after tagging.
+product.
+
+## Unreleased `main`
+
+The current development branch adds work after the v1.0.7 package:
+
+- the Foundation Library Rad Bone six-stage phaser prototype in a fifth
+  ordered stereo slot;
+- a momentary final-F effect bank so XY and SCOPE can address slots 5–8 with
+  K1–K4 when a second bank exists; and
+- the corresponding current-main documentation, host coverage, and immutable
+  versioned-package web workflow.
+
+These changes are not part of v1.0.7 and require a later release after native,
+hardware, and web-install validation.
 
 ## v1.0.6
 
@@ -53,8 +61,7 @@ This release completes the current Laboratory bench workflow:
 - provides an analog-style XY/Lissajous view with Left as X and Right as Y;
 - preserves stereo USB input, stereo output, and independent Left/Right
   measurements;
-- provides five temporary, ordered stereo effect slots for bench work,
-  including the Rad Bone phaser prototype;
+- provides four temporary, ordered stereo effect slots for bench work;
 - keeps the default MAIN output trim at -24 dB; and
 - expands display-only automatic gain so quiet signals remain visible without
   changing audio output or numeric measurements.
