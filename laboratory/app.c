@@ -88,7 +88,7 @@ enum {
     LAB_EASTER_INITIAL_HOLD_MS = 4000u,
     LAB_EASTER_PEAK_HOLD_MS = 4000u,
     LAB_EASTER_BASE_HOLD_MS = 20000u,
-    LAB_EFFECT_BANK_SHIFT_KEY = 24u, /* F5: the last F on the keybed */
+    LAB_EFFECT_BANK_SHIFT_KEY = 0u, /* hardware-reported last F: raw key bit 0 */
     LAB_PAGE_GEN = 1u,
     LAB_PAGE_MEASURE = 3u,
     LAB_PAGE_FX_1 = 4u,
@@ -2811,7 +2811,7 @@ static void laboratory_draw_developer_page(void)
         cv_text(18, 112, &FONT_XS, "ALL KEYS", C_GRAY);
         laboratory_int_text((int32_t)laboratory_all_key_mask, value);
         cv_text(112, 112, &FONT_B, value, C_HI);
-        cv_text(18, 140, &FONT_XS, "KEY 24", C_GRAY);
+        cv_text(18, 140, &FONT_XS, "KEY 0", C_GRAY);
         cv_text(112, 140, &FONT_B,
                 (laboratory_all_key_mask & (1u << LAB_EFFECT_BANK_SHIFT_KEY))
                     ? "DOWN" : "UP",
@@ -2821,8 +2821,8 @@ static void laboratory_draw_developer_page(void)
         cv_text(112, 168, &FONT_B,
                 laboratory_effect_bank_shift ? "5-8" : "1-4",
                 laboratory_effect_bank_shift ? C_HI : C_DIM);
-        cv_text(18, 196, &FONT_XS, "BIT 24", C_GRAY);
-        cv_text(112, 196, &FONT_B, "F5 (77)", C_HI);
+        cv_text(18, 196, &FONT_XS, "BIT 0", C_GRAY);
+        cv_text(112, 196, &FONT_B, "F4 (53)", C_HI);
     }
     cv_blit(0, 0);
 }
