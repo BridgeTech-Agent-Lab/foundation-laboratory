@@ -19,6 +19,39 @@ define voltage units, calibration storage, voltage feedback, or a CV API. A
 future hardware target may add those separately if it is actually designed and
 validated for that purpose.
 
+## Evidence capture and retention
+
+Laboratory follows the shared [Foundation Library evidence policy](https://github.com/BridgeTech-Agent-Lab/foundation-library/blob/main/docs/future-test-and-analysis.md#evidence-capture-and-retention)
+for effect testing, calibration, and synthesizer comparisons. In practical
+terms:
+
+1. Keep the long source session temporarily while selecting and checking the
+   comparison window. It is a source archive, not automatically a test fixture.
+2. Select the shortest representative excerpt that still demonstrates the
+   behavior under test, and record its start/end time, source identity, and
+   signal path.
+3. Capture bypass, Laboratory implementation, and reference hardware with the
+   same replay, sample rate, channel layout, and recording levels whenever
+   possible. Do not normalize the raw captures.
+4. Record effect/synth settings, MAIN or external gain, sample format,
+   duration, normalization status, and SHA-256 for every retained artifact.
+   RMS-matched or converted files are derived analysis artifacts and must be
+   labeled as such.
+5. Keep the contract, settings, excerpt boundaries, checksum, and analysis
+   result in durable documentation or an evidence bundle. Do not place a large
+   full-session recording in the normal source tree merely because it was used
+   once.
+6. When the decision is complete, delete superseded temporary files or move
+   them to the explicitly designated workspace archive. Preserve a large raw
+   session only when its continuing research value is documented and its
+   storage location is intentional.
+
+This policy applies equally to Foundation Library effects, Laboratory's own
+signal path, and comparisons against external pedals, synthesizers, or other
+reference instruments. The goal is repeatable evidence with a justified
+storage footprint, not indefinite retention of every recording made during
+testing.
+
 ## Two-channel oscilloscope
 
 The display is a two-channel oscilloscope, not a generic stereo visualization.
