@@ -33,11 +33,11 @@ The current development branch adds work after the v1.0.7 package:
 - the corresponding current-main documentation, host coverage, and immutable
   versioned-package web workflow; and
 - the validated Foundation Library Rad Bone contract at Library commit
-  `2ef593b26c6f3d55f8fff2ca20d6b0d865f116c5`, including reverse-audio-shaped
+  `030a1814e4f65daab4f67f67f86cd401660f4c1a`, including reverse-audio-shaped
   logarithmic RATE mapping calibrated to approximately 1.55 Hz at RATE 64,
-  provisional manual SHIFT notch-travel correction, the 0–96 public FEEDBACK
-  range, the provisional 17 Hz ceiling, and extended extreme-setting
-  stability coverage.
+  linear Manual SHIFT mapping pending matched notch-travel evidence, the 0–96
+  public FEEDBACK range, the provisional 17 Hz ceiling, and extended
+  extreme-setting stability coverage.
 
 The other Library effects are intentionally omitted from this candidate. This
 is a calibration and performance investigation, not a multi-effect stress
