@@ -88,6 +88,7 @@ enum {
     LAB_EASTER_INITIAL_HOLD_MS = 4000u,
     LAB_EASTER_PEAK_HOLD_MS = 4000u,
     LAB_EASTER_BASE_HOLD_MS = 20000u,
+    LAB_EFFECT_BANK_SHIFT_KEY = 24u, /* F5: the last F on the keybed */
     LAB_PAGE_GEN = 1u,
     LAB_PAGE_MEASURE = 3u,
     LAB_PAGE_FX_1 = 4u,
@@ -179,6 +180,7 @@ static volatile uint32_t laboratory_scope_sequence;
 static uint16_t laboratory_scope_scale_q8;
 static uint8_t laboratory_scope_time_div;
 static uint32_t laboratory_touch_keys_previous;
+static uint8_t laboratory_effect_bank_shift;
 static uint16_t laboratory_scope_trigger_offset[2];
 static uint8_t laboratory_scope_trigger_valid[2];
 static uint8_t laboratory_scope_trigger_misses[2];
@@ -285,6 +287,22 @@ static int laboratory_is_xy_page(uint8_t page)
         laboratory_page_descriptors, laboratory_page_count, page);
 
     return descriptor && descriptor->family == LAB_PAGE_FAMILY_XY;
+}
+
+static int laboratory_is_effect_status_page(uint8_t page)
+{
+    return page == LAB_PAGE_XY || page == LAB_PAGE_SCOPE_2;
+}
+
+static int laboratory_effect_bank_available(void)
+{
+    return LAB_FX_SLOT_COUNT > LAB_FX_ENCODER_COUNT;
+}
+
+static uint32_t laboratory_effect_bank_offset(void)
+{
+    return laboratory_effect_bank_shift
+        ? LAB_FX_ENCODER_COUNT : 0u;
 }
 
 static uint32_t laboratory_xy_fx_page_slot(uint8_t page)
@@ -1859,6 +1877,10 @@ static void laboratory_update_lights(void)
         && laboratory_is_scope_page(laboratory_pages.active_id))
         bright_keys |= (1u << LAB_SCOPE_TIME_DOWN_KEY)
             | (1u << LAB_SCOPE_TIME_UP_KEY);
+    if (!laboratory_credits_page && !laboratory_developer_ui
+        && laboratory_effect_bank_available()
+        && laboratory_is_effect_status_page(laboratory_pages.active_id))
+        bright_keys |= 1u << LAB_EFFECT_BANK_SHIFT_KEY;
     fm_led_compose(&laboratory_leds, all_buttons, all_keys,
                    bright_buttons, bright_keys, 0u, 1);
     if (!laboratory_credits_page && !laboratory_easter_active
@@ -2434,20 +2456,21 @@ static void laboratory_draw_scope_fx_status(void)
 {
     static const int32_t x[] = {4, 64, 124, 184};
     char control_name[LAB_SCOPE_LABEL_MAX_CHARS + 1u];
+    uint32_t offset = laboratory_effect_bank_offset();
 
-    for (uint32_t slot = 0u;
-         slot < LAB_FX_ENCODER_COUNT && slot < LAB_FX_SLOT_COUNT; ++slot) {
-        const char *state = laboratory_fx_effects[slot]
+    for (uint32_t visible = 0u; visible < LAB_FX_ENCODER_COUNT; ++visible) {
+        uint32_t slot = offset + visible;
+        const FoundationLibraryEffect *effect =
+            laboratory_fx_effect_for_slot(slot);
+        const char *state = effect
             ? (laboratory_fx_slot_enabled[slot] ? "ON" : "OFF") : "--";
 
         laboratory_scope_short_label(
-            laboratory_fx_effects[slot]
-                ? laboratory_fx_effects[slot]->name : "EMPTY",
+            effect ? effect->name : "EMPTY",
             control_name);
-        cv_text(x[slot], 214, &FONT_T, control_name, C_GRAY);
-        cv_text(x[slot] + 36, 214, &FONT_T, state,
-                laboratory_fx_effects[slot]
-                    ? C_HI : C_DIM);
+        cv_text(x[visible], 214, &FONT_T, control_name, C_GRAY);
+        cv_text(x[visible] + 36, 214, &FONT_T, state,
+                effect ? C_HI : C_DIM);
     }
 }
 
@@ -3110,6 +3133,9 @@ static void laboratory_update_scope_keys(uint32_t keys)
     int32_t next;
 
     laboratory_touch_keys_previous = keys;
+    laboratory_effect_bank_shift = laboratory_effect_bank_available()
+        && laboratory_is_effect_status_page(laboratory_pages.active_id)
+        && (keys & (1u << LAB_EFFECT_BANK_SHIFT_KEY));
     if (laboratory_easter_active)
         return;
     if (!laboratory_is_scope_page(laboratory_pages.active_id)
@@ -3209,14 +3235,15 @@ static void laboratory_update_encoders(void)
             return;
         }
         if (laboratory_pages.active_id == LAB_PAGE_XY) {
-            for (uint32_t slot = 0u;
-                 slot < LAB_FX_ENCODER_COUNT && slot < LAB_FX_SLOT_COUNT;
-                 ++slot) {
+            uint32_t offset = laboratory_effect_bank_offset();
+            for (uint32_t visible = 0u;
+                 visible < LAB_FX_ENCODER_COUNT; ++visible) {
+                uint32_t slot = offset + visible;
                 int32_t delta = fm_encoder_accelerated_delta(
-                    &laboratory_encoder_acceleration[EN_K1 + slot],
-                    plat_enc(EN_K1 + slot));
+                    &laboratory_encoder_acceleration[EN_K1 + visible],
+                    plat_enc(EN_K1 + visible));
 
-                if (!delta || !laboratory_fx_effects[slot])
+                if (!delta || !laboratory_fx_effect_for_slot(slot))
                     continue;
                 laboratory_fx_slot_enabled[slot] = delta > 0;
                 if (!laboratory_fx_slot_enabled[slot])
@@ -3232,14 +3259,15 @@ static void laboratory_update_encoders(void)
                 return;
             }
             if (laboratory_pages.active_id == LAB_PAGE_SCOPE_2) {
-                for (uint32_t slot = 0u;
-                     slot < LAB_FX_ENCODER_COUNT && slot < LAB_FX_SLOT_COUNT;
-                     ++slot) {
+                uint32_t offset = laboratory_effect_bank_offset();
+                for (uint32_t visible = 0u;
+                     visible < LAB_FX_ENCODER_COUNT; ++visible) {
+                    uint32_t slot = offset + visible;
                     int32_t delta = fm_encoder_accelerated_delta(
-                        &laboratory_encoder_acceleration[EN_K1 + slot],
-                        plat_enc(EN_K1 + slot));
+                        &laboratory_encoder_acceleration[EN_K1 + visible],
+                        plat_enc(EN_K1 + visible));
 
-                    if (!delta || !laboratory_fx_effects[slot])
+                    if (!delta || !laboratory_fx_effect_for_slot(slot))
                         continue;
                     laboratory_fx_slot_enabled[slot] = delta > 0;
                     if (!laboratory_fx_slot_enabled[slot])
@@ -3570,6 +3598,15 @@ int app_expect(const char *what, int *got)
         uint32_t xy_keys = (1u << LAB_SCOPE_SCALE_DOWN_KEY)
             | (1u << LAB_SCOPE_SCALE_UP_KEY);
         *got = (laboratory_leds.bright_keys & xy_keys) == xy_keys;
+        return 1;
+    }
+    if (laboratory_same_text(what, "fx_bank")) {
+        *got = laboratory_effect_bank_shift ? 1 : 0;
+        return 1;
+    }
+    if (laboratory_same_text(what, "fx_bank_led")) {
+        *got = (laboratory_leds.bright_keys
+                & (1u << LAB_EFFECT_BANK_SHIFT_KEY)) != 0u;
         return 1;
     }
     if (laboratory_same_text(what, "edit_led")) {

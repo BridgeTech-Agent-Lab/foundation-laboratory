@@ -208,6 +208,17 @@ turn K3 -1
 expect fx_slot2 0
 turn K4 1
 expect fx_slot3 1
+key 24 down
+wait 30
+expect fx_bank 1
+expect fx_bank_led 1
+turn K1 1
+expect fx_slot4 1
+turn K1 -1
+key 24 up
+wait 30
+expect fx_bank 0
+expect fx_bank_led 1
 tap SEL
 wait 30
 expect page 9
@@ -363,6 +374,17 @@ expect page 13
 expect xy_page 1
 expect xy_keys 1
 expect fx_slot0 0
+key 24 down
+wait 30
+expect fx_bank 1
+expect fx_bank_led 1
+turn K1 1
+expect fx_slot4 1
+turn K1 -1
+key 24 up
+wait 30
+expect fx_bank 0
+expect fx_bank_led 1
 turn K1 1
 expect fx_slot0 1
 turn K1 -1

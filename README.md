@@ -87,9 +87,12 @@ On every SCOPE page:
 - the rightmost `C♯` key decreases `TIME/DIV`;
 - the rightmost `D♯` key increases `TIME/DIV`.
 
-The first SCOPE page uses `K1`–`K4` to toggle the registered effect slots; the
-following pages expose their parameters. Use `SEL` to cycle through the SCOPE
-family and `HOME` to cycle through the primary views.
+The first SCOPE page uses `K1`–`K4` to toggle the first four registered effect
+slots; the following pages expose their parameters. When more than four effects
+are registered, hold the final F key on the keybed to expose slots 5–8 on K1–K4.
+That F key is lit only when the second bank exists. Use `SEL` to cycle through
+the SCOPE family and `HOME` to cycle through the primary views. The XY status
+page uses the same effect-bank behavior.
 
 ## XY stereo scope
 

@@ -38,8 +38,10 @@ metadata. MIX calibration slots are full-wet and are not player controls.
 - Empty slots are not included in FX-page navigation.
 - On the Home page, `K1`–`K4` represent the first four ordered chain slots.
 - Each `K1`–`K4` toggles its registered effect when that slot is populated.
-- The fifth slot, Rad Bone, is enabled or bypassed with `SELECT` from its FX
-  page; the FM-1 has no K5 encoder on the primary bypass pages.
+- When more than four slots are registered, hold the final F key on the keybed
+  to bank `K1`–`K4` over to slots 5–8. The F key is lit only when that second
+  bank exists; with the current five-slot roster, Rad Bone appears on K1 in
+  the second bank.
 - Turning `SELECT` clockwise enables the registered effect; turning it
   counterclockwise bypasses it.
 - A registered effect's FX page exposes its visible Library-defined parameters

@@ -79,7 +79,8 @@ requirements.
 - generator waveform, frequency, digit, duty, and PLAY controls work;
 - USB stereo input reaches both scope lanes and output;
 - XY is the boot family; SEL cycles its FX bypass and five registered-effect
-  pages in order; HOME cycles XY, SCOPE, and FUNCTION GEN;
+  pages in order; the final F key banks the XY/SCOPE bypass controls to slots
+  5–8 when needed; HOME cycles XY, SCOPE, and FUNCTION GEN;
 - the XY stereo scope renders USB IN as a live Left/Right Lissajous trace;
 - on a registered effect with calibration metadata, SEL enters the FX CAL
   view, SEL cycles calibration pages, FX returns to the normal FX page, and

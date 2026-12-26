@@ -16,6 +16,8 @@ This release candidate:
 - adds the Foundation Library Rad Bone six-stage phaser prototype to the
   development FX roster, with RATE, FEEDBACK, SHIFT, AUTO/MANUAL, and internal
   PHASE MIX calibration controls; and
+- adds a momentary final-F effect bank so XY and SCOPE can bypass effects 5–8
+  without adding front-panel encoders; and
 - gives SCOPE effect pages their effect names and keeps display-only SCALE and
   TIME/DIV controls visible in the current layout;
 - exposes the current Foundation Library calibration contract through FX CAL
