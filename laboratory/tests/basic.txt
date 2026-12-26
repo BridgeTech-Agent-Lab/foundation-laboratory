@@ -212,6 +212,9 @@ key 24 down
 wait 30
 expect fx_bank 1
 expect fx_bank_led 1
+expect raw_key_mask 16777216
+expect all_key_mask 16777216
+expect key24_down 1
 turn K1 1
 expect fx_slot4 1
 turn K1 -1
@@ -219,6 +222,9 @@ key 24 up
 wait 30
 expect fx_bank 0
 expect fx_bank_led 1
+expect raw_key_mask 0
+expect all_key_mask 0
+expect key24_down 0
 tap SEL
 wait 30
 expect page 9
@@ -576,3 +582,6 @@ expect sel_led 1
 tap SEL
 wait 30
 expect dev_page 1
+tap SEL
+wait 30
+expect dev_page 2

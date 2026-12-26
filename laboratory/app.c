@@ -197,6 +197,8 @@ static uint8_t laboratory_credits_page;
 static uint8_t laboratory_boot_sampled;
 static uint8_t laboratory_developer_ui;
 static uint8_t laboratory_developer_page;
+static uint32_t laboratory_raw_key_mask;
+static uint32_t laboratory_all_key_mask;
 static uint8_t laboratory_easter_active;
 static uint8_t laboratory_easter_frame;
 static uint8_t laboratory_easter_phase;
@@ -301,10 +303,12 @@ static int laboratory_effect_bank_available(void)
 
 static uint32_t laboratory_effect_bank_key_state(void)
 {
+    laboratory_raw_key_mask = plat_keys();
+    laboratory_all_key_mask = fm_touch_keys() | laboratory_raw_key_mask;
     /* F5 is in the FM-1's top row, which has no touch converter. Keep the
      * shared touch state for normal keys but include the platform key mask so
      * this function key remains reliable on hardware and in the mirror path. */
-    return fm_touch_keys() | plat_keys();
+    return laboratory_all_key_mask;
 }
 
 static uint32_t laboratory_effect_bank_offset(void)
@@ -1845,7 +1849,7 @@ static void laboratory_update_lights(void)
 
     uint32_t bright_buttons = laboratory_running
         ? (1u << B_PLAY) : 0u;
-    uint32_t bright_keys = fm_touch_keys();
+    uint32_t bright_keys = laboratory_all_key_mask;
 
     if (laboratory_credits_page)
         bright_buttons |= (1u << B_EDIT) | (1u << B_HOME);
@@ -2754,9 +2758,12 @@ static void laboratory_draw_developer_page(void)
     cv_text(154, 20, &FONT_XS, PRODUCT_BUILD_LABEL, C_GRAY);
     cv_text(18, 38, &FONT_XS, "ID", C_GRAY);
     cv_text(38, 38, &FONT_XS, PRODUCT_PACKAGE_ID, C_HI);
-    cv_text(18, 56, &FONT_XS,
-            laboratory_developer_page ? "PAGE 2/2  SEL NEXT" :
-                                         "PAGE 1/2  SEL NEXT", C_GRAY);
+    if (laboratory_developer_page == 0u)
+        cv_text(18, 56, &FONT_XS, "PAGE 1/3  SEL NEXT", C_GRAY);
+    else if (laboratory_developer_page == 1u)
+        cv_text(18, 56, &FONT_XS, "PAGE 2/3  SEL NEXT", C_GRAY);
+    else
+        cv_text(18, 56, &FONT_XS, "PAGE 3/3  SEL NEXT", C_GRAY);
 
     if (!laboratory_developer_page) {
         cv_text(18, 84, &FONT_XS, "RUN", C_GRAY);
@@ -2780,7 +2787,7 @@ static void laboratory_draw_developer_page(void)
         cv_text(18, 196, &FONT_XS, "METRIC", C_GRAY);
         cv_text(62, 196, &FONT_B,
                 laboratory_measurement_name(), C_HI);
-    } else {
+    } else if (laboratory_developer_page == 1u) {
         cv_text(18, 84, &FONT_XS, "SAMPLE RATE", C_GRAY);
         cv_text(112, 84, &FONT_B, "44100", C_HI);
         cv_text(168, 84, &FONT_XS, "HZ", C_GRAY);
@@ -2797,6 +2804,25 @@ static void laboratory_draw_developer_page(void)
         cv_text(18, 196, &FONT_XS, "USB FRAMES", C_GRAY);
         laboratory_int_text((int32_t)laboratory_usb_play_frames, value);
         cv_text(112, 196, &FONT_B, value, C_HI);
+    } else {
+        cv_text(18, 84, &FONT_XS, "RAW KEYS", C_GRAY);
+        laboratory_int_text((int32_t)laboratory_raw_key_mask, value);
+        cv_text(112, 84, &FONT_B, value, C_HI);
+        cv_text(18, 112, &FONT_XS, "ALL KEYS", C_GRAY);
+        laboratory_int_text((int32_t)laboratory_all_key_mask, value);
+        cv_text(112, 112, &FONT_B, value, C_HI);
+        cv_text(18, 140, &FONT_XS, "KEY 24", C_GRAY);
+        cv_text(112, 140, &FONT_B,
+                (laboratory_all_key_mask & (1u << LAB_EFFECT_BANK_SHIFT_KEY))
+                    ? "DOWN" : "UP",
+                (laboratory_all_key_mask & (1u << LAB_EFFECT_BANK_SHIFT_KEY))
+                    ? C_HI : C_DIM);
+        cv_text(18, 168, &FONT_XS, "BANK", C_GRAY);
+        cv_text(112, 168, &FONT_B,
+                laboratory_effect_bank_shift ? "5-8" : "1-4",
+                laboratory_effect_bank_shift ? C_HI : C_DIM);
+        cv_text(18, 196, &FONT_XS, "BIT 24", C_GRAY);
+        cv_text(112, 196, &FONT_B, "F5", C_HI);
     }
     cv_blit(0, 0);
 }
@@ -2974,6 +3000,10 @@ static void laboratory_draw_ui(void)
         signature, laboratory_developer_ui);
     signature = fm_display_signature_mix(
         signature, laboratory_developer_page);
+    signature = fm_display_signature_mix(
+        signature, laboratory_raw_key_mask);
+    signature = fm_display_signature_mix(
+        signature, laboratory_all_key_mask);
     signature = fm_display_signature_mix(
         signature, laboratory_easter_active);
     signature = fm_display_signature_mix(
@@ -3448,7 +3478,8 @@ void app_frame(void)
             laboratory_easter_tick(plat_ms());
     } else if (laboratory_developer_ui) {
         if (events.pressed & (1u << B_SEL))
-            laboratory_developer_page ^= 1u;
+            laboratory_developer_page =
+                (laboratory_developer_page + 1u) % 3u;
         if (events.pressed & (1u << B_PLAY))
             laboratory_running = laboratory_running ? 0u : 1u;
     } else if (laboratory_credits_page) {
@@ -3582,6 +3613,19 @@ int app_expect(const char *what, int *got)
     }
     if (laboratory_same_text(what, "dev_page")) {
         *got = laboratory_developer_page;
+        return 1;
+    }
+    if (laboratory_same_text(what, "raw_key_mask")) {
+        *got = (int)laboratory_raw_key_mask;
+        return 1;
+    }
+    if (laboratory_same_text(what, "all_key_mask")) {
+        *got = (int)laboratory_all_key_mask;
+        return 1;
+    }
+    if (laboratory_same_text(what, "key24_down")) {
+        *got = (laboratory_all_key_mask
+                & (1u << LAB_EFFECT_BANK_SHIFT_KEY)) != 0u;
         return 1;
     }
     if (laboratory_same_text(what, "led_buttons")) {
