@@ -299,6 +299,14 @@ static int laboratory_effect_bank_available(void)
     return LAB_FX_SLOT_COUNT > LAB_FX_ENCODER_COUNT;
 }
 
+static uint32_t laboratory_effect_bank_key_state(void)
+{
+    /* F5 is in the FM-1's top row, which has no touch converter. Keep the
+     * shared touch state for normal keys but include the platform key mask so
+     * this function key remains reliable on hardware and in the mirror path. */
+    return fm_touch_keys() | plat_keys();
+}
+
 static uint32_t laboratory_effect_bank_offset(void)
 {
     return laboratory_effect_bank_shift
@@ -2462,15 +2470,17 @@ static void laboratory_draw_scope_fx_status(void)
         uint32_t slot = offset + visible;
         const FoundationLibraryEffect *effect =
             laboratory_fx_effect_for_slot(slot);
-        const char *state = effect
-            ? (laboratory_fx_slot_enabled[slot] ? "ON" : "OFF") : "--";
+
+        if (!effect)
+            continue;
+        const char *state = laboratory_fx_slot_enabled[slot]
+            ? "ON" : "OFF";
 
         laboratory_scope_short_label(
-            effect ? effect->name : "EMPTY",
-            control_name);
+            effect->name, control_name);
         cv_text(x[visible], 214, &FONT_T, control_name, C_GRAY);
         cv_text(x[visible] + 36, 214, &FONT_T, state,
-                effect ? C_HI : C_DIM);
+                C_HI);
     }
 }
 
@@ -3426,7 +3436,7 @@ void app_frame(void)
         laboratory_boot_sampled = 1u;
     }
     fm_touch_poll();
-    laboratory_update_scope_keys(fm_touch_keys());
+    laboratory_update_scope_keys(laboratory_effect_bank_key_state());
     laboratory_update_encoders();
     buttons = plat_buttons();
     events = fm_gesture_update(&laboratory_gestures, buttons,
