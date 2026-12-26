@@ -33,8 +33,8 @@ The current development branch adds work after the v1.0.7 package:
 - the corresponding current-main documentation, host coverage, and immutable
   versioned-package web workflow; and
 - the validated Foundation Library Rad Bone contract at Library commit
-  `c2fdbe9d4f52ff8bffda98062523f7520c580cbd`, including logarithmic RATE
-  mapping, the provisional 17 Hz ceiling, and extended extreme-setting
+  `87c55eaf07de9a5a14358b78d71c11407a3cd022`, including logarithmic RATE mapping, the 0–96 public FEEDBACK
+  range, the provisional 17 Hz ceiling, and extended extreme-setting
   stability coverage.
 
 The other Library effects are intentionally omitted from this candidate. This
