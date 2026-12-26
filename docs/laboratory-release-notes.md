@@ -33,7 +33,10 @@ The current development branch adds work after the v1.0.7 package:
 - a momentary final-F effect bank so XY and SCOPE can address slots 5–8 with
   K1–K4 when a second bank exists; and
 - the corresponding current-main documentation, host coverage, and immutable
-  versioned-package web workflow.
+  versioned-package web workflow; and
+- the validated Foundation Library Rad Bone contract at Library commit
+  `28495254d7e2ff43feadf53fc117a08a00559f2c`, including extended
+  extreme-setting stability coverage.
 
 These changes are not part of v1.0.7 and require a later release after native,
 hardware, and web-install validation.
