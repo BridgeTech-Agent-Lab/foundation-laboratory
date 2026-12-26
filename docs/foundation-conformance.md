@@ -16,7 +16,7 @@ verification matrix for the current product.
 | Display state | `FmDisplayState` invalidates and suppresses unchanged frames | Verified |
 | LED composition | `FmLedFrame` composes transport, page, Credits, DEV, and touch-key states | Verified |
 | Encoder acceleration | Every Laboratory encoder path uses `fm_encoder_accelerated_delta` | Verified |
-| Foundation Library FX route | Four-slot dual-lane registration and routing contract at Library commit `277b32de92befe9ba79c756cf1613d435f83a560`; Stereo Tremolo, Bit Crusher, Discontinued OD, and Killer Bee Filter are registered in that order and bypassed at boot | Verified |
+| Foundation Library FX route | Five-slot dual-lane registration and routing contract at Library commit `77370c744fdbde97a5c0f0e6a400e83d7b909e0a`; Stereo Tremolo, Bit Crusher, Discontinued OD, Killer Bee Filter, and Rad Bone are registered in that order and bypassed at boot | Verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
 | Shared output trim | `framework/output.h` provides the MAIN dB state and fixed-point gain application; Laboratory boots at `-24 dB` | Verified |
 
@@ -78,7 +78,7 @@ requirements.
 - 240×240 splash renders correctly;
 - generator waveform, frequency, digit, duty, and PLAY controls work;
 - USB stereo input reaches both scope lanes and output;
-- XY is the boot family; SEL cycles its FX bypass and four registered-effect
+- XY is the boot family; SEL cycles its FX bypass and five registered-effect
   pages in order; HOME cycles XY, SCOPE, and FUNCTION GEN;
 - the XY stereo scope renders USB IN as a live Left/Right Lissajous trace;
 - on a registered effect with calibration metadata, SEL enters the FX CAL

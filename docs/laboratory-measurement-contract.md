@@ -63,8 +63,8 @@ organized into Foundation page families:
   registered effect's controls; and
 - `FUNCTION GEN`, selected with HOME and cycled with SEL; and
 - `SCOPE`, selected with HOME and cycled with SEL. It contains
-  the FX bypass/status page and one parameter page for each of the four
-  registered effects, five pages in the current bench configuration.
+  the FX bypass/status page and one parameter page for each of the five
+  registered effects, six pages in the current bench configuration.
 
 HOME cycles between XY, SCOPE, and FUNCTION GEN. From the numeric `MEASURE`
 view or the FX family, HOME returns to the previously active primary view. GLO

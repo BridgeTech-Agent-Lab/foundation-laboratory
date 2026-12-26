@@ -31,12 +31,13 @@
 
   <h2>What Laboratory is for</h2>
   <p>Laboratory makes repeatable signals easy to generate, observe, measure, and record. It is designed for comparing effect behavior and developing FM-1 instruments, not for calibrated electrical measurements.</p>
-  <p>It provides two independent generator channels, a two-lane scope, comparative measurements, stereo USB audio routing, and four ordered stereo effect slots:</p>
+  <p>It provides two independent generator channels, a two-lane scope, comparative measurements, stereo USB audio routing, and five ordered stereo effect slots:</p>
   <ol>
     <li>Stereo Tremolo</li>
     <li>Bit Crusher</li>
     <li>Discontinued OD</li>
     <li>Killer Bee Filter</li>
+    <li>Rad Bone phaser prototype</li>
   </ol>
   <p>The effects are bypassed when Laboratory starts.</p>
 
@@ -89,8 +90,8 @@
 
   <h2>Effect chain</h2>
   <p>Laboratory processes both lanes through the enabled effects in slot order:</p>
-  <pre>MODEL or USB IN → Stereo Tremolo → Bit Crusher → Discontinued OD → Killer Bee Filter → output</pre>
-  <p>Empty slots are omitted from navigation. The first SCOPE page is the effect-status page: <kbd>K1</kbd>–<kbd>K4</kbd> bypass or enable the corresponding populated slots. Each following SCOPE page exposes that effect’s parameters so you can watch the traces and measurements respond immediately.</p>
+  <pre>MODEL or USB IN → Stereo Tremolo → Bit Crusher → Discontinued OD → Killer Bee Filter → Rad Bone → output</pre>
+  <p>Empty slots are omitted from navigation. The first SCOPE page is the effect-status page: <kbd>K1</kbd>–<kbd>K4</kbd> bypass or enable the first four populated slots. Rad Bone is enabled or bypassed with <kbd>SELECT</kbd> from its FX page because the FM-1 has no K5 encoder. Each following SCOPE page exposes that effect’s parameters so you can watch the traces and measurements respond immediately.</p>
   <p>On the FX family, repeated <kbd>FX</kbd> presses cycle the registered effects. Turn <kbd>SELECT</kbd> clockwise to enable the current effect and counterclockwise to bypass it. The effect page’s <kbd>K1</kbd>–<kbd>K4</kbd> controls edit its available parameters; unused controls are inactive.</p>
   <p>If the selected effect provides internal calibration parameters, press <kbd>SEL</kbd> from its normal FX page to open <strong>FX CAL</strong>. Use <kbd>K1</kbd>–<kbd>K4</kbd> to adjust the displayed calibration value, press <kbd>SEL</kbd> to advance through calibration pages, press <kbd>FX</kbd> to return to the normal FX page, and press <kbd>HOME</kbd> to leave the FX family. These are setup controls, not routine player parameters.</p>
   <p>Stereo Tremolo’s MODE transition can produce a brief audible or visible transient while switching between MONO and STEREO during active audio. Stereo separation is otherwise expected to remain stable.</p>

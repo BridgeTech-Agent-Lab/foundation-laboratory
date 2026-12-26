@@ -1,15 +1,15 @@
 # Laboratory FX routing
 
 Laboratory uses the Foundation Library as the controlled test path for
-reusable effects. The current development snapshot provides four ordered
-stereo slots. Stereo Tremolo,
-Bit Crusher, Discontinued OD, and Killer Bee Filter are registered in slots 1–4.
+reusable effects. The current development snapshot provides five ordered
+stereo slots. Stereo Tremolo, Bit Crusher, Discontinued OD, Killer Bee Filter,
+and Rad Bone are registered in slots 1–5.
 
 ## Current path
 
 ```text
 MODEL or USB IN
-      -> four optional Library effect slots
+      -> five optional Library effect slots
       -> DIGITAL OUT
       -> measurement and Left/Right scope capture
 ```
@@ -36,8 +36,10 @@ metadata. MIX calibration slots are full-wet and are not player controls.
 - `HOME` exits the FX page.
 - Repeated `FX` presses cycle the registered FX family.
 - Empty slots are not included in FX-page navigation.
-- On the Home page, `K1`–`K4` represent the four ordered chain slots.
+- On the Home page, `K1`–`K4` represent the first four ordered chain slots.
 - Each `K1`–`K4` toggles its registered effect when that slot is populated.
+- The fifth slot, Rad Bone, is enabled or bypassed with `SELECT` from its FX
+  page; the FM-1 has no K5 encoder on the primary bypass pages.
 - Turning `SELECT` clockwise enables the registered effect; turning it
   counterclockwise bypasses it.
 - A registered effect's FX page exposes its visible Library-defined parameters
@@ -56,7 +58,7 @@ metadata. MIX calibration slots are full-wet and are not player controls.
   matching post-gain. This amplitude-preserving range staging applies across
   BITS 1–24 without a BITS-dependent gain discontinuity.
 All registered slots are bypassed at boot. The first SCOPE page is the effect
-bypass/status page, followed by four effect-parameter pages in the current
+bypass/status page, followed by five effect-parameter pages in the current
 bench configuration; the FX family contains one page for each registered
 effect. Empty slots remain non-navigable.
 
@@ -76,5 +78,7 @@ generated signal and USB input through the effect using the numeric
 measurements, Left/Right scope, and WAV capture.
 
 Stereo Tremolo is deliberately first so its stereo modulation can be tested
-through each later effect individually or in combination. The remaining three
-effects are deliberately after it to exercise the shared dual-lane path.
+through each later effect individually or in combination. The remaining four
+effects are deliberately after it to exercise the shared dual-lane path. Rad
+Bone is the current phaser prototype and is being measured here before any
+The Elk integration.

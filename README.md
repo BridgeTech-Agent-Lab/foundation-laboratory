@@ -28,7 +28,7 @@ Left/Right Lissajous image.
 - Shows two oscilloscope traces with scale, timebase, position, and zoom controls;
 - Provides an analog-style XY/Lissajous view with Left as X and Right as Y;
 - Reports peak, RMS, mean, peak-to-peak, and clipping measurements; and
-- Routes signals through four ordered stereo effect slots.
+- Routes signals through five ordered stereo effect slots.
 
 The FM-1 audio output is not a calibrated oscilloscope or DC/CV generator.
 Laboratory's measurements and traces are excellent for comparative effect
@@ -75,9 +75,10 @@ the post-chain Left/Right signal as a live Lissajous image, making it useful
 for stereo experiments and oscilloscope music from USB audio input. The SCOPE
 family is the second primary view. It displays the two time-domain traces as
 Left and Right channels, with fixed visual colors so they can be compared
-quickly. The current bench registers Stereo Tremolo, Bit Crusher, Discontinued OD, and
-Killer Bee Filter, so the family contains one FX bypass/status page followed by
-one parameter page for each registered effect: five pages in total.
+quickly. The current bench registers Stereo Tremolo, Bit Crusher, Discontinued
+OD, Killer Bee Filter, and the Rad Bone phaser prototype, so the family contains
+one FX bypass/status page followed by one parameter page for each registered
+effect: six pages in total.
 
 On every SCOPE page:
 
@@ -111,19 +112,21 @@ effect chain, so it changes delivered level without changing effect drive.
 
 ## Effect test bench
 
-Laboratory provides a four-slot stereo effect-chain bench:
+Laboratory provides a five-slot stereo effect-chain bench:
 
 ```text
 MODEL or USB IN
-  → four available Library effect slots
+  → five available Library effect slots
   → digital output and Left/Right measurements
 ```
 
-The current snapshot registers Stereo Tremolo, Bit Crusher, Discontinued OD, and
-Killer Bee Filter in slots 1–4 and bypasses them at boot. The stereo tremolo runs first, so its Left and
-Right modulation can be examined through each later effect individually or in
-combination. The effect plumbing allows a candidate to be measured, revised,
-and replaced without redesigning the interface.
+The current snapshot registers Stereo Tremolo, Bit Crusher, Discontinued OD,
+Killer Bee Filter, and Rad Bone in slots 1–5 and bypasses them at boot. The
+stereo tremolo runs first, so its Left and Right modulation can be examined
+through each later effect individually or in combination. The effect plumbing
+allows a candidate to be measured, revised, and replaced without redesigning
+the interface. The FM-1 has only four effect encoders, so Rad Bone is enabled
+or bypassed from its FX page with SELECT.
 
 The Library effects run full-wet in Laboratory. Their legacy MIX slots remain
 available to the internal calibration contract but are not player controls.

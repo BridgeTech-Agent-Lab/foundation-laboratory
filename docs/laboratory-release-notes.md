@@ -11,8 +11,11 @@ This release candidate:
   SCOPE, then FUNCTION GEN;
 - adds live effect-specific XY pages so registered effect controls can be
   adjusted while the Lissajous trace updates;
-- keeps SCOPE as a five-page family: one effect bypass/status page followed by
-  one parameter page for each registered effect;
+- keeps SCOPE as a six-page family: one effect bypass/status page followed by
+  one parameter page for each of the five registered effects;
+- adds the Foundation Library Rad Bone six-stage phaser prototype to the
+  development FX roster, with RATE, FEEDBACK, SHIFT, AUTO/MANUAL, and internal
+  PHASE MIX calibration controls; and
 - gives SCOPE effect pages their effect names and keeps display-only SCALE and
   TIME/DIV controls visible in the current layout;
 - exposes the current Foundation Library calibration contract through FX CAL
@@ -48,7 +51,8 @@ This release completes the current Laboratory bench workflow:
 - provides an analog-style XY/Lissajous view with Left as X and Right as Y;
 - preserves stereo USB input, stereo output, and independent Left/Right
   measurements;
-- provides four temporary, ordered stereo effect slots for bench work;
+- provides five temporary, ordered stereo effect slots for bench work,
+  including the Rad Bone phaser prototype;
 - keeps the default MAIN output trim at -24 dB; and
 - expands display-only automatic gain so quiet signals remain visible without
   changing audio output or numeric measurements.
