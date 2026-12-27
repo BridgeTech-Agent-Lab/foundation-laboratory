@@ -10,6 +10,7 @@ typedef struct {
     uint32_t texts;
     uint32_t rects;
     uint32_t ends;
+    uint32_t cal_help_count;
 } RenderLog;
 
 static void begin(void *context) { ++((RenderLog *)context)->begins; }
@@ -19,7 +20,8 @@ static void text(void *context, int32_t x, int32_t y, const char *value,
     RenderLog *log = context;
     (void)x;
     (void)y;
-    (void)value;
+    if (value && strcmp(value, "SEL: NEXT CALIBRATE") == 0)
+        ++((RenderLog *)context)->cal_help_count;
     (void)style;
     ++log->texts;
 }
@@ -75,10 +77,18 @@ int main(void)
     fm_standard_render_calibration(&ops, &calibration);
     fm_standard_render_stub(&ops, &stub);
     CHECK(log.begins == 7u && log.ends == 7u);
+    CHECK(log.cal_help_count == 0u);
     CHECK(log.texts > 40u && log.rects >= 2u);
+    {
+        FmCalibrationRenderModel multi_calibration = calibration;
+
+        multi_calibration.page_count = "2";
+        fm_standard_render_calibration(&ops, &multi_calibration);
+        CHECK(log.cal_help_count == 1u);
+    }
     calibration.active = 0u;
     fm_standard_render_calibration(&ops, &calibration);
-    CHECK(log.begins == 7u && log.ends == 7u);
+    CHECK(log.begins == 8u && log.ends == 8u);
     CHECK(strcmp(calibration_descriptor.parameters[0].name, "PHASE MIX") == 0);
     return 0;
 }
