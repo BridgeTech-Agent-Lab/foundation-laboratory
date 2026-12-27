@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "render.h"
 
+#include <string.h>
+
 #define CHECK(condition) do { if (!(condition)) return __LINE__; } while (0)
 
 typedef struct {
@@ -47,14 +49,36 @@ int main(void)
         FM_RENDER_MIDI_MANAGEMENT, "120", "OMNI", "INTERNAL", "1/8",
         "UP", "ALL", "--", "--", "IDLE", "--", 0u, "1", "3"
     };
+    FmMainOutputRenderModel main_output = {
+        "-24", "-24", "0", "-64..0", "K1", "-24", "1", "1"
+    };
+    FmLfoRenderModel lfo = {
+        "LFO", "64", "64", "TRI", "0", "RATE", "0", "OFF", "1", "1"
+    };
+    FmCalibrationParameter calibration_parameter = {
+        "phase_mix", "PHASE MIX", "", 0, 127, 64
+    };
+    FmCalibrationDescriptor calibration_descriptor = {
+        1u, &calibration_parameter
+    };
+    FmCalibrationRenderModel calibration = {
+        1u, "RAD BONE", "1", "1", "PHASE MIX TRIMPOT", "64", ""
+    };
     FmFxRenderModel fx = {0};
     FmStubRenderModel stub = {"EDIT", "1", "2"};
 
     fm_standard_render_credits(&ops, &credits_model);
     fm_standard_render_midi(&ops, &midi);
+    fm_standard_render_main_output(&ops, &main_output);
+    fm_standard_render_lfo(&ops, &lfo);
     fm_standard_render_fx(&ops, &fx);
+    fm_standard_render_calibration(&ops, &calibration);
     fm_standard_render_stub(&ops, &stub);
-    CHECK(log.begins == 4u && log.ends == 4u);
-    CHECK(log.texts > 20u && log.rects >= 2u);
+    CHECK(log.begins == 7u && log.ends == 7u);
+    CHECK(log.texts > 40u && log.rects >= 2u);
+    calibration.active = 0u;
+    fm_standard_render_calibration(&ops, &calibration);
+    CHECK(log.begins == 7u && log.ends == 7u);
+    CHECK(strcmp(calibration_descriptor.parameters[0].name, "PHASE MIX") == 0);
     return 0;
 }

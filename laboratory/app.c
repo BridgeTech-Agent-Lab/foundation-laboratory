@@ -5,6 +5,7 @@
 #include "version.h"
 #include "identity.h"
 #include "framework/credits.h"
+#include "framework/calibration.h"
 #include "framework/display.h"
 #include "framework/encoder.h"
 #include "framework/gesture.h"
@@ -207,7 +208,7 @@ static uint8_t laboratory_last_scope_page;
 static uint8_t laboratory_return_page;
 static uint8_t laboratory_fx_slot_enabled[LAB_FX_SLOT_COUNT];
 static uint8_t laboratory_fx_selected;
-static uint8_t laboratory_fx_calibration_page;
+static FmCalibrationState laboratory_fx_calibration;
 static uint32_t laboratory_page_count;
 static FmPageDescriptor laboratory_page_descriptors[LAB_PAGE_COUNT];
 static uint8_t laboratory_fx_values[LAB_FX_SLOT_COUNT]
@@ -350,6 +351,44 @@ static const FoundationLibraryEffect *laboratory_fx_effect_for_slot(
     uint32_t slot)
 {
     return slot < LAB_FX_SLOT_COUNT ? laboratory_fx_effects[slot] : 0;
+}
+
+/* Foundation Library carries effect-specific metadata. Translate that
+ * metadata once at the product boundary into Foundation's generic
+ * calibration descriptor so the product does not own a second page contract. */
+static FmCalibrationDescriptor laboratory_fx_calibration_descriptor;
+static FmCalibrationParameter laboratory_fx_calibration_parameters[
+    FM_CALIBRATION_MAX_PARAMETERS];
+
+static const FmCalibrationDescriptor *laboratory_fx_calibration_for_slot(
+    uint32_t slot)
+{
+    const FoundationLibraryEffect *effect =
+        laboratory_fx_effect_for_slot(slot);
+    const FoundationLibraryCalibrationDescriptor *source;
+    uint32_t count;
+
+    laboratory_fx_calibration_descriptor.parameter_count = 0u;
+    laboratory_fx_calibration_descriptor.parameters = 0;
+    if (!effect || !(source = effect->calibration) || !source->parameters)
+        return &laboratory_fx_calibration_descriptor;
+    count = source->parameter_count;
+    if (count > FM_CALIBRATION_MAX_PARAMETERS)
+        count = FM_CALIBRATION_MAX_PARAMETERS;
+    for (uint32_t index = 0u; index < count; ++index) {
+        const FoundationLibraryCalibrationParameter *parameter =
+            &source->parameters[index];
+        laboratory_fx_calibration_parameters[index].id = parameter->id;
+        laboratory_fx_calibration_parameters[index].name = parameter->name;
+        laboratory_fx_calibration_parameters[index].unit = parameter->unit;
+        laboratory_fx_calibration_parameters[index].minimum = parameter->minimum;
+        laboratory_fx_calibration_parameters[index].maximum = parameter->maximum;
+        laboratory_fx_calibration_parameters[index].initial = parameter->initial;
+    }
+    laboratory_fx_calibration_descriptor.parameter_count = (uint8_t)count;
+    laboratory_fx_calibration_descriptor.parameters =
+        laboratory_fx_calibration_parameters;
+    return &laboratory_fx_calibration_descriptor;
 }
 
 static int laboratory_has_registered_effects(void)
@@ -944,21 +983,6 @@ static const char *laboratory_waveform_name(uint8_t waveform)
 
 static void laboratory_int_text(int32_t value, char *out);
 static int laboratory_same_text(const char *a, const char *b);
-
-static void laboratory_calibration_label(const char *name, char *out)
-{
-    static const char suffix[] = " TRIMPOT";
-    uint32_t length = 0u;
-
-    if (name) {
-        while (*name && length < 23u)
-            out[length++] = *name++;
-    }
-    for (uint32_t index = 0u;
-         suffix[index] && length < 31u; ++index)
-        out[length++] = suffix[index];
-    out[length] = 0;
-}
 
 static int laboratory_fx_parameter_is_internal(
     const FoundationLibraryEffect *effect, uint32_t index)
@@ -1563,7 +1587,7 @@ void app_init(void)
     laboratory_easter_phase = 0u;
     laboratory_easter_next_ms = 0u;
     laboratory_fx_selected = 0u;
-    laboratory_fx_calibration_page = 0u;
+    fm_calibration_init(&laboratory_fx_calibration);
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
         laboratory_fx_slot_enabled[slot] = 0u;
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot) {
@@ -2563,49 +2587,34 @@ static void laboratory_draw_fx_page(void)
     char page_count[8];
     char value[16];
 
-    if (laboratory_fx_calibration_page) {
-        uint32_t calibration_count = laboratory_fx_calibration_count(effect);
+    if (fm_calibration_active(&laboratory_fx_calibration)) {
+        const FmCalibrationDescriptor *descriptor =
+            laboratory_fx_calibration_for_slot(slot);
+        const FmCalibrationParameter *parameter =
+            fm_calibration_parameter(descriptor,
+                                     laboratory_fx_calibration.page);
+        char calibration_name[32];
         char calibration_page[8];
         char calibration_pages[8];
-        char calibration_name[32];
+        FmCalibrationRenderModel model;
 
-        laboratory_int_text(laboratory_fx_calibration_page,
+        laboratory_int_text(laboratory_fx_calibration.page,
                             calibration_page);
-        laboratory_int_text((int32_t)calibration_count,
+        laboratory_int_text((int32_t)fm_calibration_page_count(descriptor),
                             calibration_pages);
-        fm_render_begin(&laboratory_render_ops);
-        fm_render_text(&laboratory_render_ops, 8, 10, "FX CAL",
-                       FM_RENDER_TITLE);
-        fm_render_text(&laboratory_render_ops, 132, 10, calibration_page,
-                       FM_RENDER_SMALL_VALUE);
-        fm_render_text(&laboratory_render_ops, 144, 10, "/",
-                       FM_RENDER_LABEL);
-        fm_render_text(&laboratory_render_ops, 152, 10, calibration_pages,
-                       FM_RENDER_SMALL_VALUE);
-        fm_render_text(&laboratory_render_ops, 176, 10, "HOME EXIT",
-                       FM_RENDER_LABEL);
-        fm_render_text(&laboratory_render_ops, 8, 42,
-                       effect ? effect->name : "FX", FM_RENDER_HEADING);
-        if (effect && laboratory_fx_calibration_page <= calibration_count) {
-            const FoundationLibraryCalibrationParameter *parameter =
-                &effect->calibration->parameters[
-                    laboratory_fx_calibration_page - 1u];
-            laboratory_calibration_label(parameter->name, calibration_name);
-            laboratory_int_text(
-                laboratory_fx_calibration_values[slot][
-                    laboratory_fx_calibration_page - 1u], value);
-            fm_render_text(&laboratory_render_ops, 8, 104,
-                           calibration_name, FM_RENDER_LABEL);
-            fm_render_text(&laboratory_render_ops, 8, 128, value,
-                           FM_RENDER_VALUE);
-            fm_render_text(&laboratory_render_ops, 72, 128,
-                           parameter->unit, FM_RENDER_UNIT);
-        }
-        fm_render_text(&laboratory_render_ops, 8, 202,
-                       "SEL: NEXT CALIBRATE", FM_RENDER_LABEL);
-        fm_render_text(&laboratory_render_ops, 8, 222,
-                       "FX: NORMAL FX PAGE", FM_RENDER_LABEL);
-        fm_render_end(&laboratory_render_ops);
+        fm_calibration_label(parameter ? parameter->name : "CALIBRATE",
+                             calibration_name, sizeof calibration_name);
+        laboratory_int_text(
+            parameter ? laboratory_fx_calibration_values[slot][
+                laboratory_fx_calibration.page - 1u] : 0, value);
+        model.active = 1u;
+        model.effect_name = effect ? effect->name : "FX";
+        model.page_number = calibration_page;
+        model.page_count = calibration_pages;
+        model.parameter_name = calibration_name;
+        model.value = value;
+        model.unit = parameter ? parameter->unit : "";
+        fm_standard_render_calibration(&laboratory_render_ops, &model);
         return;
     }
 
@@ -2944,7 +2953,7 @@ static void laboratory_draw_ui(void)
     signature = fm_display_signature_mix(
         signature, laboratory_fx_selected);
     signature = fm_display_signature_mix(
-        signature, laboratory_fx_calibration_page);
+        signature, laboratory_fx_calibration.page);
     for (uint32_t slot = 0u; slot < LAB_FX_SLOT_COUNT; ++slot)
         for (uint32_t index = 0u; index < LAB_FX_PARAMETER_COUNT; ++index)
             signature = fm_display_signature_mix(
@@ -3054,28 +3063,25 @@ static void laboratory_update_fx_controls(uint32_t slot)
 
 static void laboratory_update_fx_calibration_controls(uint32_t slot)
 {
-    const FoundationLibraryEffect *effect =
-        laboratory_fx_effect_for_slot(slot);
-    uint32_t count = laboratory_fx_calibration_count(effect);
+    const FmCalibrationDescriptor *descriptor =
+        laboratory_fx_calibration_for_slot(slot);
 
-    if (!effect || !count || laboratory_fx_calibration_page == 0u
-        || laboratory_fx_calibration_page > count)
+    if (!fm_calibration_active(&laboratory_fx_calibration))
         return;
     for (uint32_t role = EN_K1; role <= EN_K4; ++role) {
         int32_t delta = fm_encoder_accelerated_delta(
             &laboratory_encoder_acceleration[role], plat_enc((int)role));
         if (delta) {
-            uint32_t index = laboratory_fx_calibration_page - 1u;
-            const FoundationLibraryCalibrationParameter *parameter =
-                &effect->calibration->parameters[index];
-            int32_t next = laboratory_fx_calibration_values[slot][index]
-                + delta;
-            if (next < parameter->minimum)
-                next = parameter->minimum;
-            if (next > parameter->maximum)
-                next = parameter->maximum;
-            laboratory_fx_calibration_values[slot][index] = next;
-            laboratory_fx_sync_slot(slot);
+            uint32_t index = laboratory_fx_calibration.page - 1u;
+            int32_t next;
+
+            if (fm_calibration_adjust(
+                    descriptor, laboratory_fx_calibration.page,
+                    laboratory_fx_calibration_values[slot][index], delta,
+                    &next)) {
+                laboratory_fx_calibration_values[slot][index] = next;
+                laboratory_fx_sync_slot(slot);
+            }
         }
     }
 }
@@ -3191,7 +3197,7 @@ static void laboratory_update_encoders(void)
         if (laboratory_is_fx_page(laboratory_pages.active_id)) {
             uint32_t slot = laboratory_fx_page_slot(
                 laboratory_pages.active_id);
-            if (laboratory_fx_calibration_page)
+            if (fm_calibration_active(&laboratory_fx_calibration))
                 laboratory_update_fx_calibration_controls(slot);
             else
                 laboratory_update_fx_controls(slot);
@@ -3430,27 +3436,20 @@ void app_frame(void)
                         laboratory_pages.active_id)) {
                     laboratory_toggle_primary_page();
                 } else {
-                    laboratory_fx_calibration_page = 0u;
+                    fm_calibration_exit(&laboratory_fx_calibration);
                     fm_page_controller_exit(&laboratory_pages);
                     laboratory_return_to_primary_page();
                 }
             } else if (laboratory_is_fx_page(laboratory_pages.active_id)
                        && (events.short_press & (1u << B_SEL))) {
-                const FoundationLibraryEffect *effect =
-                    laboratory_fx_effect_for_slot(
-                        laboratory_fx_page_slot(laboratory_pages.active_id));
-                uint32_t count = laboratory_fx_calibration_count(effect);
-
-                if (count) {
-                    if (laboratory_fx_calibration_page >= count)
-                        laboratory_fx_calibration_page = 1u;
-                    else
-                        ++laboratory_fx_calibration_page;
-                }
+                fm_calibration_advance(
+                    &laboratory_fx_calibration,
+                    laboratory_fx_calibration_for_slot(
+                        laboratory_fx_page_slot(laboratory_pages.active_id)));
             } else if (laboratory_is_fx_page(laboratory_pages.active_id)
-                       && laboratory_fx_calibration_page != 0u
+                       && fm_calibration_active(&laboratory_fx_calibration)
                        && (events.pressed & (1u << B_FX))) {
-                laboratory_fx_calibration_page = 0u;
+                fm_calibration_exit(&laboratory_fx_calibration);
             } else {
                 uint8_t entry_button = fm_page_controller_pressed_entry(
                     laboratory_page_descriptors, laboratory_page_count,
@@ -3470,7 +3469,7 @@ void app_frame(void)
                         laboratory_select_primary_page();
                     else {
                         if (entry_button == B_FX)
-                            laboratory_fx_calibration_page = 0u;
+                            fm_calibration_exit(&laboratory_fx_calibration);
                         fm_page_controller_select(
                             &laboratory_pages, laboratory_page_descriptors,
                             laboratory_page_count, entry_button);
@@ -3491,7 +3490,7 @@ void app_frame(void)
                 events.pressed);
             if (entry_button < 32u) {
                 if (entry_button == B_FX)
-                    laboratory_fx_calibration_page = 0u;
+                    fm_calibration_exit(&laboratory_fx_calibration);
                 fm_page_controller_select(
                     &laboratory_pages, laboratory_page_descriptors,
                     laboratory_page_count, entry_button);
@@ -3698,7 +3697,7 @@ int app_expect(const char *what, int *got)
         return 1;
     }
     if (laboratory_same_text(what, "fx_cal_page")) {
-        *got = laboratory_fx_calibration_page;
+        *got = laboratory_fx_calibration.page;
         return 1;
     }
     if (laboratory_same_text(what, "fx_enabled")) {

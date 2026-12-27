@@ -8,7 +8,7 @@ verification matrix for the current product.
 
 | Contract | Laboratory implementation | Status |
 | --- | --- | --- |
-| Framework snapshot | Common helpers synchronized from Foundation commit `60f8551bb20d0bc7de107b0c9890a0a0b3f54b32` | Verified |
+| Framework snapshot | Common helpers synchronized from Foundation commit `f26c70972c23e23af5012a48b2524f11910edb70` | Verified |
 | Gesture routing | `FmGestureRouter` handles PLAY, HOME, GLO, EDIT, and SEL gestures | Verified |
 | Page controller | XY is the boot family; SEL cycles pages within XY, SCOPE, and FUNCTION GEN; HOME cycles XY, SCOPE, and FUNCTION GEN, while secondary pages return to the previously active primary view | Verified |
 | Standard Credits | Long EDIT enters; EDIT remains lit; HOME exits | Verified |
@@ -19,6 +19,7 @@ verification matrix for the current product.
 | Foundation Library FX route | Isolated one-slot dual-lane registration and routing contract at Library commit `030a1813fa38f4db315add1847a4fac1990c2798`; Rad Bone is registered and bypassed at boot for the current calibration candidate | Verified |
 | Target safety | Shared target-arithmetic check runs against the application and framework sources | Verified |
 | Shared output trim | `framework/output.h` provides the MAIN dB state and fixed-point gain application; Laboratory boots at `-24 dB` | Verified |
+| Standard calibration pages | `FmCalibrationDescriptor` and `FmCalibrationState` own generic page navigation and bounds; `fm_standard_render_calibration` owns the shared FX CAL layout | Verified |
 
 ## Product-owned extensions
 
@@ -82,9 +83,9 @@ requirements.
   bank is inactive for this one-slot candidate; HOME cycles XY, SCOPE, and
   FUNCTION GEN;
 - the XY stereo scope renders USB IN as a live Left/Right Lissajous trace;
-- on a registered effect with calibration metadata, SEL enters the FX CAL
-  view, SEL cycles calibration pages, FX returns to the normal FX page, and
-  HOME exits the FX family;
+- on a registered effect with calibration metadata, SEL enters the Foundation
+  FX CAL view, SEL cycles calibration pages, Foundation bounds encoder edits,
+  FX returns to the normal FX page, and HOME exits the FX family;
 - XY maps Left to X and Right to Y without changing audio or measurement paths;
 - MEASURE and FX return with HOME to the previously active primary family;
 - PLAY starts/stops the generator from both pages;

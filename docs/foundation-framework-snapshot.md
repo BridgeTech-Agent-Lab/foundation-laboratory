@@ -1,7 +1,7 @@
 # Foundation framework snapshot
 
 Laboratory’s reusable Foundation framework snapshot is synchronized from
-Foundation commit `60f8551bb20d0bc7de107b0c9890a0a0b3f54b32`.
+Foundation commit `f26c70972c23e23af5012a48b2524f11910edb70`.
 
 This synchronization brings Laboratory’s shared ARP helper and its tests up to
 the Foundation version, including elapsed-time advancement and keypress
@@ -10,7 +10,11 @@ does not change its current generator or USB behavior.
 
 The shared MAIN output trim is provided by `framework/output.h`. Laboratory
 uses the shared implementation and now retains Foundation’s conservative
-`-24 dB` boot default.
+`-24 dB` boot default. Foundation’s generic calibration state, descriptor,
+bounded adjustment helpers, label policy, and standard FX CAL renderer are
+also synchronized here. Laboratory adapts Foundation Library calibration
+metadata at the product boundary; its Rad Bone values remain product-owned
+and volatile.
 
 The measurement service remains Laboratory-owned: `framework/measurement.h`
 and `framework/measurement_test.c` are product-specific additions and are not
